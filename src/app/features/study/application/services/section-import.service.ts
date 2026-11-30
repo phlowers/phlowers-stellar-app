@@ -15,6 +15,7 @@ import {
   SECTION_IMPORT_ADAPTERS,
   SectionImportAdapter,
   SectionImportCoordinates,
+  SectionImportLineAngles,
   SectionImportNotice,
   SectionImportPayload,
   SectionImportSource,
@@ -29,7 +30,11 @@ import {
   SPAN_AZIMUTH_ERROR_THRESHOLD_DEG,
   POSITION_ERROR_THRESHOLD_METERS
 } from '@shared/domain/helpers/geopositioning.constantes';
-import { computeSpanAzimuthErrors } from '@shared/domain/helpers/geopositioning.helpers';
+import {
+  areCoordinatesComplete,
+  computeSpanAzimuthErrors,
+  hasDegenerateSpans
+} from '@shared/domain/helpers/geopositioning.helpers';
 import { hasSupportsBoundsErrors } from '@shared/domain/helpers/support-limits.helpers';
 import { TranslocoService } from '@jsverse/transloco';
 import {
@@ -66,13 +71,15 @@ import { buildSupportNameEntries } from './catalog-correction/catalog-correction
  * - **FILE_VALIDATION**: at least one adapter declares the file extension.
  * - **DECODING/PARSING**: reads the text once and picks the first adapter that recognizes the content.
  * - **MAPPING**: the selected adapter parses, validates its own format and maps it to a `Section`.
- * - **VALIDATION**: required fields + supports bounds on the mapped section, for every adapter.
+ * - **VALIDATION**: required fields + supports bounds on the mapped section, for every adapter. When the adapter
+ *   asks for line angles rebuilt from the coordinates (`lineAngles: 'from-coordinates'`), the line angles are
+ *   not required yet but complete, non-degenerate coordinates are.
  * - **CATALOG CORRECTION**: when the adapter asks for it, maintenance, voltage, attachment and chain
  *   values are corrected against the local catalogs, then new support names are added to the catalog.
  * - **MAPPING (coordinates)**: Lambert93 to GPS reprojection when the adapter provides projected coordinates,
- *   then computation of any missing support foot GPS, both delegated to `GeopositioningService`. The span
- *   azimuth and support position notices follow, except that a `'guard'` section (no line angle in its file)
- *   gets no position notice.
+ *   then computation of any missing support foot GPS, both delegated to `GeopositioningService`, which also
+ *   rebuilds the line angles when asked (the section is then validated again). The span azimuth and support
+ *   position notices follow.
  * - **COLLISION_CHECK**: detects whether the UUID already exists in the study.
  * - **PERSISTENCE**: calls `SectionService.createOrUpdateSection`.
  */
@@ -164,7 +171,9 @@ export class SectionImportService implements ImportAdapter<Section> {
     const payload = await this.runAdapter(adapter, source);
 
     // Stage: VALIDATION (format-independent)
-    this.validateSection(payload.section);
+    const lineAngles = payload.lineAngles ?? 'provided';
+    this.validateSection(payload.section, lineAngles === 'provided');
+    if (lineAngles === 'from-coordinates') this.validateCoordinatesForLineAngles(payload);
 
     // Stage: catalog correction (opt-in per adapter)
     const notices: SectionImportNotice[] = [...(payload.notices ?? [])];
@@ -178,14 +187,13 @@ export class SectionImportService implements ImportAdapter<Section> {
     }
 
     // Stage: MAPPING (coordinates)
-    const section = await this.applyCoordinates(corrected, payload.coordinates);
+    const section = await this.applyCoordinates(corrected, payload.coordinates, lineAngles);
+    // The rebuilt line angles must all be known: a missing one is never saved as a straight line.
+    if (lineAngles === 'from-coordinates') this.validateSection(section);
     const azimuthNotice = this.checkSpanAzimuthError(corrected, section);
     if (azimuthNotice) notices.push(azimuthNotice);
-    // A guard file has no line angle: the rebuilt positions would be compared to a straight line.
-    if (section.type !== 'guard') {
-      const positionNotice = this.buildPositionErrorNotice(section);
-      if (positionNotice) notices.push(positionNotice);
-    }
+    const positionNotice = this.buildPositionErrorNotice(section);
+    if (positionNotice) notices.push(positionNotice);
 
     // Stage: COLLISION_CHECK + PERSISTENCE
     return this.persistSection(section, study, collisionResolver, notices);
@@ -295,12 +303,13 @@ export class SectionImportService implements ImportAdapter<Section> {
    */
   private async applyCoordinates(
     section: Section,
-    coordinates: SectionImportCoordinates | undefined
+    coordinates: SectionImportCoordinates | undefined,
+    lineAngles: SectionImportLineAngles
   ): Promise<Section> {
     let located = section;
     if (coordinates) {
       try {
-        located = await this.geopositioning.applyImportedCoordinates(section, coordinates);
+        located = await this.geopositioning.applyImportedCoordinates(section, coordinates, lineAngles);
       } catch (err: unknown) {
         if (err instanceof GeopositioningError) throw this.buildLambertReprojectionError();
         throw err;
@@ -362,8 +371,8 @@ export class SectionImportService implements ImportAdapter<Section> {
   // Private — validation
   // ---------------------------------------------------------------------------
 
-  private validateSection(section: Section): void {
-    const missingFields = getMissingRequiredFields(section);
+  private validateSection(section: Section, requireLineAngles = true): void {
+    const missingFields = getMissingRequiredFields(section, true, requireLineAngles);
     if (missingFields.length > 0) {
       const error: ImportError = {
         code: 'VALIDATION_ERROR',
@@ -381,6 +390,24 @@ export class SectionImportService implements ImportAdapter<Section> {
       };
       throw error;
     }
+  }
+
+  /** Line angles rebuilt from the positions need one distinct point per support. */
+  private validateCoordinatesForLineAngles(payload: SectionImportPayload): void {
+    const { coordinates, section } = payload;
+    if (
+      coordinates &&
+      areCoordinatesComplete(coordinates, section.supports.length) &&
+      !hasDegenerateSpans(coordinates)
+    ) {
+      return;
+    }
+    const error: ImportError = {
+      code: 'VALIDATION_ERROR',
+      message: this.transloco.translate(SECTION_IMPORT_ERROR_KEYS.validationErrorLineAnglesCoordinates),
+      stage: 'VALIDATION'
+    };
+    throw error;
   }
 
   // ---------------------------------------------------------------------------

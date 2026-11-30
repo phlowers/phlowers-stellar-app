@@ -49,7 +49,8 @@ import {
  * Catalog correction and reprojection are done by the core (`applyCatalogCorrections: true`).
  *
  * Guard cantons (`CANTON_TYPE` = GARDE) are mapped to a `'guard'` section without phase number nor chain
- * data, and validated with `ACCROCHE_SET_Z_LAMBERT93` instead of the cable attachment fields.
+ * data, and validated with `ACCROCHE_SET_Z_LAMBERT93` instead of the cable attachment fields. Their line
+ * angles are rebuilt by the core from the support positions (`lineAngles: 'from-coordinates'`).
  *
  * This adapter is optional: it is enabled in `section-import-adapters.config.ts`.
  */
@@ -83,7 +84,9 @@ export class RteCustomAdapter implements SectionImportAdapter {
     return {
       section,
       coordinates: { crs: 'LAMBERT93', x: lambertX, y: lambertY },
-      applyCatalogCorrections: true
+      applyCatalogCorrections: true,
+      // A guard file has no reliable line angle: the support positions are the ground truth.
+      lineAngles: isGuardCantonType(json.cantons[0].general.CANTON_TYPE) ? 'from-coordinates' : 'provided'
     };
   }
 
@@ -210,8 +213,8 @@ export class RteCustomAdapter implements SectionImportAdapter {
 
   /**
    * A guard attachment has no cable nor chain data: its height is the attachment set altitude and its
-   * chain fields are not read (form defaults). The line angle and counterweight are still read from the
-   * file and fall back to the form defaults when empty.
+   * chain fields are not read (form defaults). Its line angle is read when present, otherwise rebuilt by the
+   * core from the positions; the counterweight falls back to the form default when empty.
    */
   private mapAttachmentToSupport(attachment: Attachment, span: Span, isGuard: boolean): Support {
     const defaults = createEmptySupport();
@@ -224,14 +227,13 @@ export class RteCustomAdapter implements SectionImportAdapter {
           chainV: parseBooleanOrNull(attachment.CHAINE_EN_V),
           chainSurface: parseFloatOrNull(attachment.CHAINE_DRN_SURFACE)
         };
-    const spanAngle = parseFloatOrNull(attachment.ANGLE_LIGNE);
     const counterWeight = parseFloatOrNull(attachment.CONTREPOIDS);
 
     return {
       ...defaults,
       spanLength: parseFloatOrNull(span.PORTEE_LONGUEUR),
       spanAzimut: parseFloatOrNull(span.PORTEE_AZIMUT),
-      spanAngle: isGuard ? (spanAngle ?? defaults.spanAngle) : spanAngle,
+      spanAngle: parseFloatOrNull(attachment.ANGLE_LIGNE),
       attachmentSet: parseFloatOrNull(attachment.ACCROCHE_SET),
       attachmentHeight: parseFloatOrNull(
         isGuard ? attachment.ACCROCHE_SET_Z_LAMBERT93 : attachment.ACCROCHE_CABLE_Z_LAMBERT93

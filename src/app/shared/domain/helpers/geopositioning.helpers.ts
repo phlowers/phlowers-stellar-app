@@ -134,6 +134,38 @@ export function areCoordinatesComplete(coordinates: SectionImportCoordinates, su
   return isComplete(coordinates.x) && isComplete(coordinates.y);
 }
 
+/** `true` when two consecutive points are identical: the span between them has no bearing. */
+export function hasDegenerateSpans(coordinates: SectionImportCoordinates): boolean {
+  return coordinates.x.some(
+    (x, i) => i > 0 && x === coordinates.x[i - 1] && coordinates.y[i] === coordinates.y[i - 1]
+  );
+}
+
+/** Converts an angle in degrees to gradians (360 degrees = 400 gradians). */
+export function degreesToGradians(degrees: number): number {
+  return degrees / 0.9;
+}
+
+/**
+ * Returns a copy of `supports` whose line angles are rebuilt from the span azimuths (degrees, one per span).
+ * The line angle (gradians) of an internal support is the deflection between its arriving and leaving spans:
+ * `azimuth[i] = azimuth[i - 1] + angle[i]`; it is `null` when either azimuth is unknown. The first and last
+ * supports cannot be derived from the positions: they keep their value, or `0`.
+ */
+export function deriveLineAnglesFromAzimuths(supports: Support[], azimuth: readonly number[]): Support[] {
+  const lastIndex = supports.length - 1;
+  return supports.map((support, i) => {
+    if (i === 0 || i === lastIndex) return { ...support, spanAngle: support.spanAngle ?? 0 };
+    const arriving = azimuth[i - 1];
+    const leaving = azimuth[i];
+    const spanAngle =
+      isFiniteNumber(arriving) && isFiniteNumber(leaving)
+        ? degreesToGradians(normalizeAzimuth(leaving - arriving))
+        : null;
+    return { ...support, spanAngle };
+  });
+}
+
 /**
  * Absolute angular gap (degrees, within [0, 180]) between the `spanAzimut` of each support in `before` and
  * `after` (same order). `null` when either value is missing.

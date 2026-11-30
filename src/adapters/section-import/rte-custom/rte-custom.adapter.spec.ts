@@ -64,6 +64,7 @@ describe('RteCustomAdapter', () => {
     expect(payload.coordinates?.y).toHaveLength(payload.section.supports.length);
     expect(payload.section.supports[0].footLatitude).toBeNull();
     expect(payload.applyCatalogCorrections).toBe(true);
+    expect(payload.lineAngles).toBe('provided');
     expect(payload.notices).toBeUndefined();
   });
 
@@ -146,12 +147,11 @@ describe('RteCustomAdapter', () => {
       expect(section.supports.map((s) => s.attachmentHeight)).toEqual([42, 43.5, 45]);
     });
 
-    it('should leave the electric phase number, line angle, counterweight and chain data to the form defaults', async () => {
+    it('should leave the electric phase number, counterweight and chain data to the form defaults', async () => {
       const { section } = await adapter.import(sourceOf(fakeGuardCanton));
       const defaults = createEmptySupport();
 
       expect(section.electric_phase_number).toBe(0);
-      expect(section.supports.map((s) => s.spanAngle)).toEqual([5, defaults.spanAngle, defaults.spanAngle]);
       for (const support of section.supports) {
         expect(support).toMatchObject({
           counterWeight: defaults.counterWeight,
@@ -162,6 +162,13 @@ describe('RteCustomAdapter', () => {
           chainSurface: defaults.chainSurface
         });
       }
+    });
+
+    it('should ask the core to rebuild the line angles from the positions, keeping the supplied ones', async () => {
+      const payload = await adapter.import(sourceOf(fakeGuardCanton));
+
+      expect(payload.lineAngles).toBe('from-coordinates');
+      expect(payload.section.supports.map((s) => s.spanAngle)).toEqual([5, null, null]);
     });
 
     it('should build the name without phase number and keep the Lambert93 foot coordinates', async () => {

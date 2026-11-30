@@ -462,6 +462,89 @@ describe('GeopositioningService', () => {
         service.applyImportedCoordinates(section(), { crs: 'LAMBERT93', x: [1, 2], y: [3, 4] })
       ).rejects.toBeInstanceOf(GeopositioningError);
     });
+
+    describe("with lineAngles = 'from-coordinates'", () => {
+      /** Bent line of 3 supports without any supplied line angle. */
+      const bentSection = (): Section =>
+        buildSection({
+          supports: [
+            buildSupport({ spanLength: 100, spanAngle: null, spanAzimut: 5 }),
+            buildSupport({ spanLength: 100, spanAngle: null, spanAzimut: 5 }),
+            buildSupport({ spanLength: null, spanAngle: null })
+          ],
+          start_azimuth: null
+        });
+      const lambert = { crs: 'LAMBERT93' as const, x: [1, 2, 3], y: [4, 5, 6] };
+      const validation = { azimuth: [0, 90], startAzimuth: 0, positionErrorMeter: [0, 0.1, 0.2] };
+
+      it('should rebuild the internal line angles from the Lambert93 bearings and validate the positions with them', async () => {
+        workerMock.runTask
+          .mockResolvedValueOnce({
+            result: {
+              localization: { latitude: [45, 45.1, 45.2], longitude: [3, 3.1, 3.2], azimuth: [0, 90] },
+              startAzimuth: 0,
+              positionErrorMeter: [0, 0, 150]
+            },
+            error: null,
+            diagnostics: []
+          })
+          .mockResolvedValueOnce({ result: validation, error: null, diagnostics: [] });
+
+        const result = await service.applyImportedCoordinates(bentSection(), lambert, 'from-coordinates');
+
+        expect(workerMock.runTask.mock.calls[0][1]).toMatchObject({ lineAngle: [0, 0, 0] });
+        expect(workerMock.runTask).toHaveBeenLastCalledWith(Task.validateGpsPositions, {
+          latitude: [45, 45.1, 45.2],
+          longitude: [3, 3.1, 3.2],
+          spanLength: [100, 100, Number.NaN],
+          lineAngle: [0, 100, 0]
+        });
+        expect(result.supports.map((s) => s.spanAngle)).toEqual([0, 100, 0]);
+        expect(result.supports.map((s) => s.spanAzimut)).toEqual([0, 90, null]);
+        expect(result.position_error_meters).toEqual([0, 0.1, 0.2]);
+      });
+
+      it('should rebuild the internal line angles from the WGS84 bearings', async () => {
+        workerMock.runTask.mockResolvedValue({ result: validation, error: null, diagnostics: [] });
+
+        const result = await service.applyImportedCoordinates(
+          bentSection(),
+          { crs: 'WGS84', x: [3, 3.1, 3.2], y: [45, 45.1, 45.2] },
+          'from-coordinates'
+        );
+
+        expect(workerMock.runTask).toHaveBeenCalledTimes(2);
+        expect(result.supports.map((s) => s.spanAngle)).toEqual([0, 100, 0]);
+      });
+
+      it('should keep the supplied (missing) line angles when the positions cannot be validated', async () => {
+        workerMock.runTask.mockResolvedValueOnce({ result: null, error: TaskError.CALCULATION_ERROR, diagnostics: [] });
+
+        const result = await service.applyImportedCoordinates(
+          bentSection(),
+          { crs: 'WGS84', x: [3, 3.1, 3.2], y: [45, 45.1, 45.2] },
+          'from-coordinates'
+        );
+
+        expect(result.supports.map((s) => s.spanAngle)).toEqual([null, null, null]);
+        expect(workerMock.runTask).toHaveBeenCalledTimes(1);
+      });
+
+      it('should keep the rebuilt angles but drop the stale position errors when the second validation fails', async () => {
+        workerMock.runTask
+          .mockResolvedValueOnce({ result: validation, error: null, diagnostics: [] })
+          .mockResolvedValueOnce({ result: null, error: TaskError.CALCULATION_ERROR, diagnostics: [] });
+
+        const result = await service.applyImportedCoordinates(
+          bentSection(),
+          { crs: 'WGS84', x: [3, 3.1, 3.2], y: [45, 45.1, 45.2] },
+          'from-coordinates'
+        );
+
+        expect(result.supports.map((s) => s.spanAngle)).toEqual([0, 100, 0]);
+        expect(result.position_error_meters).toBeNull();
+      });
+    });
   });
 
   describe('computeStartFromNextSupport', () => {

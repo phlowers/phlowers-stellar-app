@@ -51,16 +51,18 @@ interface SectionImportPayload {
   coordinates?: { crs: 'LAMBERT93' | 'WGS84'; x: (number | null)[]; y: (number | null)[] };
   notices?: { severity: 'info' | 'warning'; message: string }[];
   applyCatalogCorrections?: boolean;         // default false
+  lineAngles?: 'provided' | 'from-coordinates'; // default 'provided'
 }
 ```
 
 - `source` carries `fileName`, the decoded `text` and the parsed `json` (`undefined` when the text is not valid JSON).
 - `coordinates` holds one `x`/`y` entry per support, in support order.
-  - `LAMBERT93`: easting/northing in meters. The core (`GeopositioningService.applyImportedCoordinates`) reprojects them to GPS and fills `footLatitude`/`footLongitude`, then overwrites `spanAzimut`, `start_azimuth` and the per-support `position_error_meters` with the values rebuilt from the positions (see "Import position checks" in the Geographic system document). The start point is the foot of the first support. Two notices follow the import: a span azimuth check (file vs computed, threshold `SPAN_AZIMUTH_ERROR_THRESHOLD_DEG` = 1°) and a support position check (threshold `POSITION_ERROR_THRESHOLD_METERS` = 1 m). Each is an information notice at or below its threshold and a warning above it; the full error vectors are logged. Only the position check is skipped for a guard section (`section.type === 'guard'`): a guard file has no line angle, so the check would compare the real line to a straight one. The azimuth check is kept, because the azimuths are recomputed from the positions independently of the line angles.
+  - `LAMBERT93`: easting/northing in meters. The core (`GeopositioningService.applyImportedCoordinates`) reprojects them to GPS and fills `footLatitude`/`footLongitude`, then overwrites `spanAzimut`, `start_azimuth` and the per-support `position_error_meters` with the values rebuilt from the positions (see "Import position checks" in the Geographic system document). The start point is the foot of the first support. Two notices follow the import: a span azimuth check (file vs computed, threshold `SPAN_AZIMUTH_ERROR_THRESHOLD_DEG` = 1°) and a support position check (threshold `POSITION_ERROR_THRESHOLD_METERS` = 1 m). Each is an information notice at or below its threshold and a warning above it; the full error vectors are logged.
   - `WGS84`: `x` is the longitude and `y` the latitude, in degrees; applied as-is.
-  - Any `null` entry skips the reprojection without blocking the import.
+  - Any `null` entry skips the reprojection without blocking the import (except with `lineAngles: 'from-coordinates'`, see below).
 - `notices.message` must already be localized.
 - `applyCatalogCorrections: true` asks the core to correct the mapped section against the local catalogs. The adapter only maps and must provide the lookup keys in the `Section`: `cm_designation`, `eel_designation`, `gmr_designation`, `voltage_idr`/`voltage_adr` and, per support, `name`, `attachmentSet`, `chainName`, `towerModel` (e.g. `rte_custom`).
+- `lineAngles: 'from-coordinates'` declares that the support positions are the ground truth for the line angles (`spanAngle`). The generic validation then does not require the line angles, but requires one non-`null` coordinate per support and no two identical consecutive points (otherwise `VALIDATION_ERROR`). After the reprojection, `GeopositioningService` rebuilds the line angle of every internal support from the bearings of its two spans (`deriveLineAnglesFromAzimuths`: `spanAngle[i] = (azimuth[i] − azimuth[i−1])` normalized to ]−180°, 180°] and converted to gradians; supplied internal values are overwritten), then validates the positions again with them, which gives `start_azimuth` and `position_error_meters`. The first and last supports cannot be derived from the positions: they keep the supplied value, or `0`. The section is then validated again, so a line angle that could not be rebuilt rejects the import instead of being saved as a straight line. Both notices are kept.
 
 ### Errors
 
@@ -106,9 +108,10 @@ A canton whose `CANTON_TYPE` is `GARDE` (case-insensitive, `isGuardCantonType`) 
 | `electric_phase_number` | `PHASE_ELECTRIQUE_NUMERO` | `0` |
 | `attachmentHeight` | `ACCROCHE_CABLE_Z_LAMBERT93` | `ACCROCHE_SET_Z_LAMBERT93` |
 | Chain fields (`chainName`, `chainLength`, `chainWeight`, `chainV`, `chainSurface`) | read from the file | not read: form defaults |
-| `spanAngle`, `counterWeight` | read from the file | read from the file, form defaults when empty |
+| `spanAngle` | read from the file (required) | read from the file when present; rebuilt by the core from the positions (`lineAngles: 'from-coordinates'`) |
+| `counterWeight` | read from the file | read from the file, form defaults when empty |
 | Required attachment fields | `ACCROCHE_CABLE_Z_LAMBERT93`, `ANGLE_LIGNE`, `CHAINE_DRN_LONGUEUR`, `CHAINE_DRN_POIDS`, `HAUTEUR_SOUS_CONSOLE`, `LONGUEUR_BRAS`, `PIED_Z_LAMBERT93` | `ACCROCHE_SET_Z_LAMBERT93`, `HAUTEUR_SOUS_CONSOLE`, `LONGUEUR_BRAS`, `PIED_Z_LAMBERT93` |
-| Azimuth and position notices | yes | skipped by the core |
+| Azimuth and position notices | yes | yes |
 
 The section name keeps the `GARDE` label without the phase number.
 

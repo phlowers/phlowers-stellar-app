@@ -478,6 +478,7 @@
   "section-import": {
     "validation-required-fields": "Champs requis manquants dans le canton",
     "validation-supports-bounds": "Le canton contient des supports avec des valeurs hors limites",
+    "validation-line-angles-coordinates": "Les angles de ligne doivent être calculés à partir des positions des supports, mais les coordonnées sont absentes, incomplètes ou contiennent deux supports consécutifs identiques",
     "import-error": "Erreur lors de l'importation du canton",
     "delete-error": "Erreur lors de la suppression du canton",
     "lambert-reprojection-error": "Erreur lors du calcul des coordonnées GPS à partir des données Lambert93",

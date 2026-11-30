@@ -210,25 +210,30 @@ describe('RTE custom canton file → Section (integration)', () => {
       return invalid;
     };
 
-    beforeEach(() => {
-      runTaskMock.mockImplementation(() =>
+    /** Worker answers: Lambert93 reprojection (azimuths from the positions), then the GPS validation. */
+    const mockGuardWorker = (azimuth: number[], positionErrorMeter: number[] = Array(GUARD_FOOT_COUNT).fill(0)) =>
+      runTaskMock.mockImplementation((task: Task) =>
         Promise.resolve({
-          result: {
-            localization: {
-              latitude: [48.1, 48.2, 48.3],
-              longitude: [2.1, 2.2, 2.3],
-              azimuth: [20, 20],
-              lambert_x: [100, 300, 500],
-              lambert_y: [200, 400, 600]
-            },
-            positionErrorMeter: Array(GUARD_FOOT_COUNT).fill(0),
-            startAzimuth: 20
-          },
+          result:
+            task === Task.validateGpsPositions
+              ? { azimuth, positionErrorMeter, startAzimuth: azimuth[0] }
+              : {
+                  localization: {
+                    latitude: [48.1, 48.2, 48.3],
+                    longitude: [2.1, 2.2, 2.3],
+                    azimuth,
+                    lambert_x: [100, 300, 500],
+                    lambert_y: [200, 400, 600]
+                  },
+                  positionErrorMeter: Array(GUARD_FOOT_COUNT).fill(99),
+                  startAzimuth: azimuth[0]
+                },
           error: null,
           pythonErrorCode: null
         })
       );
-    });
+
+    beforeEach(() => mockGuardWorker([20, 20]));
 
     it('should import a guard file without phase number, cable altitude nor chain data', async () => {
       const section = await service.processFile(guardFile(), () => Promise.resolve(true));
@@ -240,31 +245,28 @@ describe('RTE custom canton file → Section (integration)', () => {
       expect(sectionServiceMock.createOrUpdateSection).toHaveBeenCalledTimes(1);
     });
 
-    it('should report the azimuth gap but not the position gap of a guard file', async () => {
-      runTaskMock.mockImplementation(() =>
-        Promise.resolve({
-          result: {
-            localization: {
-              latitude: [48.1, 48.2, 48.3],
-              longitude: [2.1, 2.2, 2.3],
-              azimuth: [35, 20],
-              lambert_x: [100, 300, 500],
-              lambert_y: [200, 400, 600]
-            },
-            positionErrorMeter: [0, 3, 6],
-            startAzimuth: 20
-          },
-          error: null,
-          pythonErrorCode: null
-        })
-      );
+    it('should rebuild the line angle of a bent guard from the positions and report both gaps', async () => {
+      mockGuardWorker([0, 30], [0, 3, 6]);
 
-      await service.processFile(guardFile(), () => Promise.resolve(true));
+      const section = await service.processFile(guardFile(), () => Promise.resolve(true));
 
+      expect(section?.supports[1].spanAngle).toBeCloseTo(33.33, 2);
+      expect(section?.position_error_meters).toEqual([0, 3, 6]);
       expect(notificationMock.success).toHaveBeenCalledTimes(1);
       expect(notificationMock.warning).toHaveBeenCalledWith(expect.stringContaining('azimuth-reprojection-notice'));
-      expect(notificationMock.warning).not.toHaveBeenCalledWith(expect.stringContaining('position-error-notice'));
-      expect(notificationMock.info).not.toHaveBeenCalledWith(expect.stringContaining('position-error-notice'));
+      expect(notificationMock.warning).toHaveBeenCalledWith(expect.stringContaining('position-error-notice'));
+    });
+
+    it('should reject a guard file with two identical consecutive supports', async () => {
+      const degenerate = structuredClone(fakeGuardCanton);
+      const lastArrival = degenerate.cantons[0]['portee unitaire'][0]['accroche arrivee'];
+      lastArrival.PIED_X_LAMBERT93 = '300.0000';
+      lastArrival.PIED_Y_LAMBERT93 = '400.0';
+
+      const error = await service.processFile(guardFile(degenerate), () => Promise.resolve(true)).catch((e) => e);
+
+      expect(error).toMatchObject({ code: 'VALIDATION_ERROR', stage: 'VALIDATION' });
+      expect(sectionServiceMock.createOrUpdateSection).not.toHaveBeenCalled();
     });
 
     it('should give one result per file when a valid, an invalid and an already imported file are selected', async () => {

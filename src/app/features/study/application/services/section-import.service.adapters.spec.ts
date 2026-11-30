@@ -420,6 +420,77 @@ describe('SectionImportService — adapter orchestration', () => {
     });
   });
 
+  describe("line angles rebuilt from the coordinates (lineAngles: 'from-coordinates')", () => {
+    /** Three supports without any line angle. */
+    const buildSectionWithoutAngles = (): Section =>
+      buildSection({
+        supports: [1, 2, 3].map((n) => ({
+          ...createEmptySupport(),
+          number: String(n),
+          spanLength: n === 3 ? null : 100,
+          spanAngle: null,
+          chainLength: 1,
+          attachmentHeight: 20
+        }))
+      });
+    const importWithoutAngles = (coordinates?: SectionImportPayload['coordinates']) => {
+      configure([
+        buildAdapter({
+          import: () =>
+            Promise.resolve({ section: buildSectionWithoutAngles(), coordinates, lineAngles: 'from-coordinates' })
+        })
+      ]);
+      return service.processFile(makeFile('{}'), accept);
+    };
+    const wgs84 = { crs: 'WGS84' as const, x: [3, 3.1, 3.2], y: [45, 45.1, 45.2] };
+
+    it('should import the section with the derived line angles and the position notice', async () => {
+      runTaskMock.mockResolvedValue({
+        result: { azimuth: [0, 90], startAzimuth: 0, positionErrorMeter: [0, 0.1, 1.5] },
+        error: null,
+        diagnostics: []
+      });
+
+      const result = await importWithoutAngles(wgs84);
+
+      expect(result?.supports.map((s) => s.spanAngle)).toEqual([0, 100, 0]);
+      expect(sectionServiceMock.createOrUpdateSection).toHaveBeenCalled();
+      expect(notificationMock.warning).toHaveBeenCalledWith('section-import.position-error-notice');
+    });
+
+    it.each([
+      ['missing', undefined],
+      ['incomplete', { ...wgs84, x: [3, null, 3.2] }],
+      ['degenerate', { ...wgs84, x: [3, 3, 3.2], y: [45, 45, 45.2] }]
+    ])('should reject %s coordinates before any reprojection', async (_label, coordinates) => {
+      const error = await importWithoutAngles(coordinates).catch((e: unknown) => e);
+
+      expect(error).toMatchObject({
+        code: 'VALIDATION_ERROR',
+        stage: 'VALIDATION',
+        message: 'section-import.validation-line-angles-coordinates'
+      });
+      expect(runTaskMock).not.toHaveBeenCalled();
+    });
+
+    it('should reject the section when the line angles cannot be rebuilt, instead of saving a straight line', async () => {
+      runTaskMock.mockResolvedValue({ result: null, error: 'CALCULATION_ERROR', diagnostics: [] });
+
+      const error = await importWithoutAngles(wgs84).catch((e: unknown) => e);
+
+      expect(error).toMatchObject({ code: 'VALIDATION_ERROR', stage: 'VALIDATION' });
+      expect(sectionServiceMock.createOrUpdateSection).not.toHaveBeenCalled();
+    });
+
+    it('should still require the line angles when the adapter provides them', async () => {
+      configure([buildAdapter({ import: () => Promise.resolve({ section: buildSectionWithoutAngles() }) })]);
+
+      const error = await service.processFile(makeFile('{}'), accept).catch((e: unknown) => e);
+
+      expect(error).toMatchObject({ code: 'VALIDATION_ERROR', message: expect.stringContaining('spanAngle') });
+    });
+  });
+
   describe('span azimuth and position error after Lambert93 reprojection', () => {
     const mockReprojection = (azimuth: number[], positionErrorMeter: number[] = [0, 0.5]) =>
       runTaskMock.mockImplementation(() => {

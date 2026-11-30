@@ -173,8 +173,9 @@ export function buildSectionName(
  *                            HAUTEUR_SOUS_CONSOLE, LONGUEUR_BRAS, PIED_Z_LAMBERT93
  *
  * Guard cantons (`CANTON_TYPE` = GARDE) have no cable attachment nor chain data: the
- * `ACCROCHE_SET_Z_LAMBERT93` altitude replaces `ACCROCHE_CABLE_Z_LAMBERT93`; `ANGLE_LIGNE`,
- * `CHAINE_DRN_LONGUEUR` and `CHAINE_DRN_POIDS` are not required (form defaults apply).
+ * `ACCROCHE_SET_Z_LAMBERT93` altitude replaces `ACCROCHE_CABLE_Z_LAMBERT93`; `CHAINE_DRN_LONGUEUR`
+ * and `CHAINE_DRN_POIDS` are not required (form defaults apply), and `ANGLE_LIGNE` is not required
+ * (rebuilt by the core from the support positions).
  */
 export function validateImportedSectionFields(raw: SectionImportFile): FieldError[] {
   const seen = new Set<string>();

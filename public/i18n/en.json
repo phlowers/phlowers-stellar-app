@@ -478,6 +478,7 @@
   "section-import": {
     "validation-required-fields": "Section is missing required fields",
     "validation-supports-bounds": "Section has supports with values out of bounds",
+    "validation-line-angles-coordinates": "The line angles must be computed from the support positions, but the coordinates are missing, incomplete or contain two identical consecutive supports",
     "import-error": "Error importing section",
     "delete-error": "Error deleting section",
     "lambert-reprojection-error": "Error computing GPS coordinates from Lambert93 data",

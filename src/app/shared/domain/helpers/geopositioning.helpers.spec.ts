@@ -15,9 +15,11 @@ import {
   buildReprojectionAngles,
   clearDerivedLocalization,
   computeSpanAzimuthErrors,
+  deriveLineAnglesFromAzimuths,
   getFootGps,
   getStartGps,
   hasCompleteFootGps,
+  hasDegenerateSpans,
   hasGeometryChanged,
   isLegacyLocalizationSection,
   stripLocalization,
@@ -98,6 +100,44 @@ describe('areCoordinatesComplete', () => {
 
   it('should be false when the arrays do not match the supports count', () => {
     expect(areCoordinatesComplete({ crs: 'WGS84', x: [1], y: [3] }, 2)).toBe(false);
+  });
+});
+
+describe('hasDegenerateSpans', () => {
+  it('should be true when two consecutive points are identical', () => {
+    expect(hasDegenerateSpans({ crs: 'LAMBERT93', x: [1, 2, 2], y: [3, 4, 4] })).toBe(true);
+  });
+
+  it('should be false when consecutive points differ on one axis', () => {
+    expect(hasDegenerateSpans({ crs: 'LAMBERT93', x: [1, 1, 2], y: [3, 4, 4] })).toBe(false);
+  });
+});
+
+describe('deriveLineAnglesFromAzimuths', () => {
+  const angles = (supports: Support[]) => supports.map((support) => support.spanAngle);
+  const fourSupports = (spanAngle: number | null = null) => [1, 2, 3, 4].map(() => buildSupport({ spanAngle }));
+
+  it('should give no deflection on a straight line', () => {
+    expect(angles(deriveLineAnglesFromAzimuths(fourSupports(), [30, 30, 30]))).toEqual([0, 0, 0, 0]);
+  });
+
+  it('should give a positive deflection when the line turns clockwise and a negative one otherwise', () => {
+    const derived = angles(deriveLineAnglesFromAzimuths(fourSupports(), [0, 90, 45]));
+    expect(derived[1]).toBeCloseTo(100);
+    expect(derived[2]).toBeCloseTo(-50);
+  });
+
+  it('should take the shortest deflection across the ±180° azimuth boundary', () => {
+    const derived = angles(deriveLineAnglesFromAzimuths(fourSupports(), [170, -170, -170]));
+    expect(derived[1]).toBeCloseTo(22.22, 2);
+  });
+
+  it('should overwrite internal angles and keep the supplied endpoint angles', () => {
+    expect(angles(deriveLineAnglesFromAzimuths(fourSupports(7), [0, 0, 0]))).toEqual([7, 0, 0, 7]);
+  });
+
+  it('should default missing endpoint angles to 0 and leave an underivable internal angle null', () => {
+    expect(angles(deriveLineAnglesFromAzimuths(fourSupports(), [0, Number.NaN, 0]))).toEqual([0, null, null, 0]);
   });
 });
 
