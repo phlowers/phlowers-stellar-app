@@ -8,7 +8,7 @@
 import { Section, Study } from '@shared/domain';
 import { GetSectionOutput } from '@services/worker_python/tasks/types';
 import { TranslocoService } from '@jsverse/transloco';
-import { FieldMeasure } from '../domain/types';
+import { FieldMeasure, PapotoResult } from '../domain/types';
 import { formatSpanLabel, getActiveParameterOutput, readNumber } from './helpers';
 import {
   formatRfc9557,
@@ -20,6 +20,7 @@ import {
   buildSpanSupportOptions,
   getCalculatedSpanLength
 } from './components/calculus-setting/tangent-aiming-common/tangent-aiming-common.helpers';
+import { getPepLeftSupportLabel } from './components/calculus-setting/pep/pep.helpers';
 import { TANGENT_AIMING_REPORT_CONFIGS } from './services/field-measure-report/field-measure-report.constantes';
 import {
   TANGENT_AIMING_CALCULATION_TYPE,
@@ -106,9 +107,10 @@ export const formatExportMeasureDate = (date: Date | null): string | null =>
     : null;
 
 /**
- * Formats the measure time as `YYYY-MM-DDTHH:mm:ss.SSS±HH:MM[Zone]`: the clock of `time` on the measure day, with
+ * Formats the measure time as `YYYY-MM-DDTHH:mm:ss.000±HH:MM[Zone]`: the clock of `time` on the measure day, with
  * the offset (daylight saving time included) of that day. The time field only stores a clock time on an arbitrary
- * day, whose offset may differ from the measure date's.
+ * day, whose offset may differ from the measure date's. Milliseconds are always `000`: the time picker does not
+ * collect them, those of the stored `Date` only come from the instant the measure was created.
  * @param time - The measure time (or `null`)
  * @param date - The measure date giving the day (or `null` to use the day of `time`)
  * @returns The formatted date-time, or `null` when `time` is `null` or invalid
@@ -125,8 +127,7 @@ export const formatExportMeasureTime = (time: Date | null, date: Date | null = n
       day: day.getDate(),
       hour: time.getHours(),
       minute: time.getMinutes(),
-      second: time.getSeconds(),
-      millisecond: time.getMilliseconds()
+      second: time.getSeconds()
     })
   );
 };
@@ -163,8 +164,7 @@ export const getSectionTypeKey = (spanType: string): string => {
  */
 export const buildMeasureExport = (measureData: FieldMeasure, translocoService: TranslocoService): MeasureExport => ({
   name: measureData.name,
-  date: formatExportMeasureDate(measureData.date),
-  time: formatExportMeasureTime(measureData.time, measureData.date),
+  date: formatExportMeasureTime(measureData.time, measureData.date),
   season: measureData.season ? translocoService.translate(SEASON_EXPORT_KEYS[measureData.season]) : null,
   voltage: createValueUnit(measureData.voltage, 'KV'),
   sectionType: measureData.spanType ? translocoService.translate(getSectionTypeKey(measureData.spanType)) : null,
@@ -231,6 +231,24 @@ export const buildTemperatureCalculationExport = (
   };
 };
 
+/** Builds the `intermediateParameters` and `calculatedParameter` blocks shared by PAPOTO and PEP results. */
+const buildResultExport = (result: PapotoResult | null | undefined) => ({
+  intermediateParameters: createValueUnit(
+    {
+      p12: result?.parameter_1_2 ?? null,
+      p23: result?.parameter_2_3 ?? null,
+      p13: result?.parameter_1_3 ?? null
+    },
+    'm'
+  ),
+  calculatedParameter: result
+    ? {
+        parameter: createUncertainValueUnit(result.parameter, 'm', result.uncertainty),
+        criterion: { threshold: PAPOTO_VALIDITY_CRITERION_PERCENT, unit: '%' as const, status: result.checkValidity }
+      }
+    : undefined
+});
+
 /** Builds the PAPOTO method export block, including computed horizontal/vertical distances from `litData`. */
 const buildPapotoMethodExport = (measureData: FieldMeasure, litData: GetSectionOutput | null): PapotoMethodExport => {
   const leftIndex = measureData.span?.[0] ?? null;
@@ -252,20 +270,7 @@ const buildPapotoMethodExport = (measureData: FieldMeasure, litData: GetSectionO
       { VG: measureData.VL, V1: measureData.V1, V2: measureData.V2, V3: measureData.V3, VD: measureData.VR },
       GRADE_EXPORT_UNIT
     ),
-    intermediateParameters: createValueUnit(
-      {
-        p12: papoto?.parameter_1_2 ?? null,
-        p23: papoto?.parameter_2_3 ?? null,
-        p13: papoto?.parameter_1_3 ?? null
-      },
-      'm'
-    ),
-    calculatedParameter: papoto
-      ? {
-          parameter: createUncertainValueUnit(papoto.parameter, 'm', papoto.uncertainty),
-          criterion: { threshold: PAPOTO_VALIDITY_CRITERION_PERCENT, unit: '%', status: papoto.checkValidity }
-        }
-      : undefined
+    ...buildResultExport(papoto)
   };
 };
 
@@ -318,7 +323,7 @@ const buildTangentialSightsMethodExport = (
   };
 };
 
-/** Builds the PEP method export block from raw inputs (method not implemented). */
+/** Builds the PEP method export block from raw inputs and the PEP result. */
 const buildPepMethodExport = (measureData: FieldMeasure): PepMethodExport => ({
   sightsDeltaLength: createValueUnit(measureData.lengthBetweenSightGD, 'm'),
   sightsDeltaElevation: createValueUnit(measureData.elevationDifferenceBetweenSightGD, 'm'),
@@ -330,8 +335,7 @@ const buildPepMethodExport = (measureData: FieldMeasure): PepMethodExport => ({
     { Y1: measureData.ySight1, Y2: measureData.ySight2, Y3: measureData.ySight3 },
     'm'
   ),
-  intermediateParameters: createValueUnit({ p12: null, p23: null, p13: null }, 'm'),
-  calculatedParameter: undefined
+  ...buildResultExport(measureData.outputs.pep)
 });
 
 /**
@@ -363,7 +367,8 @@ export const buildParameterCalculationExport = (
     return {
       methodName: translocoService.translate(PARAMETER_CALCULATION_METHOD_TRANSLATION_KEYS.pep),
       subMethodName: null,
-      leftSupport: measureData.leftSupport,
+      // The PEP form stores the support index: export the support number it displays
+      leftSupport: getPepLeftSupportLabel(section?.supports ?? [], measureData.pepLeftSupport),
       method: { pep: buildPepMethodExport(measureData) }
     };
   }
