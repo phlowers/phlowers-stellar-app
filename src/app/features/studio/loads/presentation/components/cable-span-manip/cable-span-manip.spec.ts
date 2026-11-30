@@ -1026,6 +1026,16 @@ describe('CableSpanManipComponent', () => {
       expect(mockLoadFormsService.calculateLoad).toHaveBeenCalled();
       expect(deleteButton().disabled).toBe(true);
     });
+
+    it('should not enable deletion for a load case selected while the calculation was running', async () => {
+      const calculation = component.calculateSpanManip();
+      mockPlotSpanService.section.set({ ...mockSection, selected_charge_uuid: 'charge-uuid-2' } as Section);
+      await calculation;
+      fixture.detectChanges();
+
+      expect(mockLoadFormsService.calculateLoad).toHaveBeenCalled();
+      expect(deleteButton().disabled).toBe(true);
+    });
   });
 
   // ---------------------------------------------------------------------------

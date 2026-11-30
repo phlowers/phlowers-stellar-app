@@ -1283,6 +1283,18 @@ describe('CableSupportManipComponent', () => {
       expect(mockLoadFormsService.calculateLoad).toHaveBeenCalled();
       expect(deleteButton().disabled).toBe(true);
     });
+
+    it('should not enable deletion for a load case selected while the calculation was running', async () => {
+      const calculation = component.calculateSupportManip();
+      mockPlotSpanService.section.set({ ...mockSection, selected_charge_uuid: 'charge-uuid-2' } as Section);
+      // Reloads the form for the other load case before the calculation ends
+      fixture.detectChanges();
+      await calculation;
+      fixture.detectChanges();
+
+      expect(mockLoadFormsService.calculateLoad).toHaveBeenCalled();
+      expect(deleteButton().disabled).toBe(true);
+    });
   });
 
   // ---------------------------------------------------------------------------

@@ -474,11 +474,15 @@ export class CableSpanManipComponent implements OnInit {
   async calculateSpanManip(): Promise<void> {
     if (this.form.invalid) return;
     const spanUuid = this.form.controls.spanUuid.value;
+    const chargeUuid = this.spanService.section()?.selected_charge_uuid;
     this.isCalculating.set(true);
     try {
       await this.loadFormsService.calculateLoad();
       // A calculated manipulation can be deleted without being saved
-      if (this.form.controls.spanUuid.value === spanUuid) {
+      if (
+        this.form.controls.spanUuid.value === spanUuid &&
+        this.spanService.section()?.selected_charge_uuid === chargeUuid
+      ) {
         this.canDelete.set(true);
       }
     } finally {
