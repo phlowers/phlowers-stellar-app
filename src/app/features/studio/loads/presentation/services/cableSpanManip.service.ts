@@ -119,7 +119,8 @@ export class CableSpanManipService {
   private removeFromChargeParams(section: Section, spanUuid: string, chargeUuid: string): boolean {
     const charge = section.charges?.find((c) => c?.uuid === chargeUuid);
     const params = charge?.data?.spanManipParams;
-    const isTarget = (m: CableSpanManipulation) => m.spanUuid === spanUuid && m.chargeUuid === chargeUuid;
+    const isTarget = (m: CableSpanManipulation) =>
+      m.spanUuid === spanUuid && (m.chargeUuid == null || m.chargeUuid === chargeUuid);
     if (!charge || !params?.some(isTarget)) return false;
     charge.data.spanManipParams = params.filter((m) => !isTarget(m));
     return true;

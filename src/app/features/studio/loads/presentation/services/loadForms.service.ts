@@ -155,7 +155,9 @@ export class LoadFormsService {
       ...spanManipParams,
       ...(section?.cable_span_manipulations?.filter(
         (spanManip) =>
-          !spanManipParams.some((p) => p.spanUuid === spanManip.spanUuid && spanManip.chargeUuid === currentChargeUuid)
+          // A manipulation saved without a load case belongs to the selected one
+          (spanManip.chargeUuid ?? currentChargeUuid) === currentChargeUuid &&
+          !spanManipParams.some((p) => p.spanUuid === spanManip.spanUuid)
       ) ?? [])
     ];
     this.plotService.temporaryLoadData = newData;
@@ -173,7 +175,14 @@ export class LoadFormsService {
       // takes its "no loads" code path instead of receiving zero-weight placeholder
       // entries created by recheckSpanLoads (which would have the wrong array size).
       // await this.applyCableModifications(newData.cableModifParams ?? []);
-      await this.setManipulations(this.plotService.temporaryLoadData);
+      const manipulations = await this.setManipulations(this.plotService.temporaryLoadData);
+      if (manipulations.error) {
+        this.lastLoadedChargeUuid.set(null); // Allow retry on next signal change
+        this.plotService.error.set(manipulations.error);
+        this.plotService.diagnostics.set(manipulations.diagnostics);
+        this.plotService.loading.set(false);
+        return;
+      }
       await this.workerPythonService.runTask(Task.setLoads, {
         spanLoads: rawSpanLoads.length > 0 ? newData.spanLoads : []
       });
@@ -233,17 +242,20 @@ export class LoadFormsService {
   };
 
   private async setManipulations(temporaryLoadData: ChargeData) {
+    // Manipulations stay saved when their support is deleted, and the engine rejects an unknown index: they are
+    // skipped. A span starts from its left support, so the last support has none
+    const spanCount = (this.spanService.section()?.supports?.length ?? 0) - 1;
     const cableModifPythonInputs: LengthCableInputs[] = [];
     for (const cableModif of temporaryLoadData.cableModifParams) {
       const spanIndex = this.spanService.getSupportIndex(cableModif.spanUuid);
-      if (spanIndex < 0) continue;
+      if (spanIndex < 0 || spanIndex >= spanCount) continue;
       const inputs = { ...omit(cableModif, ['uuid', 'spanUuid']), spanIndex };
       cableModifPythonInputs.push(inputs);
     }
     const supportManipPythonInputs: SupportManipInputs[] = [];
     for (const supportManip of temporaryLoadData.supportManipParams) {
       const supportIndex = this.spanService.getSupportIndex(supportManip.supportUuid);
-      if (supportIndex < 0 && supportManip.chargeUuid !== this.spanService.section()?.selected_charge_uuid) continue;
+      if (supportIndex < 0) continue;
       const inputs = { ...omit(supportManip, ['uuid', 'supportUuid', 'chargeUuid']), supportIndex };
       supportManipPythonInputs.push(inputs);
     }
@@ -251,7 +263,7 @@ export class LoadFormsService {
     const spanManipPythonInputs: SpanManipInputs[] = [];
     for (const spanManip of temporaryLoadData.spanManipParams) {
       const spanIndex = this.spanService.getSupportIndex(spanManip.spanUuid);
-      if (spanIndex < 0 && spanManip.chargeUuid !== this.spanService.section()?.selected_charge_uuid) continue;
+      if (spanIndex < 0 || spanIndex >= spanCount) continue;
       const inputs = { ...omit(spanManip, ['uuid', 'spanUuid', 'chargeUuid', 'chainName']), spanIndex };
       spanManipPythonInputs.push(inputs);
     }
@@ -261,7 +273,7 @@ export class LoadFormsService {
       supportManipParams: supportManipPythonInputs,
       spanManipParams: spanManipPythonInputs
     };
-    await this.workerPythonService.runTask(Task.applyManipulations, manipPythonInputs);
+    return this.workerPythonService.runTask(Task.applyManipulations, manipPythonInputs);
   }
 
   /**
@@ -297,7 +309,12 @@ export class LoadFormsService {
         spanLoads: checkedSpanLoads
       };
 
-      await this.setManipulations(this.plotService.temporaryLoadData);
+      const manipulations = await this.setManipulations(this.plotService.temporaryLoadData);
+      if (manipulations.error) {
+        this.plotService.error.set(manipulations.error);
+        this.plotService.diagnostics.set(manipulations.diagnostics);
+        return;
+      }
 
       await this.workerPythonService.runTask(Task.setLoads, {
         spanLoads: checkedSpanLoads

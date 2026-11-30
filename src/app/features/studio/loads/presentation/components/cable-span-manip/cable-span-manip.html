@@ -432,7 +432,7 @@
       type="button"
       [attr.aria-label]="'loads.cable-span-manip.erase-aria-label' | transloco"
       (click)="deleteForm()"
-      [disabled]="!hasSavedManipulation() || isLoading()"
+      [disabled]="!canDelete() || isLoading()"
       data-testid="cable-span-manip-delete"
     >
       <app-icon icon="delete" aria-hidden="true" />

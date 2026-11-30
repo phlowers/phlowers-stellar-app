@@ -423,6 +423,56 @@ describe('LoadFormsService', () => {
       });
     });
 
+    describe('span manipulations', () => {
+      const buildSpanManip = (uuid: string, chargeUuid?: string, spanUuid = 'support-uuid-1') => ({
+        uuid,
+        spanUuid,
+        chargeUuid
+      });
+      const initWith = async (
+        chargeManips: ReturnType<typeof buildSpanManip>[],
+        sectionManips: typeof chargeManips
+      ) => {
+        mockSpanService.section.mockReturnValue({
+          ...mockSection,
+          selected_charge_uuid: 'charge-uuid-1',
+          charges: [{ ...mockCharge, data: { ...mockChargeData, spanManipParams: chargeManips } }],
+          cable_span_manipulations: sectionManips
+        } as unknown as Section);
+        await service.initTemporaryLoadData();
+        return mockPlotService.temporaryLoadData?.spanManipParams.map((m) => m.uuid);
+      };
+
+      it('should complete the saved parameters with the section manipulations of the selected load case', async () => {
+        const uuids = await initWith(
+          [buildSpanManip('charge-copy', 'charge-uuid-1')],
+          [buildSpanManip('section-only', 'charge-uuid-1', 'support-uuid-2')]
+        );
+
+        expect(uuids).toEqual(['charge-copy', 'section-only']);
+      });
+
+      it('should not take the section manipulations of the other load cases', async () => {
+        expect(await initWith([], [buildSpanManip('other-case', 'charge-uuid-2')])).toEqual([]);
+      });
+
+      it('should take a section manipulation saved without a load case', async () => {
+        expect(await initWith([], [buildSpanManip('legacy')])).toEqual(['legacy']);
+      });
+
+      it.each(['charge-uuid-1', undefined])(
+        'should keep the manipulation saved with the load case over the section one of load case %s',
+        async (sectionChargeUuid) => {
+          const uuids = await initWith(
+            [buildSpanManip('charge-copy', 'charge-uuid-1')],
+            [buildSpanManip('section-copy', sectionChargeUuid)]
+          );
+
+          expect(uuids).toEqual(['charge-copy']);
+        }
+      );
+    });
+
     it('should use empty array as fallback when charge spanLoads is null', () => {
       const chargeWithNullSpanLoads = {
         ...mockCharge,
@@ -918,6 +968,111 @@ describe('LoadFormsService', () => {
 
       expect(mockPlotService.loading.set).toHaveBeenCalledWith(true);
       expect(mockPlotService.loading.set).toHaveBeenCalledWith(false);
+    });
+  });
+
+  describe('manipulations', () => {
+    const supports = ['support-uuid-1', 'support-uuid-2', 'support-uuid-3'].map((uuid) => ({
+      ...mockSection.supports[0],
+      uuid
+    }));
+    const section = {
+      ...mockSection,
+      supports,
+      selected_charge_uuid: 'charge-uuid-1',
+      charges: [mockCharge]
+    } as Section;
+
+    beforeEach(() => {
+      mockSpanService.section.mockReturnValue(section);
+      mockSpanService.getSupportIndex.mockImplementation((uuid: string) => supports.findIndex((s) => s.uuid === uuid));
+    });
+
+    describe('rejected by the engine', () => {
+      const diagnostics = [
+        {
+          code: PythonErrorCode.InvalidManipulationRange,
+          severity: 'error' as const,
+          origin: 'exception' as const,
+          rawText: 'mock'
+        }
+      ];
+      const calledTasks = () => mockWorkerPythonService.runTask.mock.calls.map(([task]) => task);
+
+      beforeEach(() => {
+        mockWorkerPythonService.runTask.mockImplementation((task: Task) =>
+          Promise.resolve(
+            task === Task.applyManipulations
+              ? { result: null, error: TaskError.CALCULATION_ERROR, diagnostics }
+              : { result: { success: true }, error: null, diagnostics: [] }
+          )
+        );
+      });
+
+      it('should show the error and stop the calculation before changing the state or redrawing', async () => {
+        mockPlotService.temporaryLoadData = mockChargeData;
+
+        await service.calculateLoad();
+
+        expect(mockPlotService.error()).toBe(TaskError.CALCULATION_ERROR);
+        expect(mockPlotService.diagnostics()).toEqual(diagnostics);
+        expect(calledTasks()).toEqual([Task.applyManipulations]);
+        expect(mockPlotService.refreshProjection).not.toHaveBeenCalled();
+        expect(mockPlotService.loading()).toBe(false);
+      });
+
+      it('should show the error and stop applying the load case', async () => {
+        // A new studio engine study is not projected before its load case is applied
+        mockPlotService.loading.set(true);
+
+        await service.initTemporaryLoadData();
+
+        expect(mockPlotService.error()).toBe(TaskError.CALCULATION_ERROR);
+        expect(mockPlotService.diagnostics()).toEqual(diagnostics);
+        expect(calledTasks()).toEqual([Task.applyManipulations]);
+        expect(mockPlotService.refreshProjection).not.toHaveBeenCalled();
+        expect(mockPlotService.loading()).toBe(false);
+        expect(service.isApplyingLoadCase()).toBe(false);
+      });
+
+      it('should apply the load case again after such a failure', async () => {
+        await service.initTemporaryLoadData();
+        await service.initTemporaryLoadData();
+
+        expect(calledTasks()).toEqual([Task.applyManipulations, Task.applyManipulations]);
+      });
+    });
+
+    describe('left on a deleted support or span', () => {
+      const calculateWith = async (data: Partial<Record<keyof ChargeData, unknown>>) => {
+        mockPlotService.temporaryLoadData = { ...mockChargeData, ...data } as ChargeData;
+        await service.calculateLoad();
+        const call = mockWorkerPythonService.runTask.mock.calls.find(([task]) => task === Task.applyManipulations);
+        return call?.[1];
+      };
+      // The last support is a valid support, but no span starts from it
+      const onSupports = (key: 'spanUuid' | 'supportUuid') =>
+        ['removed-support', 'support-uuid-2', 'support-uuid-3'].map((uuid) => ({
+          uuid,
+          [key]: uuid,
+          chargeUuid: 'charge-uuid-1'
+        }));
+
+      it('should only send the span manipulations and cable modifications of existing spans', async () => {
+        const inputs = await calculateWith({
+          spanManipParams: onSupports('spanUuid'),
+          cableModifParams: onSupports('spanUuid')
+        });
+
+        expect(inputs.spanManipParams).toEqual([{ spanIndex: 1 }]);
+        expect(inputs.cableModifParams).toEqual([{ chargeUuid: 'charge-uuid-1', spanIndex: 1 }]);
+      });
+
+      it('should only send the support manipulations of existing supports', async () => {
+        const inputs = await calculateWith({ supportManipParams: onSupports('supportUuid') });
+
+        expect(inputs.supportManipParams).toEqual([{ supportIndex: 1 }, { supportIndex: 2 }]);
+      });
     });
   });
 
