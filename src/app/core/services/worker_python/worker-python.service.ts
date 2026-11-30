@@ -6,7 +6,7 @@
  */
 
 import { Injectable, inject, signal } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject, Observable, filter, firstValueFrom, map, merge, switchMap, throwError } from 'rxjs';
 import { v4 as uuidv4 } from 'uuid';
 import { TranslocoService } from '@jsverse/transloco';
 import { LoggerService } from '@services/logger/logger.service';
@@ -161,13 +161,40 @@ export class WorkerPythonService {
   /** Make the hidden options settable/readable from the browser console: `stellarConfig.setEngineConfig({...})`, `stellarConfig.getEngineConfig()`. */
   private exposeConsoleApi(): void {
     const api: StellarConsoleApi = {
-      setEngineConfig: (config) => {
+      setEngineConfig: async (config) => {
         localStorage.setItem(ENGINE_CONFIG_STORAGE_KEY, JSON.stringify(config));
-        return this.applyEngineConfig();
+        if (this.ready) {
+          return this.applyEngineConfig();
+        }
+        // The stored config is applied as soon as the worker is ready
+        await this.whenReady();
       },
-      getEngineConfig: async () => (await this.runTask(Task.getEngineConfig, undefined)).result
+      getEngineConfig: async () => {
+        await this.whenReady();
+        const { result, error } = await this.runTask(Task.getEngineConfig, undefined);
+        if (error) {
+          throw new Error(`Engine configuration could not be read (${error})`);
+        }
+        return result;
+      }
     };
     (globalThis as unknown as Record<string, StellarConsoleApi>)[CONSOLE_API_NAME] = api;
+  }
+
+  /** Resolves once the worker listens to tasks, rejects if Pyodide failed to load. */
+  private whenReady(): Promise<void> {
+    return firstValueFrom(
+      merge(
+        this._ready.pipe(
+          filter(Boolean),
+          map(() => undefined)
+        ),
+        this.pyodideLoadError$.pipe(
+          filter(Boolean),
+          switchMap(() => throwError(() => new Error('Python runtime failed to load')))
+        )
+      )
+    );
   }
 
   /** Send the stored engine options overload to Python (at startup and on each console change) and show the resulting warnings to the user. */

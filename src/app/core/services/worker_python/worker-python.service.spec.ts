@@ -192,6 +192,11 @@ describe('WorkerService', () => {
     postMessageSpy = vi.spyOn(mockWorker, 'postMessage');
   });
 
+  afterEach(() => {
+    // Startup posts requests nobody answers: settle them so their 30s timers are cleared
+    Object.values(service.handlerMap).forEach((handler) => handler(undefined as never, null, []));
+  });
+
   it('should be created', () => {
     expect(service).toBeTruthy();
   });
@@ -273,6 +278,7 @@ describe('WorkerService', () => {
 
     it('should store the config set from the console and apply it now', async () => {
       service.setup();
+      mockWorker.onmessage!({ data: { importTime: 200 } });
 
       const promise = (globalThis as unknown as Record<string, StellarConsoleApi>)[CONSOLE_API_NAME].setEngineConfig(
         ENGINE_CONFIG
@@ -288,13 +294,56 @@ describe('WorkerService', () => {
 
     it('should read the live engine config from Python through the console', async () => {
       service.setup();
+      mockWorker.onmessage!({ data: { importTime: 200 } });
 
       const promise = (globalThis as unknown as Record<string, StellarConsoleApi>)[CONSOLE_API_NAME].getEngineConfig();
+      await vi.waitFor(() => expect(lastPostedMessage().task).toBe(Task.getEngineConfig));
       const { id, task } = lastPostedMessage();
       mockWorker.onmessage!({ data: { id, result: ENGINE_CONFIG } });
 
       expect(task).toBe(Task.getEngineConfig);
       await expect(promise).resolves.toEqual(ENGINE_CONFIG);
+    });
+
+    it('should reject getEngineConfig when the worker returns an error', async () => {
+      service.setup();
+      mockWorker.onmessage!({ data: { importTime: 200 } });
+
+      const promise = (globalThis as unknown as Record<string, StellarConsoleApi>)[CONSOLE_API_NAME].getEngineConfig();
+      await vi.waitFor(() => expect(lastPostedMessage().task).toBe(Task.getEngineConfig));
+      mockWorker.onmessage!({ data: { id: lastPostedMessage().id, error: TaskError.CALCULATION_ERROR } });
+
+      await expect(promise).rejects.toThrow('could not be read');
+    });
+
+    it('should not post console commands while the worker is loading', async () => {
+      service.setup();
+      const api = (globalThis as unknown as Record<string, StellarConsoleApi>)[CONSOLE_API_NAME];
+      const setPromise = api.setEngineConfig(ENGINE_CONFIG);
+      const getPromise = api.getEngineConfig();
+      await Promise.resolve();
+
+      expect(postMessageSpy).not.toHaveBeenCalled();
+
+      mockWorker.onmessage!({ data: { importTime: 200 } });
+      await setPromise;
+      await vi.waitFor(() => expect(lastPostedMessage().task).toBe(Task.getEngineConfig));
+      mockWorker.onmessage!({ data: { id: lastPostedMessage().id, result: ENGINE_CONFIG } });
+      await expect(getPromise).resolves.toEqual(ENGINE_CONFIG);
+      expect(JSON.parse(localStorage.getItem(ENGINE_CONFIG_STORAGE_KEY)!)).toEqual(ENGINE_CONFIG);
+    });
+
+    it('should reject console commands when Pyodide fails to load', async () => {
+      service.setup();
+      const api = (globalThis as unknown as Record<string, StellarConsoleApi>)[CONSOLE_API_NAME];
+      const setPromise = api.setEngineConfig(ENGINE_CONFIG);
+      const getPromise = api.getEngineConfig();
+
+      mockWorker.onmessage!({ data: { error: TaskError.PYODIDE_LOAD_ERROR } });
+
+      await expect(setPromise).rejects.toThrow('failed to load');
+      await expect(getPromise).rejects.toThrow('failed to load');
+      expect(postMessageSpy).not.toHaveBeenCalled();
     });
 
     it('should send the stored config once the worker is ready', () => {
