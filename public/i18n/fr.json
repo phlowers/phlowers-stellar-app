@@ -33,10 +33,10 @@
     "cut-strands-layer-label": "Brins coupés couche {{ layer }}",
     "date-label": "Date",
     "delete": "Supprimer",
-    "description-label": "Description",
     "dis-symmetric": "Dissymétrique",
     "distance-label": "Distance",
     "distance-to-reference-support-label": "Distance au support de référence",
+    "distances-label": "Distances",
     "duplicate": "Dupliquer",
     "edit": "Modifier",
     "eel-label": "EEL",
@@ -123,7 +123,6 @@
     "select-point-label": "Sélectionner le point",
     "sign-in-label": "Se connecter",
     "span-label": "Portée",
-    "span-length-short-label": "Longueur portée",
     "storage-insufficient-label": "Espace de stockage insuffisant",
     "studies-label": "Études",
     "studio": "Studio",
@@ -360,7 +359,7 @@
     "studies-service": {
       "unauthorized-error": "Vous ne pouvez pas mettre à jour une étude que vous n'avez pas créée, veuillez la dupliquer.",
       "unauthorized-summary": "Non autorisé",
-      "imported-from-protov4": "Étude tierce importée'"
+      "imported-from-protov4": "Étude tierce importée"
     },
     "app-update-service": {
       "offline-status": {
@@ -517,7 +516,7 @@
     },
     "import": {
       "description": "Pour importer une étude {APP_NAME} ou tierce, cliquer ou placer le(s) fichier(s) d'étude sur l'emplacement ci-dessous : les études importées sont listées dans l'onglet \"Mes dernières études\".",
-      "file-formats": "Formats de fichier : Etude Stellar (.stsd), Etude {APP_NAME} (.clst), Etude tierce (.csv)",
+      "file-formats": "Formats de fichier : Étude Stellar (.stsd), Étude {APP_NAME} (.clst), Étude tierce (.csv)",
       "error-cable-not-found": "Câble non trouvé dans la base de données",
       "error-import": "Erreur lors de l'importation de l'étude",
       "error-delete": "Erreur lors de la suppression de l'étude",
@@ -578,7 +577,7 @@
     "aria-actions-for-section": "Actions pour le canton {{ name }}",
     "generate-state": "Générer un état",
     "ic-prefix": "CI",
-    "load-cases": "Cas de charge"
+    "load-cases": "Cas de charges"
   },
   "section-modal": {
     "choose-type": "Choisir un type de création",
@@ -665,7 +664,7 @@
   "loads": {
     "shared": {
       "with-chain-option": "Avec chaîne",
-      "erase-load-case-aria-label": "effacer le cas de charge"
+      "erase-load-case-aria-label": "effacer le cas de charges"
     },
     "climate": {
       "wind-pressure-label": "Pression du vent",
@@ -1035,8 +1034,7 @@
       "x-label": "x :",
       "z-label": "z :",
       "y-label": "y :",
-      "floor": "Sol",
-      "distance": "Distances"
+      "floor": "Sol"
     },
     "studio-page": {
       "working-load-label": "Taux de travail",
@@ -1058,9 +1056,8 @@
       "all-option": "Toutes",
       "max-section-option": "Max canton",
       "charges-label": "Charges",
-      "distances-label": "Distances",
       "floor-sidetab-label": "Sol",
-      "no-load-case-message": "Pour ajouter des charges, vous devez créer un cas de charge."
+      "no-load-case-message": "Pour ajouter des charges, vous devez créer un cas de charges."
     },
     "quick-measures": {
       "select-obstacle-aria-label": "sélectionner un obstacle ou un sol",
@@ -1190,7 +1187,7 @@
       "distance-to-ref-support-label": "Distance au support de réf."
     },
     "obstacles-table": {
-      "charge-case-label": "Cas de charge",
+      "charge-case-label": "Cas de charges",
       "all-spans-option": "Toutes",
       "number-column-label": "N°",
       "obstacle-name-column-label": "Nom d'obstacle",
