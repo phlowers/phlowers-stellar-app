@@ -4,6 +4,14 @@
 
 ## Pending review
 
+### Unused `formatExportMeasureDate` (field measure export)
+
+- **Source**: `src/app/features/studio/field-measuring/presentation/field-measure-export.helpers.ts` (`formatExportMeasureDate`).
+- **Evidence**: the measure date and time are merged into a single `measure.date` built by `formatExportMeasureTime`; the only remaining consumer of `formatExportMeasureDate` is its own spec block.
+- **Removal impact**: Remove the function, its `describe('formatExportMeasureDate')` block and its import in `field-measure-export.helpers.spec.ts`; `isValidDate` and `zonedWallClockToDate` stay used by `formatExportMeasureTime`.
+- **Detected on**: 2026-11-26.
+- **Status**: PENDING REVIEW; deletion requires user validation.
+
 ### Unused `hasUnsavedChanges` signal (field measuring)
 
 - **Source**: `src/app/features/studio/field-measuring/presentation/components/field-measuring/field-measuring.component.ts` (`hasUnsavedChanges`).
@@ -89,6 +97,14 @@
 - **Evidence**: a repository search excluding `*.spec.ts` finds no production caller of these members; only their specs call them.
 - **Removal impact**: Delete the three service methods and the helper; delete their tests in `geopositioning.service.spec.ts` (`computeFootGps`, `sectionToCrs`, `getFootGps` blocks) and in `geopositioning.helpers.spec.ts`; delete the matching rows in `docs-sphinx/source/en/user_docs/developer_guide/geographic_system.md` and `docs-sphinx/source/fr/user_docs/developer_guide/geographic_system.md`.
 - **Detected on**: 2026-10-29.
+- **Status**: PENDING REVIEW; deletion requires user validation.
+
+### Unused `_Errors.estimation_minimum_not_reached` — `stellar-engine/src/stellar_engine/entities/errors.py`
+
+- **Source**: `stellar-engine/src/stellar_engine/entities/errors.py` (`estimation_minimum_not_reached`).
+- **Evidence**: `estimate_minimum_distance_wind` now delegates to the mechaphlowers closest-point `estimate_wind` and no longer scans the wind pressure; no caller remains in `stellar-engine/src` or its tests.
+- **Removal impact**: Remove the method; no i18n key depends on it.
+- **Detected on**: 2026-11-20.
 - **Status**: PENDING REVIEW; deletion requires user validation.
 
 ## Legend
