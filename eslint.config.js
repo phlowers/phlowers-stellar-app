@@ -123,7 +123,8 @@ export default tseslint.config(
                 '@adapters/*',
                 '@adapters/**'
               ],
-              message: 'Plugins must use the StellarPluginApi from @shared/plugin/stellar-plugin instead of app internals.'
+              message:
+                'Plugins must use the StellarPluginApi from @shared/plugin/stellar-plugin instead of app internals.'
             }
           ]
         }

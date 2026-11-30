@@ -36,7 +36,10 @@ const STUDY = { uuid: 'fake-study-uuid', title: 'Fake study' } as unknown as Stu
 
 describe('StellarPluginApiService', () => {
   let api: StellarPluginApi;
-  let plotService: { isStudioActive: ReturnType<typeof signal<boolean>>; study: ReturnType<typeof signal<Study | null>> };
+  let plotService: {
+    isStudioActive: ReturnType<typeof signal<boolean>>;
+    study: ReturnType<typeof signal<Study | null>>;
+  };
   let spanService: { section: ReturnType<typeof signal<Section | null>> };
   let notification: Record<'success' | 'info' | 'warning' | 'error', ReturnType<typeof vi.fn>>;
   let logger: Record<'info' | 'warn' | 'error', ReturnType<typeof vi.fn>>;
@@ -115,11 +118,14 @@ describe('StellarPluginApiService', () => {
     expect(api.activeLang()).toBe('fr');
   });
 
-  it.each(['success', 'info', 'warning', 'error'] as const)('should forward notify.%s to NotificationService', (level) => {
-    api.notify[level]('Fake detail', 'Fake summary');
+  it.each(['success', 'info', 'warning', 'error'] as const)(
+    'should forward notify.%s to NotificationService',
+    (level) => {
+      api.notify[level]('Fake detail', 'Fake summary');
 
-    expect(notification[level]).toHaveBeenCalledWith('Fake detail', 'Fake summary');
-  });
+      expect(notification[level]).toHaveBeenCalledWith('Fake detail', 'Fake summary');
+    }
+  );
 
   it.each(['info', 'warn', 'error'] as const)('should prefix log.%s with the plugin id', (level) => {
     api.log[level]('Fake message', { value: 1 });

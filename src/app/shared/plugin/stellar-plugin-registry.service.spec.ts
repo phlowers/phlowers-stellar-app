@@ -44,8 +44,8 @@ describe('StellarPluginRegistryService', () => {
 
   beforeEach(() => {
     logger = { error: vi.fn() };
-    selectTranslate = vi.fn(
-      (key: string, _params: unknown, scope: ProviderScope): Observable<string> => of(`${scope.scope}:${key}`)
+    selectTranslate = vi.fn((key: string, _params: unknown, scope: ProviderScope): Observable<string> =>
+      of(`${scope.scope}:${key}`)
     );
   });
 
@@ -61,9 +61,7 @@ describe('StellarPluginRegistryService', () => {
     const plugin = buildPlugin();
     const registry = setup([plugin]);
 
-    expect(registry.entries()).toEqual([
-      { plugin, title: 'fake-tool:title', description: 'fake-tool:description' }
-    ]);
+    expect(registry.entries()).toEqual([{ plugin, title: 'fake-tool:title', description: 'fake-tool:description' }]);
     expect(selectTranslate).toHaveBeenCalledWith('title', {}, plugin.i18nScope);
   });
 

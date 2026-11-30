@@ -53,12 +53,15 @@ describe('stellar-plugin.helpers', () => {
       expect(validateStellarPlugins([plugin])).toEqual({ valid: [plugin], errors: [] });
     });
 
-    it.each(['Fake', 'fake_tool', 'fake--tool', '-fake', '1fake', ''])('should reject the non kebab-case id "%s"', (id) => {
-      const result = validateStellarPlugins([buildPlugin({ id })]);
+    it.each(['Fake', 'fake_tool', 'fake--tool', '-fake', '1fake', ''])(
+      'should reject the non kebab-case id "%s"',
+      (id) => {
+        const result = validateStellarPlugins([buildPlugin({ id })]);
 
-      expect(result.valid).toEqual([]);
-      expect(result.errors[0]).toContain('is not kebab-case');
-    });
+        expect(result.valid).toEqual([]);
+        expect(result.errors[0]).toContain('is not kebab-case');
+      }
+    );
 
     it('should keep the first plugin when an id is registered twice', () => {
       const first = buildPlugin({ titleKey: 'first' });

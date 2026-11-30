@@ -8,7 +8,12 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { vi } from 'vitest';
-import { Section, STELLAR_PLUGIN_API, STELLAR_PLUGIN_API_VERSION, StellarPluginApi } from '@shared/plugin/stellar-plugin';
+import {
+  Section,
+  STELLAR_PLUGIN_API,
+  STELLAR_PLUGIN_API_VERSION,
+  StellarPluginApi
+} from '@shared/plugin/stellar-plugin';
 import { HelloWorldComponent } from '@plugins/hello-world/hello-world.component';
 import en from '@plugins/hello-world/i18n/en.json';
 
