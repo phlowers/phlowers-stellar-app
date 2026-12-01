@@ -40,7 +40,7 @@ def generate_section_array(supports: list[Support]):
         load_mass.append(0)
         load_position.append(0)
         ground_altitude.append(support.supportFootAltitude)
-        counterweight_mass.append(support.counterWeight)
+        counterweight_mass.append(support.counterWeight or 0)
         v_chain.append(support.chainV or False)
 
     section_data = {
