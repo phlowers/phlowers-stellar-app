@@ -75,7 +75,7 @@ export class ToolbarDialogService {
     },
     estimations: {
       component: EstimationsComponent,
-      dialogStyle: { width: '43.5rem', 'max-width': '90%' }
+      dialogStyle: { width: '55rem', 'max-width': '90%' }
     },
     'forest-trenches': {
       component: ForestTrenchesComponent,
