@@ -13,9 +13,14 @@ import { Section } from '@shared/domain';
 
 /**
  * Returns the list of model field paths that fail the required-field check.
- * When `requireCableName` is false, the cable_name check is skipped.
+ * When `requireCableName` is false, the cable_name check is skipped; when `requireLineAngles` is false, the
+ * supports `spanAngle` check is skipped (line angles rebuilt later from the coordinates).
  */
-export function getMissingRequiredFields(section: Section, requireCableName = true): string[] {
+export function getMissingRequiredFields(
+  section: Section,
+  requireCableName = true,
+  requireLineAngles = true
+): string[] {
   const missing: string[] = [];
   if (typeof section.name !== 'string' || !section.name.trim()) missing.push('name');
   if (!section.type) missing.push('type');
@@ -25,7 +30,7 @@ export function getMissingRequiredFields(section: Section, requireCableName = tr
   section.supports.forEach((s, i) => {
     if (isNil(s.number)) missing.push(`supports[${i}].number`);
     if (isNil(s.spanLength) && i !== section.supports.length - 1) missing.push(`supports[${i}].spanLength`);
-    if (isNil(s.spanAngle)) missing.push(`supports[${i}].spanAngle`);
+    if (requireLineAngles && isNil(s.spanAngle)) missing.push(`supports[${i}].spanAngle`);
     if (isNil(s.chainLength)) missing.push(`supports[${i}].chainLength`);
     if (isNil(s.attachmentHeight)) missing.push(`supports[${i}].attachmentHeight`);
   });

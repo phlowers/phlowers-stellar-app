@@ -44,6 +44,17 @@ export interface SectionImportNotice {
   readonly message: string;
 }
 
+/**
+ * Source of the support line angles (`spanAngle`) of an imported section.
+ *
+ * - `provided`: the adapter maps every line angle (required by the core validation).
+ * - `from-coordinates`: the support positions are the ground truth. `coordinates` are then mandatory and
+ *   complete. The core derives the line angle of every internal support from the bearings of its two spans
+ *   (supplied internal values are overwritten); the first and last supports keep the supplied value, or `0`.
+ *   Missing, incomplete or degenerate coordinates (two identical consecutive points) reject the import.
+ */
+export type SectionImportLineAngles = 'provided' | 'from-coordinates';
+
 /** What an adapter must return: the format-independent result of its parsing and mapping. */
 export interface SectionImportPayload {
   readonly section: Section;
@@ -57,6 +68,8 @@ export interface SectionImportPayload {
    * `attachmentSet`, `chainName`, `towerModel`.
    */
   readonly applyCatalogCorrections?: boolean;
+  /** Source of the support line angles (see `SectionImportLineAngles`). Defaults to `'provided'`. */
+  readonly lineAngles?: SectionImportLineAngles;
 }
 
 /**

@@ -13,6 +13,7 @@ export const SECTION_IMPORT_ERROR_KEYS = {
   noMatchingAdapter: 'section-import.no-matching-adapter',
   validationErrorRequiredFields: 'section-import.validation-required-fields',
   validationErrorSupportsBounds: 'section-import.validation-supports-bounds',
+  validationErrorLineAnglesCoordinates: 'section-import.validation-line-angles-coordinates',
   sectionImportError: 'section-import.import-error',
   sectionDeleteError: 'section-import.delete-error',
   lambertReprojectionError: 'section-import.lambert-reprojection-error'
