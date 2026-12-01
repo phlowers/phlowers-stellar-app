@@ -136,9 +136,7 @@ export function areCoordinatesComplete(coordinates: SectionImportCoordinates, su
 
 /** `true` when two consecutive points are identical: the span between them has no bearing. */
 export function hasDegenerateSpans(coordinates: SectionImportCoordinates): boolean {
-  return coordinates.x.some(
-    (x, i) => i > 0 && x === coordinates.x[i - 1] && coordinates.y[i] === coordinates.y[i - 1]
-  );
+  return coordinates.x.some((x, i) => i > 0 && x === coordinates.x[i - 1] && coordinates.y[i] === coordinates.y[i - 1]);
 }
 
 /** Converts an angle in degrees to gradians (360 degrees = 400 gradians). */
