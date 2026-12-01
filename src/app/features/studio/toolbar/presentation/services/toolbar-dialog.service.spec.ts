@@ -229,7 +229,7 @@ describe('ToolbarDialogService', () => {
       expect(service.isOpen()).toBe(true);
       expect(service.phase()).toBe('main');
       expect(service.getComponent()).toBe(EstimationsComponent);
-      expect(service.getDialogStyle()).toEqual({ width: '43.5rem', 'max-width': '90%' });
+      expect(service.getDialogStyle()).toEqual({ width: '55rem', 'max-width': '90%' });
     });
 
     it('should return init style when field-measuring tool is opened', () => {
