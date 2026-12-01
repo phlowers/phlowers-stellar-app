@@ -469,6 +469,28 @@ describe('CableSpanManipService', () => {
       expect(section?.charges[0].data.spanManipParams.map((m) => m.uuid)).toEqual(['other-span']);
       expect(section?.charges[1].data.spanManipParams.map((m) => m.uuid)).toEqual(['other-charge']);
     });
+
+    it('should still delete the manipulation when its load case is missing or saved no spanManipParams', async () => {
+      const removed = { ...mockManip, uuid: 'manip-to-delete', spanUuid: 'span-a', chargeUuid: 'charge-a' };
+      const studyWithCharges = {
+        ...mockStudy,
+        sections: [
+          {
+            ...mockSectionBase,
+            cable_span_manipulations: [removed],
+            charges: [{ uuid: 'charge-a', data: {} }]
+          }
+        ]
+      } as unknown as StudyEntity;
+      mockStudiesService.getStudy.mockResolvedValue(studyWithCharges);
+
+      await service.delete('manip-to-delete');
+
+      const updatedStudy = mockStudiesService.updateStudy.mock.calls[0][0] as StudyEntity;
+      const section = updatedStudy.sections.find((s) => s?.uuid === 'section-uuid-1');
+      expect(section?.cable_span_manipulations).toEqual([]);
+      expect(section?.charges[0].data.spanManipParams).toBeUndefined();
+    });
   });
 
   // ---------------------------------------------------------------------------

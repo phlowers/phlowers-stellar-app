@@ -9,6 +9,8 @@ import { ChainsService } from '@shared/catalog/services/chains.service';
 import { Section } from '@shared/domain';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { LoadFormsService } from '../../services/loadForms.service';
+import { LoggerService } from '@core/services/logger/logger.service';
+import { NotificationService } from '@services/notification/notification.service';
 
 function createSignalMock<T>(initialValue: T) {
   let value = initialValue;
@@ -893,6 +895,48 @@ describe('CableSpanManipComponent', () => {
       await component.deleteForm();
 
       expect(mockCableSpanManipService.delete).not.toHaveBeenCalled();
+    });
+
+    it('should clear the persisted form data and save the load case even without a saved manipulation', async () => {
+      component.form.controls.spanUuid.setValue('support-uuid-1');
+      mockPlotSpanService.section.set({ ...mockSection, cable_span_manipulations: [] } as unknown as Section);
+
+      await component.deleteForm();
+
+      expect(mockCableSpanManipService.delete).not.toHaveBeenCalled();
+      expect(mockCableSpanManipService.clearPersistedFormData).toHaveBeenCalledWith('support-uuid-1');
+      expect(mockLoadFormsService.saveTemporaryLoadDataInSection).toHaveBeenCalledOnce();
+      expect(component.isLoading()).toBe(false);
+    });
+
+    it('should drop the temporary manipulation even when the load case holds no spanManipParams', async () => {
+      component.form.controls.spanUuid.setValue('support-uuid-1');
+      mockPlotService.temporaryLoadData = {} as unknown as PlotService['temporaryLoadData'];
+
+      await component.deleteForm();
+
+      expect(mockPlotService.temporaryLoadData!.spanManipParams).toEqual([]);
+    });
+
+    it('should log, notify and clear isLoading without saving the load case when delete rejects', async () => {
+      const logger = TestBed.inject(LoggerService);
+      const notificationService = TestBed.inject(NotificationService);
+      const loggerSpy = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+      const notifySpy = vi.spyOn(notificationService, 'error').mockImplementation(() => undefined);
+      const failure = new Error('delete failed');
+      component.form.controls.spanUuid.setValue('support-uuid-1');
+      mockPlotSpanService.section.set({
+        ...mockSection,
+        cable_span_manipulations: [{ uuid: 'manip-uuid-1', spanUuid: 'support-uuid-1', chargeUuid: 'charge-uuid-1' }]
+      } as unknown as Section);
+      mockCableSpanManipService.delete.mockRejectedValueOnce(failure);
+
+      await component.deleteForm();
+
+      expect(loggerSpy).toHaveBeenCalledWith('Failed to delete cable span manipulation', failure);
+      expect(notifySpy).toHaveBeenCalledOnce();
+      expect(mockLoadFormsService.saveTemporaryLoadDataInSection).not.toHaveBeenCalled();
+      expect(component.isLoading()).toBe(false);
     });
 
     it('should set canDelete to false after deletion', async () => {

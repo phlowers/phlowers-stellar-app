@@ -18,6 +18,8 @@ import { Study } from '@shared/domain/models/study.model';
 
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { MessageService } from 'primeng/api';
+import { LoggerService } from '@core/services/logger/logger.service';
+import { NotificationService } from '@services/notification/notification.service';
 function createSignalMock<T>(initialValue: T) {
   let value = initialValue;
   const fn = vi.fn(() => value) as vi.Mock & { set: vi.Mock };
@@ -459,6 +461,39 @@ describe('CableLengthChangeComponent', () => {
       component.deleteForm();
 
       expect(mockCableModificationsService.delete).not.toHaveBeenCalled();
+    });
+
+    it('should clear the persisted form data and save the load case even without a saved modification', async () => {
+      component.form.controls.spanUuid.setValue('support-uuid-1');
+      mockSpanService.section.set({ ...mockSection, cable_modifications: [] } as unknown as Section);
+
+      await component.deleteForm();
+
+      expect(mockCableModificationsService.delete).not.toHaveBeenCalled();
+      expect(mockCableModificationsService.clearPersistedFormData).toHaveBeenCalledWith('support-uuid-1');
+      expect(mockLoadFormsService.saveTemporaryLoadDataInSection).toHaveBeenCalledOnce();
+      expect(component.isLoading()).toBe(false);
+    });
+
+    it('should log, notify and clear isLoading without saving the load case when delete rejects', async () => {
+      const logger = TestBed.inject(LoggerService);
+      const notificationService = TestBed.inject(NotificationService);
+      const loggerSpy = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+      const notifySpy = vi.spyOn(notificationService, 'error').mockImplementation(() => undefined);
+      const failure = new Error('delete failed');
+      component.form.controls.spanUuid.setValue('support-uuid-1');
+      mockSpanService.section.set({
+        ...mockSection,
+        cable_modifications: [{ uuid: 'mod-uuid', spanUuid: 'support-uuid-1' }]
+      } as unknown as Section);
+      mockCableModificationsService.delete.mockRejectedValueOnce(failure);
+
+      await component.deleteForm();
+
+      expect(loggerSpy).toHaveBeenCalledWith('Failed to delete cable modification', failure);
+      expect(notifySpy).toHaveBeenCalledOnce();
+      expect(mockLoadFormsService.saveTemporaryLoadDataInSection).not.toHaveBeenCalled();
+      expect(component.isLoading()).toBe(false);
     });
 
     it('should reset the form after deletion', () => {
