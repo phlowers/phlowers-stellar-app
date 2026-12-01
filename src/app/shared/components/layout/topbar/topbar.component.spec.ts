@@ -129,6 +129,15 @@ describe('TopbarComponent', () => {
       expect(userInfo?.textContent).toContain('user@example.com');
     });
 
+    it('should keep the user email out of the translation lookup', () => {
+      const translateSpy = vi.spyOn(TestBed.inject(TranslocoService), 'translate');
+      currentUserSignal.set({ email: 'user@example.com' });
+      fixture.detectChanges();
+
+      expect(getByTestId('user-info')?.textContent?.trim()).toBe('user@example.com');
+      expect(translateSpy.mock.calls.some(([key]) => key === 'user@example.com')).toBe(false);
+    });
+
     it('should display "Aucun utilisateur" in French when user is null', () => {
       TestBed.inject(TranslocoService).setActiveLang('fr');
       currentUserSignal.set(null);
