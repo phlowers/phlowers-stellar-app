@@ -58,7 +58,6 @@ export class CableLengthChangeComponent {
   private readonly notificationService = inject(NotificationService);
 
   readonly isLoading = signal(false);
-  readonly isCalculatingOnly = signal(false);
   readonly error = signal<string | null>(null);
   /** Whether the form has been modified since the last save (RG.LON-CAB.ENR-BTN.1). */
   readonly isDirtySinceLastSave = signal(false);
@@ -320,53 +319,30 @@ export class CableLengthChangeComponent {
     }
   }
 
-  async saveForm(): Promise<void> {
+  /** Saves the load case in the study (which recalculates the state), then reloads the section. */
+  async calculateCableLength(): Promise<void> {
     if (this.form.invalid) return;
     this.isLoading.set(true);
+    this.error.set(null);
     try {
       await this.loadFormsService.saveTemporaryLoadDataInSection();
       this.hasSavedModification.set(false);
       await this.reloadSectionFromDb();
       this.isDirtySinceLastSave.set(false);
+      const workerError = this.plotService.error();
+      this.error.set(workerError ? String(workerError) : null);
     } finally {
       this.isLoading.set(false);
     }
   }
 
-  async calculateCableLength(): Promise<void> {
-    if (this.form.invalid) return;
-    this.isCalculatingOnly.set(true);
-    this.error.set(null);
-    try {
-      await this.loadFormsService.calculateLoad();
-      const workerError = this.plotService.error();
-      this.error.set(workerError ? String(workerError) : null);
-    } finally {
-      this.isCalculatingOnly.set(false);
-    }
-  }
-
-  deleteForm(): void {
+  /**
+   * Deletes the modification of the selected span, then saves the load case without it, which recalculates the
+   * state: the engine and the saved load case still hold the modification until then.
+   */
+  async deleteForm(): Promise<void> {
     const spanUuid = this.form.controls.spanUuid.value;
     const uuid = spanUuid ? (this.findCableModification(spanUuid)?.uuid ?? null) : null;
-    if (uuid) {
-      this.cableModificationsService
-        .delete(uuid)
-        .then(async () => {
-          await this.reloadSectionFromDb();
-          if (spanUuid) {
-            this.cableModificationsService.clearPersistedFormData(spanUuid);
-          }
-        })
-        .catch((error: unknown) => {
-          this.logger.error('Failed to delete cable modification', error);
-          this.notificationService.error(
-            this.translocoService.translate('shared.global-error-handler.unexpected-error')
-          );
-        });
-    } else if (spanUuid) {
-      this.cableModificationsService.clearPersistedFormData(spanUuid);
-    }
     this.form.patchValue(
       {
         supportRef: 'LEFT',
@@ -381,6 +357,23 @@ export class CableLengthChangeComponent {
     }
     this.cableModificationsService.clearPreview();
     this.hasSavedModification.set(true);
+
+    this.isLoading.set(true);
+    try {
+      if (uuid) {
+        await this.cableModificationsService.delete(uuid);
+        await this.reloadSectionFromDb();
+      }
+      if (spanUuid) {
+        this.cableModificationsService.clearPersistedFormData(spanUuid);
+      }
+      await this.loadFormsService.saveTemporaryLoadDataInSection();
+    } catch (error: unknown) {
+      this.logger.error('Failed to delete cable modification', error);
+      this.notificationService.error(this.translocoService.translate('shared.global-error-handler.unexpected-error'));
+    } finally {
+      this.isLoading.set(false);
+    }
   }
 
   isFormInvalid(): boolean {

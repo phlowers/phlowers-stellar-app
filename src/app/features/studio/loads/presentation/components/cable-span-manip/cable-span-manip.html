@@ -1,4 +1,9 @@
-<form [formGroup]="form" [attr.aria-busy]="isLoading()" (ngSubmit)="saveForm()" data-testid="cable-span-manip-form">
+<form
+  [formGroup]="form"
+  [attr.aria-busy]="isLoading()"
+  (ngSubmit)="calculateSpanManip()"
+  data-testid="cable-span-manip-form"
+>
   <div class="header-btns">
     <button
       app-btn
@@ -432,7 +437,7 @@
       type="button"
       [attr.aria-label]="'loads.cable-span-manip.erase-aria-label' | transloco"
       (click)="deleteForm()"
-      [disabled]="!canDelete() || isLoading() || isCalculating()"
+      [disabled]="!canDelete() || isLoading()"
       data-testid="cable-span-manip-delete"
     >
       <app-icon icon="delete" aria-hidden="true" />
@@ -441,21 +446,8 @@
     <button
       app-btn
       type="submit"
-      btnStyle="outlined"
-      [disabled]="isFormInvalid() || isLoading() || !isDirtySinceLastSave()"
-      [btnLoading]="isCalculating()"
-      data-testid="cable-span-manip-save"
-    >
-      <app-icon icon="save" aria-hidden="true" />
-      <ng-container>{{ 'common.save' | transloco }}</ng-container>
-    </button>
-
-    <button
-      app-btn
-      type="button"
       [disabled]="isFormInvalid() || isLoading()"
-      [btnLoading]="isCalculating()"
-      (click)="calculateSpanManip()"
+      [btnLoading]="isLoading()"
       data-testid="cable-span-manip-calculate"
     >
       <app-icon icon="rocket_launch" aria-hidden="true" />

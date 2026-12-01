@@ -81,7 +81,6 @@ export class LoadMarkingComponent {
   readonly spansOptions = computed(() => {
     return this.spanService.getSpanOptions();
   });
-  readonly isSaving = signal(false);
   readonly isCalculatingLoad = signal(false);
 
   readonly supportsOptions = signal<SupportOption[]>([]);
@@ -182,27 +181,18 @@ export class LoadMarkingComponent {
   async deleteCharge(): Promise<void> {
     const supportUuid = this.form.controls.spanSelect.value;
     if (!supportUuid) return;
-    await this.loadFormsService.deleteSpanLoad(supportUuid);
+    this.loadFormsService.deleteSpanLoad(supportUuid);
     await this.loadFormsService.saveTemporaryLoadDataInSection();
     this.form.reset();
     this.form.controls.referenceSupport.disable();
   }
 
-  async saveLoadCase() {
-    if (this.form.invalid) return;
-    this.isSaving.set(true);
-    try {
-      await this.loadFormsService.saveTemporaryLoadDataInSection();
-    } finally {
-      this.isSaving.set(false);
-    }
-  }
-
+  /** Saves the load case in the study, then recalculates the state (done by the shared save). */
   async calculateLoadCase() {
     if (this.form.invalid) return;
     this.isCalculatingLoad.set(true);
     try {
-      await this.loadFormsService.calculateLoad();
+      await this.loadFormsService.saveTemporaryLoadDataInSection();
     } finally {
       this.isCalculatingLoad.set(false);
     }

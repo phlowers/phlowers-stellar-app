@@ -2,7 +2,7 @@
   [formGroup]="form"
   class="cable-length-change__form"
   [attr.aria-busy]="isLoading()"
-  (ngSubmit)="saveForm()"
+  (ngSubmit)="calculateCableLength()"
   data-testid="cable-length-change-form"
 >
   <div class="header-btns">
@@ -154,22 +154,9 @@
 
     <button
       app-btn
-      type="submit"
-      btnStyle="outlined"
-      [disabled]="isFormInvalid() || isLoading() || !isDirtySinceLastSave()"
-      [btnLoading]="isLoading()"
-      data-testid="cable-length-change-save"
-    >
-      <app-icon icon="save" />
-      <ng-container>{{ 'common.save' | transloco }}</ng-container>
-    </button>
-
-    <button
-      app-btn
       [disabled]="isFormInvalid() || isLoading()"
-      [btnLoading]="isCalculatingOnly()"
-      type="button"
-      (click)="calculateCableLength()"
+      [btnLoading]="isLoading()"
+      type="submit"
       data-testid="cable-length-change-calculate"
     >
       <app-icon icon="rocket_launch" />

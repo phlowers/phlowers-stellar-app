@@ -50,9 +50,8 @@ Saisissez la distance en mètres à partir du support de référence à laquelle
 | Bouton | Rôle |
 |---|---|
 | **Réinitialiser** | Réinitialise le formulaire aux valeurs par défaut ou à la dernière modification enregistrée pour cette travée. |
-| **Supprimer** | Supprime la modification enregistrée pour la travée sélectionnée. Ce bouton n'est disponible que si une modification a déjà été enregistrée. |
-| **Enregistrer** | Enregistre la modification saisie pour la travée sélectionnée. Ce bouton n'est disponible que si des changements ont été effectués depuis le dernier enregistrement. |
-| **Calculer** | Lance le calcul et met à jour le graphique pour refléter la modification appliquée à la travée. |
+| **Supprimer** | Supprime la modification enregistrée pour la travée sélectionnée, l'enregistre dans le cas de charge et met à jour le graphique. Ce bouton n'est disponible que si une modification a déjà été enregistrée. |
+| **Calculer** | Enregistre la modification saisie dans le cas de charge, lance le calcul et met à jour le graphique pour refléter la modification appliquée à la travée. |
 
 ---
 
@@ -63,13 +62,12 @@ Saisissez la distance en mètres à partir du support de référence à laquelle
 3. Sélectionnez le **type de modification** (Allonger ou Raccourcir).
 4. Saisissez la **longueur** de la modification (en mètres).
 5. Saisissez la **distance au support de référence** (en mètres).
-6. Cliquez sur **Enregistrer** pour sauvegarder la modification.
-7. Cliquez sur **Calculer** pour visualiser l'effet sur le graphique.
+6. Cliquez sur **Calculer** pour enregistrer la modification dans le cas de charge et visualiser son effet sur le graphique.
 
 :::{note}
 Lorsque vous changez de travée, le formulaire se recharge automatiquement avec toute modification précédemment enregistrée pour cette travée.
 :::
 
 :::{note}
-Une seule modification peut être enregistrée par travée. Enregistrer une nouvelle modification sur une travée remplace la précédente.
+Une seule modification peut être enregistrée par travée. Calculer une nouvelle modification sur une travée remplace la précédente.
 :::

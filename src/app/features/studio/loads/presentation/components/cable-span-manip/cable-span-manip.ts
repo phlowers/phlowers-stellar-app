@@ -86,7 +86,6 @@ export class CableSpanManipComponent implements OnInit {
   private readonly notificationService = inject(NotificationService);
 
   readonly isLoading = signal(false);
-  readonly isCalculating = signal(false);
   /** Whether the form has been modified since the last save. */
   readonly isDirtySinceLastSave = signal(false);
   // Whether the selected span has a manipulation to delete, saved or only calculated
@@ -376,18 +375,30 @@ export class CableSpanManipComponent implements OnInit {
     this.plotService.plotOptionsChange({ startSupport: index, endSupport: index + 1 });
   }
 
-  async saveForm(): Promise<void> {
+  /**
+   * Saves the manipulation, then the load case in the study (which recalculates the state).
+   * If the manipulation save fails, the load case is neither saved nor recalculated.
+   */
+  async calculateSpanManip(): Promise<void> {
     if (this.form.invalid) return;
     const chargeUuid = this.spanService.section()?.selected_charge_uuid ?? null;
     // form.invalid guard above ensures required fields are non-null;
     // disabled controls (cableManipType, cableManipMethod, anchoring) are always initialised.
     if (!chargeUuid) return;
+    const spanUuid = this.form.controls.spanUuid.value;
     this.isLoading.set(true);
     const createdSupportManip = this.createSpanManipFromForm(chargeUuid);
     try {
       await this.cableSpanManipService.save(createdSupportManip);
-      this.canDelete.set(true);
       await this.cableSpanManipService.reloadSection();
+      await this.loadFormsService.saveTemporaryLoadDataInSection();
+      // Another span or load case may have been selected while saving: its form is left alone
+      if (
+        this.form.controls.spanUuid.value === spanUuid &&
+        this.spanService.section()?.selected_charge_uuid === chargeUuid
+      ) {
+        this.canDelete.set(true);
+      }
       this.isDirtySinceLastSave.set(false);
     } finally {
       this.isLoading.set(false);
@@ -417,6 +428,10 @@ export class CableSpanManipComponent implements OnInit {
     return createdSupportManip;
   }
 
+  /**
+   * Deletes the manipulation of the selected span, then saves the load case without it, which recalculates the state:
+   * the engine still holds the manipulation until then.
+   */
   async deleteForm(): Promise<void> {
     const spanUuid = this.form.controls.spanUuid.value;
     const chargeUuid = this.spanService.section()?.selected_charge_uuid ?? null;
@@ -455,38 +470,19 @@ export class CableSpanManipComponent implements OnInit {
 
       const temporaryLoadData = this.plotService.temporaryLoadData;
       if (temporaryLoadData) {
-        // The calculation below sends these parameters to the engine: the deleted manipulation must not be among them
+        // Saving the load case below sends these parameters to the engine: the deleted manipulation must not be among them
         temporaryLoadData.spanManipParams = (temporaryLoadData.spanManipParams ?? []).filter(
           (m) => m.spanUuid !== spanUuid
         );
       }
       // Even with nothing saved, the plot may show a manipulation that was only calculated
-      await this.loadFormsService.calculateLoad();
+      await this.loadFormsService.saveTemporaryLoadDataInSection();
       this.cableSpanManipService.clearPersistedFormData(spanUuid);
-    } catch (error) {
+    } catch (error: unknown) {
       this.logger.error('Failed to delete cable span manipulation', error);
       this.notificationService.error(this.translocoService.translate('shared.global-error-handler.unexpected-error'));
     } finally {
       this.isLoading.set(false);
-    }
-  }
-
-  async calculateSpanManip(): Promise<void> {
-    if (this.form.invalid) return;
-    const spanUuid = this.form.controls.spanUuid.value;
-    const chargeUuid = this.spanService.section()?.selected_charge_uuid;
-    this.isCalculating.set(true);
-    try {
-      await this.loadFormsService.calculateLoad();
-      // A calculated manipulation can be deleted without being saved
-      if (
-        this.form.controls.spanUuid.value === spanUuid &&
-        this.spanService.section()?.selected_charge_uuid === chargeUuid
-      ) {
-        this.canDelete.set(true);
-      }
-    } finally {
-      this.isCalculating.set(false);
     }
   }
 

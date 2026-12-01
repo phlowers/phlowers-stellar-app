@@ -385,30 +385,13 @@ export class LoadFormsService {
   };
 
   /**
-   * Reset the span load for the given support UUID in the engine and refresh the plot.
+   * Reset the span load for the given support UUID in the temporary load data. The engine is not touched: the caller
+   * saves the load case, whose calculation pushes every span load again.
    */
-  async deleteSpanLoad(supportUuid: string): Promise<void> {
-    const temporaryLoadData = this.plotService.temporaryLoadData;
-    if (!temporaryLoadData) return;
-
-    const spanLoad = temporaryLoadData.spanLoads.find((s) => s.supportUuid === supportUuid);
+  deleteSpanLoad(supportUuid: string): void {
+    const spanLoad = this.plotService.temporaryLoadData?.spanLoads.find((s) => s.supportUuid === supportUuid);
     if (!spanLoad) return;
-
-    const reset = { ...emptySpanLoad, supportUuid };
-    Object.assign(spanLoad, reset);
-
-    const supportIndex = this.spanService.section()?.supports?.findIndex((s) => s.uuid === supportUuid) ?? -1;
-    if (supportIndex === -1) return;
-
-    this.plotService.loading.set(true);
-    this.beginLoadCaseChange();
-    try {
-      await this.workerPythonService.runTask(Task.deleteLoad, { supportIndex });
-      await this.plotService.refreshProjection();
-    } finally {
-      this.endLoadCaseChange();
-      this.plotService.loading.set(false);
-    }
+    Object.assign(spanLoad, { ...emptySpanLoad, supportUuid });
   }
 
   /**

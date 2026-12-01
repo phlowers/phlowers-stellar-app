@@ -253,7 +253,7 @@ export interface SectionCoords {
   virtual_insulators: number[][][] | null;
   // Span index (before insertion) of each virtual support, in the order of `virtual_supports`
   virtual_supports_span_indices?: number[] | null;
-  // Coordinates of applied loads by support UUID
+  // Coordinates of applied loads by span index before manipulation (virtual supports do not shift it)
   loads: Record<string, number[]>;
 }
 
@@ -281,7 +281,7 @@ export interface SectionOutputParameters {
   load_angle: number[];
   // Span lengths
   span_length: number[];
-  // Coordinates of applied loads by support UUID
+  // Coordinates of applied loads by span index before manipulation (virtual supports do not shift it)
   loads_coords: Record<string, number[]>;
   // Utilization rate per span (descending order)
   utilization_rate: number[];

@@ -1,3 +1,4 @@
+import { cloneDeep } from 'lodash';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { LoadFormsService } from './loadForms.service';
@@ -1341,6 +1342,15 @@ describe('LoadFormsService', () => {
       expect(spanLoad?.loadWeight).toBe(0);
       expect(spanLoad?.type).toBe(LoadType.PUNCTUAL);
       expect(spanLoad?.referenceSupport).toBe('LEFT');
+    });
+
+    it('should not run any engine task: the following load case save recalculates every span load', () => {
+      mockPlotService.temporaryLoadData = cloneDeep(mockChargeData);
+      mockSpanService.section.mockReturnValue({ supports: [{ uuid: 'support-uuid-1' }] } as unknown as Section);
+
+      service.deleteSpanLoad('support-uuid-1');
+
+      expect(mockWorkerPythonService.runTask).not.toHaveBeenCalled();
     });
   });
 });

@@ -53,7 +53,6 @@ export class ClimateComponent {
   private readonly translocoService = inject(TranslocoService);
   readonly constraints = climateConstraints;
 
-  readonly isSaving = signal(false);
   readonly isCalculatingLoad = signal(false);
 
   form: FormGroup<{
@@ -204,24 +203,16 @@ export class ClimateComponent {
     await this.chargesService.deleteCharge(studyUuid, sectionUuid, this.chargeUuid());
   }
 
-  async saveForm() {
+  /** Saves the load case in the study, then recalculates the state (done by the shared save). */
+  async calculateForm() {
     const studyUuid = this.plotService.study()?.uuid;
     const sectionUuid = this.spanService.section()?.uuid;
     if (!studyUuid || !sectionUuid) {
       return;
     }
-    this.isSaving.set(true);
-    try {
-      await this.loadFormsService.saveTemporaryLoadDataInSection();
-    } finally {
-      this.isSaving.set(false);
-    }
-  }
-
-  async calculateForm() {
     this.isCalculatingLoad.set(true);
     try {
-      await this.loadFormsService.calculateLoad();
+      await this.loadFormsService.saveTemporaryLoadDataInSection();
     } finally {
       this.isCalculatingLoad.set(false);
     }

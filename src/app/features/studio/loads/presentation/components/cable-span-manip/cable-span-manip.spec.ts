@@ -122,12 +122,6 @@ describe('CableSpanManipComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  describe('isCalculating computed', () => {
-    it('should reflect plotService.loading() as false by default', () => {
-      expect(component.isCalculating()).toBe(false);
-    });
-  });
-
   // ---------------------------------------------------------------------------
   // HTML rendering — form structure
   // ---------------------------------------------------------------------------
@@ -205,10 +199,8 @@ describe('CableSpanManipComponent', () => {
       expect(select).toBeTruthy();
     });
 
-    it('should render the save button', () => {
-      const btn = getByTestId('cable-span-manip-save');
-      expect(btn).toBeTruthy();
-      expect(btn?.tagName).toBe('BUTTON');
+    it('AC1: should not render the save button', () => {
+      expect(getByTestId('cable-span-manip-save')).toBeNull();
     });
 
     it('should render the delete button', () => {
@@ -426,11 +418,6 @@ describe('CableSpanManipComponent', () => {
   // HTML rendering — button states
   // ---------------------------------------------------------------------------
   describe('HTML rendering - button states', () => {
-    it('should disable save button when form is invalid', () => {
-      const btn = getByTestId('cable-span-manip-save') as HTMLButtonElement;
-      expect(btn.disabled).toBe(true);
-    });
-
     it('should disable calculate button when form is invalid', () => {
       component.form.controls.spanUuid.setValue(null);
       component.form.controls.referenceSupport.setValue(null);
@@ -439,7 +426,7 @@ describe('CableSpanManipComponent', () => {
       expect(btn.disabled).toBe(true);
     });
 
-    it('should disable save button when form is valid but not dirty', () => {
+    it('AC3: should enable calculate button on a valid unchanged form', () => {
       component.form.patchValue({
         spanUuid: 'support-uuid-1',
         distanceToRefSupport: 0,
@@ -451,23 +438,7 @@ describe('CableSpanManipComponent', () => {
       component.form.controls.referenceSupport.setValue('LEFT');
       component.isDirtySinceLastSave.set(false);
       fixture.detectChanges();
-      const btn = getByTestId('cable-span-manip-save') as HTMLButtonElement;
-      expect(btn.disabled).toBe(true);
-    });
-
-    it('should enable save button when form is valid and dirty', () => {
-      component.form.patchValue({
-        spanUuid: 'support-uuid-1',
-        distanceToRefSupport: 0,
-        lateralDistance: 0,
-        altitude: 0,
-        slingLength: 5
-      });
-      component.form.controls.referenceSupport.enable();
-      component.form.controls.referenceSupport.setValue('LEFT');
-      component.isDirtySinceLastSave.set(true);
-      fixture.detectChanges();
-      const btn = getByTestId('cable-span-manip-save') as HTMLButtonElement;
+      const btn = getByTestId('cable-span-manip-calculate') as HTMLButtonElement;
       expect(btn.disabled).toBe(false);
     });
 
@@ -512,12 +483,10 @@ describe('CableSpanManipComponent', () => {
       component.isLoading.set(true);
       fixture.detectChanges();
 
-      const save = getByTestId('cable-span-manip-save') as HTMLButtonElement;
       const calculate = getByTestId('cable-span-manip-calculate') as HTMLButtonElement;
       const reset = getByTestId('cable-span-manip-reset') as HTMLButtonElement;
       const zoom = getByTestId('cable-span-manip-zoom') as HTMLButtonElement;
 
-      expect(save.disabled).toBe(true);
       expect(calculate.disabled).toBe(true);
       expect(reset.disabled).toBe(true);
       expect(zoom.disabled).toBe(true);
@@ -756,9 +725,9 @@ describe('CableSpanManipComponent', () => {
   });
 
   // ---------------------------------------------------------------------------
-  // saveForm()
+  // calculateSpanManip()
   // ---------------------------------------------------------------------------
-  describe('saveForm()', () => {
+  describe('calculateSpanManip()', () => {
     beforeEach(() => {
       component.form.patchValue({
         spanUuid: 'support-uuid-1',
@@ -773,14 +742,15 @@ describe('CableSpanManipComponent', () => {
       component.form.controls.distanceToRefSupport.updateValueAndValidity({ emitEvent: false });
     });
 
-    it('should not call save service if form is invalid', async () => {
+    it('AC3: should do nothing if form is invalid', async () => {
       component.form.controls.spanUuid.setValue(null);
-      await component.saveForm();
+      await component.calculateSpanManip();
       expect(mockCableSpanManipService.save).not.toHaveBeenCalled();
+      expect(mockLoadFormsService.saveTemporaryLoadDataInSection).not.toHaveBeenCalled();
     });
 
     it('should call cableSpanManipService.save with form values', async () => {
-      await component.saveForm();
+      await component.calculateSpanManip();
       expect(mockCableSpanManipService.save).toHaveBeenCalledWith(
         expect.objectContaining({
           spanUuid: 'support-uuid-1',
@@ -793,35 +763,63 @@ describe('CableSpanManipComponent', () => {
       );
     });
 
-    it('should reset isDirtySinceLastSave after save', async () => {
-      component.isDirtySinceLastSave.set(true);
-      await component.saveForm();
-      expect(component.isDirtySinceLastSave()).toBe(false);
+    it('AC2: should save the manipulation, reload the section, then save the load case, once each', async () => {
+      const callOrder: string[] = [];
+      mockCableSpanManipService.save.mockImplementation(async () => {
+        callOrder.push('manip-save');
+      });
+      mockCableSpanManipService.reloadSection.mockImplementation(async () => {
+        callOrder.push('reload');
+      });
+      mockLoadFormsService.saveTemporaryLoadDataInSection.mockImplementation(async () => {
+        callOrder.push('load-case-save');
+      });
+
+      await component.calculateSpanManip();
+
+      expect(callOrder).toEqual(['manip-save', 'reload', 'load-case-save']);
+      expect(mockLoadFormsService.calculateLoad).not.toHaveBeenCalled();
     });
 
-    it('should set canDelete to true after save', async () => {
-      await component.saveForm();
+    it('AC2: submitting the form runs the sequence once', async () => {
+      fixture.detectChanges();
+      (getByTestId('cable-span-manip-calculate') as HTMLButtonElement).click();
+      await fixture.whenStable();
+
+      expect(mockCableSpanManipService.save).toHaveBeenCalledOnce();
+      expect(mockLoadFormsService.saveTemporaryLoadDataInSection).toHaveBeenCalledOnce();
+    });
+
+    it('should reset isDirtySinceLastSave and set canDelete after the save', async () => {
+      component.isDirtySinceLastSave.set(true);
+      await component.calculateSpanManip();
+      expect(component.isDirtySinceLastSave()).toBe(false);
       expect(component.canDelete()).toBe(true);
     });
 
-    it('should not set canDelete to true when save rejects', async () => {
+    it('AC3: should neither save the load case nor flag the manipulation when the manipulation save rejects', async () => {
       mockCableSpanManipService.save.mockRejectedValue(new Error('save failed'));
       component.canDelete.set(false);
-      await component.saveForm().catch((_err: unknown) => undefined);
-      expect(component.canDelete()).toBe(false);
-    });
+      component.isDirtySinceLastSave.set(true);
 
-    it('should always clear isLoading even when save rejects', async () => {
-      mockCableSpanManipService.save.mockRejectedValue(new Error('save failed'));
-      await component.saveForm().catch((_err: unknown) => undefined);
+      await expect(component.calculateSpanManip()).rejects.toThrow('save failed');
+
+      expect(mockLoadFormsService.saveTemporaryLoadDataInSection).not.toHaveBeenCalled();
+      expect(component.canDelete()).toBe(false);
+      expect(component.isDirtySinceLastSave()).toBe(true);
       expect(component.isLoading()).toBe(false);
     });
 
-    it('should not reset isDirtySinceLastSave when save rejects', async () => {
-      mockCableSpanManipService.save.mockRejectedValue(new Error('save failed'));
-      component.isDirtySinceLastSave.set(true);
-      await component.saveForm().catch((_err: unknown) => undefined);
-      expect(component.isDirtySinceLastSave()).toBe(true);
+    it('AC3: should be loading during the sequence then not after', async () => {
+      let loadingDuring = false;
+      mockLoadFormsService.saveTemporaryLoadDataInSection.mockImplementation(async () => {
+        loadingDuring = component.isLoading();
+      });
+
+      await component.calculateSpanManip();
+
+      expect(loadingDuring).toBe(true);
+      expect(component.isLoading()).toBe(false);
     });
   });
 
@@ -829,6 +827,33 @@ describe('CableSpanManipComponent', () => {
   // deleteForm()
   // ---------------------------------------------------------------------------
   describe('deleteForm()', () => {
+    it('AC3: should drop the manipulation from the load case, delete it, then save the load case once', async () => {
+      component.form.controls.spanUuid.setValue('support-uuid-1');
+      mockPlotSpanService.section.set({
+        ...mockSection,
+        selected_charge_uuid: 'charge-uuid-1',
+        cable_span_manipulations: [{ uuid: 'manip-uuid-1', spanUuid: 'support-uuid-1', chargeUuid: 'charge-uuid-1' }]
+      } as unknown as Section);
+      mockPlotService.temporaryLoadData = {
+        spanManipParams: [
+          { uuid: 'manip-uuid-1', spanUuid: 'support-uuid-1', chargeUuid: 'charge-uuid-1' },
+          { uuid: 'other', spanUuid: 'other-span', chargeUuid: 'charge-uuid-1' }
+        ]
+      } as unknown as PlotService['temporaryLoadData'];
+      const callOrder: string[] = [];
+      mockCableSpanManipService.delete.mockImplementation(async () => {
+        callOrder.push('delete');
+      });
+      mockLoadFormsService.saveTemporaryLoadDataInSection.mockImplementation(async () => {
+        callOrder.push(`save:${mockPlotService.temporaryLoadData!.spanManipParams.map((m) => m.uuid).join()}`);
+      });
+
+      await component.deleteForm();
+
+      expect(callOrder).toEqual(['delete', 'save:other']);
+      expect(component.isLoading()).toBe(false);
+    });
+
     it('should call delete service when a manipulation exists for the selected span', async () => {
       component.form.controls.spanUuid.setValue('support-uuid-1');
       mockPlotSpanService.section.set({
@@ -955,7 +980,7 @@ describe('CableSpanManipComponent', () => {
       expect(component.form.controls.lateralDistance.value).toBe(7);
       expect(component.canDelete()).toBe(true);
       expect(mockPlotService.temporaryLoadData?.spanManipParams.map((m) => m.uuid)).toEqual([otherCase.uuid]);
-      expect(mockLoadFormsService.calculateLoad).not.toHaveBeenCalled();
+      expect(mockLoadFormsService.saveTemporaryLoadDataInSection).not.toHaveBeenCalled();
       expect(component.isLoading()).toBe(false);
     });
   });
@@ -992,17 +1017,17 @@ describe('CableSpanManipComponent', () => {
       expect(mockPlotService.temporaryLoadData?.spanManipParams).toEqual([otherSpan]);
     });
 
-    it('should recalculate so the manipulation leaves the plot, even with nothing saved', async () => {
+    it('should save the load case so the manipulation leaves the plot, even with nothing saved in the section', async () => {
       await component.deleteForm();
 
-      expect(mockLoadFormsService.calculateLoad).toHaveBeenCalled();
+      expect(mockLoadFormsService.saveTemporaryLoadDataInSection).toHaveBeenCalled();
     });
   });
 
   // ---------------------------------------------------------------------------
   // calculateSpanManip()
   // ---------------------------------------------------------------------------
-  describe('calculateSpanManip()', () => {
+  describe('calculateSpanManip() deletion availability', () => {
     const deleteButton = () => getByTestId('cable-span-manip-delete') as HTMLButtonElement;
 
     beforeEach(() => {
@@ -1010,7 +1035,7 @@ describe('CableSpanManipComponent', () => {
       component.onScopeChange('support-uuid-1');
     });
 
-    it('should enable deletion of a manipulation calculated but not saved', async () => {
+    it('should enable deletion once the manipulation is calculated', async () => {
       await component.calculateSpanManip();
       fixture.detectChanges();
 
@@ -1023,7 +1048,7 @@ describe('CableSpanManipComponent', () => {
       await calculation;
       fixture.detectChanges();
 
-      expect(mockLoadFormsService.calculateLoad).toHaveBeenCalled();
+      expect(mockLoadFormsService.saveTemporaryLoadDataInSection).toHaveBeenCalled();
       expect(deleteButton().disabled).toBe(true);
     });
 
@@ -1033,7 +1058,7 @@ describe('CableSpanManipComponent', () => {
       await calculation;
       fixture.detectChanges();
 
-      expect(mockLoadFormsService.calculateLoad).toHaveBeenCalled();
+      expect(mockLoadFormsService.saveTemporaryLoadDataInSection).toHaveBeenCalled();
       expect(deleteButton().disabled).toBe(true);
     });
   });

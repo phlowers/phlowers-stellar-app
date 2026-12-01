@@ -64,7 +64,6 @@ export class CableSupportManipComponent {
   private readonly translocoService = inject(TranslocoService);
 
   readonly isLoading = signal(false);
-  readonly isCalculating = signal(false);
   readonly canDelete = signal(false);
   /** Disables manip2 animations for one render cycle during programmatic load-case changes. */
   readonly disableManip2Anim = signal(false);
@@ -318,18 +317,30 @@ export class CableSupportManipComponent {
     this.form.reset({ ...CABLE_SUPPORT_MANIP_DEFAULTS, support: this.form.controls.support.value });
   }
 
-  async saveForm(): Promise<void> {
+  /**
+   * Saves the manipulation, then the load case in the study (which recalculates the state).
+   * If the manipulation save fails, the load case is neither saved nor recalculated.
+   */
+  async calculateSupportManip(): Promise<void> {
     if (this.form.invalid) return;
     const chargeUuid = this.spanService.section()?.selected_charge_uuid;
     if (!chargeUuid) {
       return;
     }
+    const supportUuid = this.form.controls.support.value;
     this.isLoading.set(true);
     const createdSupportManip = this.createSupportManipFromForm(chargeUuid);
     try {
       await this.cableSupportManipService.save(createdSupportManip);
-      this.canDelete.set(true);
       await this.cableSupportManipService.reloadSection();
+      await this.loadFormsService.saveTemporaryLoadDataInSection();
+      // Another support or load case may have been selected while saving: its form is left alone
+      if (
+        this.form.controls.support.value === supportUuid &&
+        this.spanService.section()?.selected_charge_uuid === chargeUuid
+      ) {
+        this.canDelete.set(true);
+      }
       this.notificationService.success(this.translocoService.translate('loads.cable-support-manip.saved-notification'));
     } catch {
       this.notificationService.error(
@@ -404,38 +415,19 @@ export class CableSupportManipComponent {
 
       const temporaryLoadData = this.plotService.temporaryLoadData;
       if (temporaryLoadData) {
-        // The calculation below sends these parameters to the engine: the deleted manipulation must not be among them
+        // Saving the load case below sends these parameters to the engine: the deleted manipulation must not be among them
         temporaryLoadData.supportManipParams = (temporaryLoadData.supportManipParams ?? []).filter(
           (m) => m.supportUuid !== supportUuid
         );
       }
       // Even with nothing saved, the plot may show a manipulation that was only calculated
-      await this.loadFormsService.calculateLoad();
+      await this.loadFormsService.saveTemporaryLoadDataInSection();
     } catch {
       this.notificationService.error(
         this.translocoService.translate('loads.cable-support-manip.delete-failed-notification')
       );
     } finally {
       this.isLoading.set(false);
-    }
-  }
-
-  async calculateSupportManip(): Promise<void> {
-    if (this.isFormInvalid()) return;
-    const supportUuid = this.form.controls.support.value;
-    const chargeUuid = this.spanService.section()?.selected_charge_uuid;
-    this.isCalculating.set(true);
-    try {
-      await this.loadFormsService.calculateLoad();
-      // A calculated manipulation can be deleted without being saved
-      if (
-        this.form.controls.support.value === supportUuid &&
-        this.spanService.section()?.selected_charge_uuid === chargeUuid
-      ) {
-        this.canDelete.set(true);
-      }
-    } finally {
-      this.isCalculating.set(false);
     }
   }
 

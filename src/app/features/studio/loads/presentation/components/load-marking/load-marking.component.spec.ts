@@ -250,72 +250,34 @@ describe('LoadMarkingComponent', () => {
     });
   });
 
-  describe('saveLoadCase', () => {
-    it('does not save when form is invalid', async () => {
-      await component.saveLoadCase();
+  describe('calculateLoadCase', () => {
+    const fillValidForm = () => {
+      component.form.controls.spanSelect.setValue('support-1');
+      component.form.controls.referenceSupport.enable();
+      component.form.controls.referenceSupport.setValue('LEFT');
+      fixture.detectChanges();
+    };
+
+    it('AC3: does nothing when form is invalid', async () => {
+      await component.calculateLoadCase();
 
       expect(mockLoadFormsService['calculateLoad']).not.toHaveBeenCalled();
       expect(mockLoadFormsService['saveTemporaryLoadDataInSection']).not.toHaveBeenCalled();
     });
 
-    it('calls saveTemporaryLoadDataInSection when form is valid', async () => {
-      component.form.controls.spanSelect.setValue('support-1');
-      component.form.controls.referenceSupport.enable();
-      component.form.controls.referenceSupport.setValue('LEFT');
-      fixture.detectChanges();
+    it('AC2: saves the load case once without a direct calculation when form is valid', async () => {
+      fillValidForm();
 
-      (mockLoadFormsService['saveTemporaryLoadDataInSection'] as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
-
-      await component.saveLoadCase();
-
-      expect(mockLoadFormsService['saveTemporaryLoadDataInSection']).toHaveBeenCalled();
-    });
-
-    it('sets isSaving to true during save and false after', async () => {
-      component.form.controls.spanSelect.setValue('support-1');
-      component.form.controls.referenceSupport.enable();
-      component.form.controls.referenceSupport.setValue('LEFT');
-      fixture.detectChanges();
-
-      let savingDuring = false;
-      (mockLoadFormsService['saveTemporaryLoadDataInSection'] as ReturnType<typeof vi.fn>).mockImplementation(() => {
-        savingDuring = component.isSaving();
-        return Promise.resolve();
-      });
-
-      await component.saveLoadCase();
-
-      expect(savingDuring).toBe(true);
-      expect(component.isSaving()).toBe(false);
-    });
-  });
-
-  describe('calculateLoadCase', () => {
-    it('does not calculate when form is invalid', async () => {
       await component.calculateLoadCase();
 
+      expect(mockLoadFormsService['saveTemporaryLoadDataInSection']).toHaveBeenCalledTimes(1);
       expect(mockLoadFormsService['calculateLoad']).not.toHaveBeenCalled();
     });
 
-    it('calculates when form is valid', async () => {
-      component.form.controls.spanSelect.setValue('support-1');
-      component.form.controls.referenceSupport.enable();
-      component.form.controls.referenceSupport.setValue('LEFT');
-      fixture.detectChanges();
-
-      await component.calculateLoadCase();
-
-      expect(mockLoadFormsService['calculateLoad']).toHaveBeenCalled();
-    });
-
-    it('sets isCalculatingLoad to true during calculation and false after', async () => {
-      component.form.controls.spanSelect.setValue('support-1');
-      component.form.controls.referenceSupport.enable();
-      component.form.controls.referenceSupport.setValue('LEFT');
-      fixture.detectChanges();
-
+    it('AC3: sets isCalculatingLoad to true during the save and false after', async () => {
+      fillValidForm();
       let calculatingDuring = false;
-      (mockLoadFormsService['calculateLoad'] as ReturnType<typeof vi.fn>).mockImplementation(() => {
+      (mockLoadFormsService['saveTemporaryLoadDataInSection'] as ReturnType<typeof vi.fn>).mockImplementation(() => {
         calculatingDuring = component.isCalculatingLoad();
         return Promise.resolve();
       });
@@ -324,6 +286,15 @@ describe('LoadMarkingComponent', () => {
 
       expect(calculatingDuring).toBe(true);
       expect(component.isCalculatingLoad()).toBe(false);
+    });
+
+    it('AC2: clicking calculate saves the load case once', async () => {
+      fillValidForm();
+
+      getByTestId('calculate-load')!.click();
+      await fixture.whenStable();
+
+      expect(mockLoadFormsService['saveTemporaryLoadDataInSection']).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -610,11 +581,10 @@ describe('LoadMarkingComponent', () => {
   });
 
   describe('UI state', () => {
-    it('disables save and calculate buttons when form is invalid', () => {
-      const saveButton = getByTestId('save-load') as HTMLButtonElement;
+    it('AC1: renders no save button and disables calculate when form is invalid', () => {
       const calculateButton = getByTestId('calculate-load') as HTMLButtonElement;
 
-      expect(saveButton.disabled).toBe(true);
+      expect(getByTestId('save-load')).toBeNull();
       expect(calculateButton.disabled).toBe(true);
     });
 

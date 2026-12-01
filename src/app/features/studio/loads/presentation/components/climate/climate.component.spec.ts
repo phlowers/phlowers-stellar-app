@@ -405,19 +405,20 @@ describe('ClimateComponent', () => {
   });
 
   describe('button actions', () => {
-    it('should call submitForm when submit button is clicked', () => {
-      const spy = vi.spyOn(component, 'saveForm');
-      const submitButton = fixture.nativeElement.querySelector('button[type="submit"]');
-      submitButton.click();
-      expect(spy).toHaveBeenCalled();
+    it('AC1: should not render a submit button', () => {
+      expect(fixture.nativeElement.querySelector('button[type="submit"]')).toBeNull();
     });
 
-    it('should call calculForm when calculate button is clicked', () => {
-      const spy = vi.spyOn(component, 'calculateForm');
-      const buttons = [...fixture.nativeElement.querySelectorAll('button')] as HTMLElement[];
-      const calcButton = buttons.find((b) => b.textContent?.includes('Calculate'));
-      calcButton?.click();
-      expect(spy).toHaveBeenCalled();
+    it('AC2: should save the load case once without a direct calculation when calculate is clicked', async () => {
+      const loadFormsService = TestBed.inject(LoadFormsService);
+      const saveSpy = vi.spyOn(loadFormsService, 'saveTemporaryLoadDataInSection').mockResolvedValue(undefined);
+      const calculateSpy = vi.spyOn(loadFormsService, 'calculateLoad');
+
+      getByTestId('calculate-btn')!.click();
+      await fixture.whenStable();
+
+      expect(saveSpy).toHaveBeenCalledTimes(1);
+      expect(calculateSpy).not.toHaveBeenCalled();
     });
 
     it('should call resetForm when erase button is clicked', () => {
@@ -586,14 +587,14 @@ describe('ClimateComponent', () => {
     });
   });
 
-  describe('saveForm', () => {
-    it('should call saveTemporaryLoadDataInSection when study and section exist', async () => {
+  describe('calculateForm', () => {
+    it('AC2: should save the load case when study and section exist', async () => {
       const loadFormsService = TestBed.inject(LoadFormsService);
       vi.spyOn(loadFormsService, 'saveTemporaryLoadDataInSection').mockResolvedValue(undefined);
 
-      await component.saveForm();
+      await component.calculateForm();
 
-      expect(loadFormsService.saveTemporaryLoadDataInSection).toHaveBeenCalled();
+      expect(loadFormsService.saveTemporaryLoadDataInSection).toHaveBeenCalledTimes(1);
     });
 
     it('should return early when study is missing', async () => {
@@ -602,9 +603,10 @@ describe('ClimateComponent', () => {
       const loadFormsService = TestBed.inject(LoadFormsService);
       const saveSpy = vi.spyOn(loadFormsService, 'saveTemporaryLoadDataInSection');
 
-      await component.saveForm();
+      await component.calculateForm();
 
       expect(saveSpy).not.toHaveBeenCalled();
+      expect(component.isCalculatingLoad()).toBe(false);
     });
 
     it('should return early when section is missing', async () => {
@@ -613,18 +615,12 @@ describe('ClimateComponent', () => {
       const loadFormsService = TestBed.inject(LoadFormsService);
       const saveSpy = vi.spyOn(loadFormsService, 'saveTemporaryLoadDataInSection');
 
-      await component.saveForm();
+      await component.calculateForm();
 
       expect(saveSpy).not.toHaveBeenCalled();
     });
-  });
 
-  describe('isSaving signal', () => {
-    it('should be false by default', () => {
-      expect(component.isSaving()).toBe(false);
-    });
-
-    it('should be true during saveForm then false after', async () => {
+    it('AC3: should be loading during the save then not after', async () => {
       const loadFormsService = TestBed.inject(LoadFormsService);
       let resolveTask!: () => void;
       vi.spyOn(loadFormsService, 'saveTemporaryLoadDataInSection').mockImplementation(
@@ -634,33 +630,20 @@ describe('ClimateComponent', () => {
           })
       );
 
-      const promise = component.saveForm();
-      expect(component.isSaving()).toBe(true);
-      resolveTask();
-      await promise;
-      expect(component.isSaving()).toBe(false);
-    });
-  });
-
-  describe('isCalculatingLoad signal', () => {
-    it('should be false by default', () => {
       expect(component.isCalculatingLoad()).toBe(false);
-    });
-
-    it('should be true during calculateForm then false after', async () => {
-      const loadFormsService = TestBed.inject(LoadFormsService);
-      let resolveTask!: () => void;
-      vi.spyOn(loadFormsService, 'calculateLoad').mockImplementation(
-        () =>
-          new Promise<void>((res) => {
-            resolveTask = res;
-          })
-      );
-
       const promise = component.calculateForm();
       expect(component.isCalculatingLoad()).toBe(true);
       resolveTask();
       await promise;
+      expect(component.isCalculatingLoad()).toBe(false);
+    });
+
+    it('AC3: should reset loading when the save fails', async () => {
+      const loadFormsService = TestBed.inject(LoadFormsService);
+      vi.spyOn(loadFormsService, 'saveTemporaryLoadDataInSection').mockRejectedValue(new Error('fail'));
+
+      await expect(component.calculateForm()).rejects.toThrow('fail');
+
       expect(component.isCalculatingLoad()).toBe(false);
     });
   });
@@ -677,8 +660,8 @@ describe('ClimateComponent', () => {
       expect(input).toBeTruthy();
     });
 
-    it('UC-LC3: should render save and calculate buttons', () => {
-      expect(getByTestId('save-btn')).toBeTruthy();
+    it('AC1: should render only the calculate button, without save', () => {
+      expect(getByTestId('save-btn')).toBeNull();
       expect(getByTestId('calculate-btn')).toBeTruthy();
     });
 
@@ -687,13 +670,11 @@ describe('ClimateComponent', () => {
       expect(resetBtn).toBeTruthy();
     });
 
-    it('UC-LC5: should disable save and calculate buttons when form is invalid', () => {
+    it('UC-LC5: should disable the calculate button when form is invalid', () => {
       component.form.controls.windPressure.setValue(null);
       fixture.detectChanges();
 
-      const saveBtn = getByTestId('save-btn') as HTMLButtonElement;
       const calcBtn = getByTestId('calculate-btn') as HTMLButtonElement;
-      expect(saveBtn.disabled).toBe(true);
       expect(calcBtn.disabled).toBe(true);
     });
   });
