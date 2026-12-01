@@ -196,6 +196,109 @@ class TestInitStudy:
             },
         }
 
+    @pytest.fixture()
+    def input_dict_4_supports(self, input_dict_2_supports: dict) -> dict:
+        input_dict_2_supports['section']['supports'] = [
+            {
+                'uuid': '12e2e54b-cc2e-4dbd-9e0c-469e6a10fb2e',
+                'number': 'a',
+                'name': None,
+                'spanLength': 500,
+                'spanAngle': 0,
+                'attachmentSet': None,
+                'attachmentHeight': 30,
+                'heightBelowConsole': None,
+                'towerModel': None,
+                'cableType': None,
+                'armLength': 0,
+                'chainName': None,
+                'chainLength': 0,
+                'chainWeight': 0,
+                'chainV': False,
+                'counterWeight': 0,
+                'supportFootAltitude': 0,
+                'attachmentPosition': None,
+                'chainSurface': 0,
+                'spanAzimut': None,
+                'footLongitude': None,
+                'footLatitude': None,
+            },
+            {
+                'uuid': 'e29981c2-56a2-4c02-96bd-cb426d956735',
+                'number': 'b',
+                'name': None,
+                'spanLength': 450,
+                'spanAngle': 0,
+                'attachmentSet': None,
+                'attachmentHeight': 30,
+                'heightBelowConsole': None,
+                'towerModel': None,
+                'cableType': None,
+                'armLength': 0,
+                'chainName': None,
+                'chainLength': 0,
+                'chainWeight': 0,
+                'chainV': False,
+                'counterWeight': 10_000,
+                'supportFootAltitude': 0,
+                'attachmentPosition': None,
+                'chainSurface': 0,
+                'spanAzimut': None,
+                'footLongitude': None,
+                'footLatitude': None,
+            },
+            {
+                'uuid': '5b0c7a3e-1f4d-4c8e-9a62-7d3f0e8b1a01',
+                'number': 'c',
+                'name': None,
+                'spanLength': 400,
+                'spanAngle': 0,
+                'attachmentSet': None,
+                'attachmentHeight': 30,
+                'heightBelowConsole': None,
+                'towerModel': None,
+                'cableType': None,
+                'armLength': 0,
+                'chainName': None,
+                'chainLength': 0,
+                'chainWeight': 0,
+                'chainV': True,
+                'counterWeight': 0,
+                'supportFootAltitude': 0,
+                'attachmentPosition': None,
+                'chainSurface': 0,
+                'spanAzimut': None,
+                'footLongitude': None,
+                'footLatitude': None,
+            },
+            {
+                'uuid': '8c1d2e4f-6a7b-4d90-b123-9e0f1a2b3c02',
+                'number': 'd',
+                'name': None,
+                'spanLength': None,
+                'spanAngle': 0,
+                'attachmentSet': None,
+                'attachmentHeight': 30,
+                'heightBelowConsole': None,
+                'towerModel': None,
+                'cableType': None,
+                'armLength': 0,
+                'chainName': None,
+                'chainLength': 0,
+                'chainWeight': 0,
+                'chainV': False,
+                'counterWeight': 0,
+                'supportFootAltitude': 0,
+                'attachmentPosition': None,
+                'chainSurface': 0,
+                'spanAzimut': None,
+                'footLongitude': None,
+                'footLatitude': None,
+            },
+        ]
+        input_dict_2_supports['section']['studio_view_state']['endSupport'] = 3
+        return input_dict_2_supports
+
     def test_zero_length_insulator(self, input_dict_2_supports: dict):
         study, _ = initialize_study(input_dict_2_supports)
         np.testing.assert_array_equal(
@@ -227,3 +330,18 @@ class TestInitStudy:
             base_study.balance_engine.balance_model.current_temperature,
             np.array([7]),
         )
+
+    def test_initialize_study_vchain_counterweight(
+        self, input_dict_4_supports: dict
+    ):
+        study, base_study = initialize_study(input_dict_4_supports)
+        for current in (study, base_study):
+            data = current.balance_engine.section_array.data
+            assert len(data) == 4
+            np.testing.assert_array_equal(
+                data["counterweight"].to_numpy(),
+                np.array([0, 10_000 * 9.81, 0, 0]),
+            )
+            np.testing.assert_array_equal(
+                data["v_chain"].to_numpy(), [False, False, True, False]
+            )

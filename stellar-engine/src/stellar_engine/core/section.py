@@ -22,6 +22,7 @@ def generate_section_array(supports: list[Support]):
     load_mass = []
     load_position = []
     ground_altitude = []
+    counterweight_mass = []
     v_chain = []
 
     for index, support in enumerate(supports):
@@ -38,8 +39,9 @@ def generate_section_array(supports: list[Support]):
         insulator_mass.append(support.chainWeight or 0)
         load_mass.append(0)
         load_position.append(0)
-        v_chain.append(support.chainV or False)
         ground_altitude.append(support.supportFootAltitude)
+        counterweight_mass.append(support.counterWeight)
+        v_chain.append(support.chainV or False)
 
     section_data = {
         "name": name,
@@ -53,6 +55,7 @@ def generate_section_array(supports: list[Support]):
         "span_length": span_length,
         "line_angle": line_angle,
         "ground_altitude": ground_altitude,
+        "counterweight_mass": counterweight_mass,
         "v_chain": v_chain,
     }
     return pd.DataFrame(section_data)
