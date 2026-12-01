@@ -10,7 +10,7 @@ export interface FileExportOptions {
   /** MIME type of the downloaded Blob when the save file picker is not used. */
   mimeType: string;
   /** File types proposed by the save file picker (e.g. `[{ description: 'CSV', accept: { 'text/csv': ['.csv'] } }]`). */
-  pickerTypes?: SaveFilePickerOptions['types'];
+  pickerTypes?: NonNullable<SaveFilePickerOptions['types']>;
 }
 
 /**

@@ -190,6 +190,10 @@ describe('ImportSectionComponent', () => {
       expect(acceptedFiles.hint).toContain('Fake format');
     });
 
+    it('should not override the generic upload prompt (common.import.upload-prompt)', () => {
+      expect(component.config().texts?.uploadPrompt).toBeUndefined();
+    });
+
     it('should not have a navigationRoute (sections do not navigate on import)', () => {
       expect(component.config().navigationRoute).toBeUndefined();
     });
