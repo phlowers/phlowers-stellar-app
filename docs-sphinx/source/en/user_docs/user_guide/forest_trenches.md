@@ -168,7 +168,7 @@ does not run by itself: click **Calculate** to show the results.
 ## Trench points export
 
 The **Export** button, at the bottom right of the window, saves the displayed results in a trench points
-CSV file. The window stays open.
+CSV file. The window stays open. The button is available once results are displayed.
 
 - The browser asks where to save the file. When it cannot, the file is downloaded to the usual download
   folder. Closing the save window cancels the export.
@@ -231,7 +231,8 @@ CSV file. The window stays open.
 |---|---|
 | **Forest trenches inputs saved.** | The calculation succeeded and the form values are saved with the section. |
 | **Forest trenches calculation failed: …** | The calculation could not complete. The message gives the cause. Nothing is saved. |
-| **Export failed: the forest trenches results are missing or incomplete** | No calculation was run since the tool was opened, or AT or CCG-LA was not calculated (rule not selected, or catalog without the CCG-LA overhang). No file is created. |
+| **Export failed: the forest trenches results are missing or incomplete** | AT or CCG-LA was not calculated (rule not selected, or catalog without the CCG-LA overhang). No file is created. |
+| **Export failed: the file could not be saved** | The browser could not save nor download the file. Try again. |
 | *Forest trenches configuration is missing from the obstacle catalog…* | The catalog has no configuration for this tool. Close the other Stellar tabs, then reload the application. |
 
 ---

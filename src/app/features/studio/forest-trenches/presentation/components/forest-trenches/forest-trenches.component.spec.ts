@@ -142,15 +142,45 @@ describe('ForestTrenchesComponent', () => {
       return view.rootNodes[0] as HTMLElement;
     }
 
-    it('renders the Export button and disables it while calculating', async () => {
+    it('renders the Export button disabled until results are displayed', async () => {
       await createComponent();
 
       const button = renderFooter();
       expect(button.dataset['testid']).toBe('forest-trenches-export-btn');
-      expect(button.hasAttribute('disabled')).toBe(false);
+      expect(button.hasAttribute('disabled')).toBe(true);
+
+      await component.calculate();
+      expect(renderFooter().hasAttribute('disabled')).toBe(false);
+    });
+
+    it('disables the Export button while calculating or exporting', async () => {
+      await createComponent();
+      await component.calculate();
 
       component.isCalculating.set(true);
       expect(renderFooter().hasAttribute('disabled')).toBe(true);
+
+      component.isCalculating.set(false);
+      component.isExporting.set(true);
+      expect(renderFooter().hasAttribute('disabled')).toBe(true);
+    });
+
+    it('notifies and logs an error when the file cannot be saved', async () => {
+      await createComponent(makeSection(), TRENCH_POINTS_CONFIG);
+      workerPython.runTaskWithTimeout.mockResolvedValue({
+        result: { spans: [makeTrenchPointsSpanOutput(0)] },
+        error: null,
+        diagnostics: []
+      });
+      await component.calculate();
+      const failure = new Error('write failed');
+      fileExport.save.mockRejectedValue(failure);
+
+      await expect(component.exportTrenchPoints()).resolves.toBeUndefined();
+
+      expect(logger.error).toHaveBeenCalledWith('Forest trenches points export failed', failure);
+      expect(notificationService.error).toHaveBeenCalledWith('studio.forest-trenches.export-failed');
+      expect(component.isExporting()).toBe(false);
     });
 
     it('notifies an error and saves nothing when there is no result', async () => {

@@ -177,7 +177,8 @@ mais le calcul ne se relance pas tout seul : cliquez sur **Calculer** pour affic
 ## Export des points de tranchée
 
 Le bouton **Export**, en bas à droite de la fenêtre, enregistre les résultats affichés dans un fichier
-CSV de points de tranchée. La fenêtre reste ouverte.
+CSV de points de tranchée. La fenêtre reste ouverte. Le bouton est disponible dès que des résultats sont
+affichés.
 
 - Le navigateur demande où enregistrer le fichier. S'il ne le permet pas, le fichier est téléchargé dans
   le dossier de téléchargement habituel. Fermer la fenêtre de choix annule l'export.
@@ -245,7 +246,8 @@ CSV de points de tranchée. La fenêtre reste ouverte.
 |---|---|
 | **Les paramètres des tranchées forestières ont été enregistrés.** | Le calcul a réussi et les valeurs du formulaire sont enregistrées avec le canton. |
 | **Échec du calcul des tranchées forestières : …** | Le calcul n'a pas pu aboutir. Le message indique la cause. Rien n'est enregistré. |
-| **Export impossible : les résultats des tranchées forestières sont absents ou incomplets** | Aucun calcul n'a été fait depuis l'ouverture de l'outil, ou AT ou CCG-LA n'a pas été calculée (règle non sélectionnée, ou catalogue sans surplomb CCG-LA). Aucun fichier n'est créé. |
+| **Export impossible : les résultats des tranchées forestières sont absents ou incomplets** | AT ou CCG-LA n'a pas été calculée (règle non sélectionnée, ou catalogue sans surplomb CCG-LA). Aucun fichier n'est créé. |
+| **Export impossible : le fichier n'a pas pu être enregistré** | Le navigateur n'a pu ni enregistrer ni télécharger le fichier. Réessayez. |
 | *La configuration des tranchées forestières est absente du catalogue des obstacles…* | Le catalogue ne contient pas la configuration de l'outil. Fermez les autres onglets de Stellar, puis rechargez l'application. |
 
 ---

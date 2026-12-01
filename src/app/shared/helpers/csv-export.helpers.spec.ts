@@ -1,4 +1,4 @@
-import { buildCsv, escapeCsvField } from './csv-export.helpers';
+import { buildCsv, escapeCsvField } from '@shared/helpers/csv-export.helpers';
 
 describe('escapeCsvField', () => {
   it('should leave a plain value unchanged', () => {

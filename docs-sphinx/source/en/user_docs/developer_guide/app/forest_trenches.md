@@ -284,7 +284,8 @@ The application loads the stellar-engine as a wheel. After changing Python files
   is shown only when the view is enlarged. A `ResizeObserver` calls `resizeForestTrenchesPlot()`, and `purgeForestTrenchesPlot()`
   runs on destroy.
 - **Trench points export.** The footer (`#footer`, registered with the header through `setTemplates({ header, footer })`) holds
-  the **Export** button, disabled while calculating or exporting. `exportTrenchPoints()` never closes the dialog:
+  the **Export** button, disabled while there is no result, while calculating and while exporting. `exportTrenchPoints()`
+  never closes the dialog:
   - `resolveTrenchPointsRules()` picks the rules by position in `lateral_rules_selected`: the first one is AT, the second one
     CCG-LA. The overhang lines also need both rules in `overhang_rules_selected`.
   - `buildTrenchPointsCsv()` writes, for each span of `results()` sorted by `spanIndex`, the header from `trenchPointsHeader()`
@@ -297,7 +298,8 @@ The application loads the stellar-engine as a wheel. After changing Python files
     The component then logs a warning and shows `studio.forest-trenches.export-invalid-data`.
   - Otherwise, `FileExportService.save()` opens `showSaveFilePicker`. A cancellation writes nothing. Any other error is
     logged and the file is downloaded through an `<a download>` link. The name comes from `buildTrenchPointsExportFilename()`:
-    `Export PointsTranchee_<section>_<YYYY-MM-DD>.csv`.
+    `Export PointsTranchee_<section>_<YYYY-MM-DD>.csv`. If saving still fails (e.g. the download itself throws), the
+    component logs the error and shows `studio.forest-trenches.export-failed`.
 
 ---
 

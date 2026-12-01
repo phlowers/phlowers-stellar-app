@@ -8,8 +8,8 @@ import { TestBed } from '@angular/core/testing';
 import { DOCUMENT } from '@angular/core';
 import { vi } from 'vitest';
 import { LoggerService } from '@core/services/logger/logger.service';
-import { FileExportService } from './file-export.service';
-import { FileExportOptions } from './file-export.interfaces';
+import { FileExportService } from '@core/services/file-export/file-export.service';
+import { FileExportOptions } from '@core/services/file-export/file-export.interfaces';
 
 type PickerFn = NonNullable<typeof globalThis.showSaveFilePicker>;
 

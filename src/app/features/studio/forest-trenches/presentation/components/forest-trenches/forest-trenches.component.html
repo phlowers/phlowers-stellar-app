@@ -10,7 +10,7 @@
     app-btn
     type="button"
     [btnLoading]="isExporting()"
-    [disabled]="isCalculating() || isExporting()"
+    [disabled]="isCalculating() || isExporting() || results().length === 0"
     (click)="exportTrenchPoints()"
     data-testid="forest-trenches-export-btn"
   >

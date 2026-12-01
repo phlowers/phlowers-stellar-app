@@ -582,7 +582,8 @@ export class ForestTrenchesComponent implements OnDestroy {
 
   /**
    * Exports the displayed results of every computed span as a trench points CSV, without closing the dialog.
-   * Notifies an error when the results are missing or incomplete (e.g. CCG-LA overhang not computed).
+   * Notifies an error when the results are missing or incomplete (e.g. CCG-LA overhang not computed), or when the
+   * file cannot be saved.
    */
   async exportTrenchPoints(): Promise<void> {
     const csv = buildTrenchPointsCsv(this.results(), resolveTrenchPointsRules(this.forestConfig()), (index) =>
@@ -599,6 +600,9 @@ export class ForestTrenchesComponent implements OnDestroy {
         mimeType: CSV_EXPORT_MIME_TYPE,
         pickerTypes: TRENCH_POINTS_EXPORT_PICKER_TYPES
       });
+    } catch (error) {
+      this.logger.error('Forest trenches points export failed', error);
+      this.notificationService.error(this.translocoService.translate('studio.forest-trenches.export-failed'));
     } finally {
       this.isExporting.set(false);
     }

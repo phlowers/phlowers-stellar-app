@@ -5,7 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { CSV_BOM, CSV_LINE_BREAK, CSV_SEPARATOR } from './csv-export.constantes';
+import { CSV_BOM, CSV_LINE_BREAK, CSV_SEPARATOR } from '@shared/helpers/csv-export.constantes';
 
 // Quotes a field when it holds the separator, a quote or a line break
 export function escapeCsvField(value: string): string {

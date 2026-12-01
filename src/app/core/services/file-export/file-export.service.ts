@@ -6,7 +6,7 @@
  */
 import { DOCUMENT, inject, Injectable } from '@angular/core';
 import { LoggerService } from '@core/services/logger/logger.service';
-import { FileExportOptions, FileExportResult } from './file-export.interfaces';
+import { FileExportOptions, FileExportResult } from '@core/services/file-export/file-export.interfaces';
 
 /**
  * Saves a generated file on the user's machine.

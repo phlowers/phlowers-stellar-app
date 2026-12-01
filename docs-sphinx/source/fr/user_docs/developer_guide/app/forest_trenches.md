@@ -283,7 +283,8 @@ avec `npm run set-up-mechaphlowers:engine-only`, comme décrit dans {doc}`../ins
   légende n'est affichée que lorsque la vue est agrandie. Un `ResizeObserver` appelle `resizeForestTrenchesPlot()`, et
   `purgeForestTrenchesPlot()` est exécuté à la destruction.
 - **Export des points de tranchée.** Le footer (`#footer`, enregistré avec l'en-tête par `setTemplates({ header, footer })`) contient le
-  bouton **Export**, désactivé pendant le calcul et l'export. `exportTrenchPoints()` ne ferme jamais la boîte de dialogue :
+  bouton **Export**, désactivé tant qu'il n'y a aucun résultat, pendant le calcul et pendant l'export. `exportTrenchPoints()`
+  ne ferme jamais la boîte de dialogue :
   - `resolveTrenchPointsRules()` repère les règles par position dans `lateral_rules_selected` : la première est AT, la
     deuxième CCG-LA. Les lignes de surplomb exigent aussi ces deux règles dans `overhang_rules_selected`.
   - `buildTrenchPointsCsv()` produit, pour chaque portée de `results()` triée par `spanIndex`, l'en-tête de `trenchPointsHeader()`
@@ -296,7 +297,8 @@ avec `npm run set-up-mechaphlowers:engine-only`, comme décrit dans {doc}`../ins
     finie. Le composant journalise alors un avertissement et affiche `studio.forest-trenches.export-invalid-data`.
   - Sinon, `FileExportService.save()` ouvre `showSaveFilePicker`. Une annulation n'écrit rien. Une autre erreur est
     journalisée et le fichier est téléchargé via un lien `<a download>`. Le nom vient de `buildTrenchPointsExportFilename()` :
-    `Export PointsTranchee_<canton>_<AAAA-MM-JJ>.csv`.
+    `Export PointsTranchee_<canton>_<AAAA-MM-JJ>.csv`. Si l'enregistrement échoue malgré tout (par exemple si le
+    téléchargement lui-même lève une erreur), le composant journalise l'erreur et affiche `studio.forest-trenches.export-failed`.
 
 ---
 
