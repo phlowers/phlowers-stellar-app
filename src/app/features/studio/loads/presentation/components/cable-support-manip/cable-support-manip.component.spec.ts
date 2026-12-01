@@ -171,7 +171,7 @@ describe('CableSupportManipComponent', () => {
     });
 
     it('should enable erase button when a manipulation is saved', () => {
-      component.hasSavedManipulation.set(true);
+      component.canDelete.set(true);
       fixture.detectChanges();
       const btn = getByTestId('cable-support-manip-erase') as HTMLButtonElement;
       expect(btn.disabled).toBe(false);
@@ -407,10 +407,10 @@ describe('CableSupportManipComponent', () => {
   // onSupportChange()
   // ---------------------------------------------------------------------------
   describe('onSupportChange()', () => {
-    it('should set hasSavedManipulation to false when uuid is null', () => {
-      component.hasSavedManipulation.set(true);
+    it('should set canDelete to false when uuid is null', () => {
+      component.canDelete.set(true);
       component.onSupportChange(null);
-      expect(component.hasSavedManipulation()).toBe(false);
+      expect(component.canDelete()).toBe(false);
     });
 
     it('should hide manip2 and reset form to defaults when uuid is null', () => {
@@ -423,9 +423,9 @@ describe('CableSupportManipComponent', () => {
       expect(component.form.controls.support.value).toBeNull();
     });
 
-    it('should set hasSavedManipulation to false when no saved manipulation exists', () => {
+    it('should set canDelete to false when no saved manipulation exists', () => {
       component.onSupportChange('support-uuid-1');
-      expect(component.hasSavedManipulation()).toBe(false);
+      expect(component.canDelete()).toBe(false);
     });
 
     it('should load saved manipulation values when one exists for the support and charge', () => {
@@ -452,7 +452,7 @@ describe('CableSupportManipComponent', () => {
 
       component.onSupportChange('support-uuid-1');
 
-      expect(component.hasSavedManipulation()).toBe(true);
+      expect(component.canDelete()).toBe(true);
       expect(component.form.controls.manip1Type.value).toBe('crane');
       expect(component.form.controls.vertDisplacement.value).toBe(10);
       expect(component.form.controls.anchoring.value).toBe('with_chain');
@@ -518,7 +518,7 @@ describe('CableSupportManipComponent', () => {
 
       component.onSupportChange('support-uuid-1');
 
-      expect(component.hasSavedManipulation()).toBe(false);
+      expect(component.canDelete()).toBe(false);
       expect(component.form.controls.manip1Type.value).toBeNull();
     });
 
@@ -657,7 +657,7 @@ describe('CableSupportManipComponent', () => {
       fixture.detectChanges();
 
       expect(component.form.controls.support.value).toBe('support-uuid-2');
-      expect(component.hasSavedManipulation()).toBe(true);
+      expect(component.canDelete()).toBe(true);
       expect(component.form.controls.manip1Type.value).toBe('rope');
       expect(component.form.controls.ropeLength.value).toBe(7);
     });
@@ -952,10 +952,10 @@ describe('CableSupportManipComponent', () => {
       expect(call.manip2?.shiftingClampLength).toBe(4);
     });
 
-    it('should set hasSavedManipulation to true after successful save', async () => {
-      component.hasSavedManipulation.set(false);
+    it('should set canDelete to true after successful save', async () => {
+      component.canDelete.set(false);
       await component.saveForm();
-      expect(component.hasSavedManipulation()).toBe(true);
+      expect(component.canDelete()).toBe(true);
     });
 
     it('should clear isLoading after save', async () => {
@@ -980,11 +980,11 @@ describe('CableSupportManipComponent', () => {
       expect(component.isLoading()).toBe(false);
     });
 
-    it('should not set hasSavedManipulation to true when save rejects', async () => {
+    it('should not set canDelete to true when save rejects', async () => {
       mockCableSupportManipService.save.mockRejectedValue(new Error('fail'));
-      component.hasSavedManipulation.set(false);
+      component.canDelete.set(false);
       await component.saveForm();
-      expect(component.hasSavedManipulation()).toBe(false);
+      expect(component.canDelete()).toBe(false);
     });
   });
 
@@ -1067,10 +1067,27 @@ describe('CableSupportManipComponent', () => {
       expect(component.isLoading()).toBe(false);
     });
 
-    it('should set hasSavedManipulation to false after deletion', async () => {
-      component.hasSavedManipulation.set(true);
+    it('should recalculate without the deleted manipulation', async () => {
+      const otherSupport = { uuid: 'other', supportUuid: 'support-uuid-2' };
+      mockPlotService.temporaryLoadData = {
+        supportManipParams: [{ uuid: 'deleted', supportUuid: 'support-uuid-1' }, otherSupport]
+      } as unknown as PlotService['temporaryLoadData'];
+      // Read at the time of the call: what the calculation would send to the engine
+      let calculatedWith: unknown;
+      mockLoadFormsService.calculateLoad.mockImplementation(async () => {
+        calculatedWith = mockPlotService.temporaryLoadData?.supportManipParams;
+      });
+      component.form.controls.support.setValue('support-uuid-1');
+
       await component.deleteForm();
-      expect(component.hasSavedManipulation()).toBe(false);
+
+      expect(calculatedWith).toEqual([otherSupport]);
+    });
+
+    it('should set canDelete to false after deletion', async () => {
+      component.canDelete.set(true);
+      await component.deleteForm();
+      expect(component.canDelete()).toBe(false);
     });
 
     it('should reset form fields to defaults after deletion', async () => {
@@ -1180,6 +1197,103 @@ describe('CableSupportManipComponent', () => {
 
       expect(mockNotificationService.error).toHaveBeenCalled();
       expect(component.isLoading()).toBe(false);
+    });
+
+    describe('with another selection made while it was running', () => {
+      const buildManip = (supportUuid: string, chargeUuid = 'charge-uuid-1') => ({
+        uuid: `${supportUuid}-${chargeUuid}`,
+        supportUuid,
+        chargeUuid,
+        manip1: { type: 'rope' as const, ropeLength: 7 },
+        manip2: null
+      });
+      const inputUuids = () => mockPlotService.temporaryLoadData?.supportManipParams.map((m) => m.uuid);
+      let finishDeletion!: (deleted: boolean) => void;
+
+      beforeEach(() => {
+        mockCableSupportManipService.deleteFromCharge.mockReturnValue(
+          new Promise<boolean>((resolve) => (finishDeletion = resolve))
+        );
+        component.form.controls.support.setValue('support-uuid-1');
+      });
+
+      it('should only remove the deleted manipulation, and leave the form of the other support', async () => {
+        const kept = buildManip('support-uuid-2');
+        mockPlotService.temporaryLoadData = {
+          supportManipParams: [buildManip('support-uuid-1'), kept]
+        } as unknown as PlotService['temporaryLoadData'];
+
+        const deletion = component.deleteForm();
+        component.form.controls.support.setValue('support-uuid-2');
+        component.onSupportChange('support-uuid-2');
+        finishDeletion(true);
+        await deletion;
+
+        expect(component.form.controls.ropeLength.value).toBe(7);
+        expect(component.canDelete()).toBe(true);
+        expect(inputUuids()).toEqual([kept.uuid]);
+        expect(mockLoadFormsService.calculateLoad).toHaveBeenCalled();
+      });
+
+      it('should leave the form and the calculation inputs of the other load case', async () => {
+        const otherCase = buildManip('support-uuid-1', 'charge-uuid-2');
+
+        const deletion = component.deleteForm();
+        mockPlotSpanService.section.set({ ...mockSection, selected_charge_uuid: 'charge-uuid-2' } as Section);
+        mockPlotService.temporaryLoadData = {
+          supportManipParams: [otherCase]
+        } as unknown as PlotService['temporaryLoadData'];
+        component.onSupportChange('support-uuid-1');
+        finishDeletion(true);
+        await deletion;
+
+        expect(component.form.controls.ropeLength.value).toBe(7);
+        expect(component.canDelete()).toBe(true);
+        expect(inputUuids()).toEqual([otherCase.uuid]);
+        expect(mockLoadFormsService.calculateLoad).not.toHaveBeenCalled();
+        expect(component.isLoading()).toBe(false);
+      });
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // calculateSupportManip()
+  // ---------------------------------------------------------------------------
+  describe('calculateSupportManip()', () => {
+    const deleteButton = () => getByTestId('cable-support-manip-erase') as HTMLButtonElement;
+
+    beforeEach(() => {
+      component.form.controls.support.setValue('support-uuid-1');
+      component.form.controls.manip1Type.setValue('shifting');
+    });
+
+    it('should enable deletion of a manipulation calculated but not saved', async () => {
+      await component.calculateSupportManip();
+      fixture.detectChanges();
+
+      expect(deleteButton().disabled).toBe(false);
+    });
+
+    it('should not enable deletion for a support selected while the calculation was running', async () => {
+      const calculation = component.calculateSupportManip();
+      component.form.controls.support.setValue('support-uuid-2');
+      await calculation;
+      fixture.detectChanges();
+
+      expect(mockLoadFormsService.calculateLoad).toHaveBeenCalled();
+      expect(deleteButton().disabled).toBe(true);
+    });
+
+    it('should not enable deletion for a load case selected while the calculation was running', async () => {
+      const calculation = component.calculateSupportManip();
+      mockPlotSpanService.section.set({ ...mockSection, selected_charge_uuid: 'charge-uuid-2' } as Section);
+      // Reloads the form for the other load case before the calculation ends
+      fixture.detectChanges();
+      await calculation;
+      fixture.detectChanges();
+
+      expect(mockLoadFormsService.calculateLoad).toHaveBeenCalled();
+      expect(deleteButton().disabled).toBe(true);
     });
   });
 

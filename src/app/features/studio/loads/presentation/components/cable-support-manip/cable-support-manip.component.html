@@ -336,7 +336,7 @@
       app-btn
       type="button"
       btnStyle="danger"
-      [disabled]="!hasSavedManipulation() || isLoading()"
+      [disabled]="!canDelete() || isLoading() || isCalculating()"
       [btnLoading]="isLoading()"
       (click)="deleteForm()"
       data-testid="cable-support-manip-erase"

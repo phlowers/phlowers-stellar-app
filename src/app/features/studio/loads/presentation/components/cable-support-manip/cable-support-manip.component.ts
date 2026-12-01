@@ -65,7 +65,7 @@ export class CableSupportManipComponent {
 
   readonly isLoading = signal(false);
   readonly isCalculating = signal(false);
-  readonly hasSavedManipulation = signal(false);
+  readonly canDelete = signal(false);
   /** Disables manip2 animations for one render cycle during programmatic load-case changes. */
   readonly disableManip2Anim = signal(false);
 
@@ -282,7 +282,7 @@ export class CableSupportManipComponent {
 
   onSupportChange(uuid: string | null): void {
     if (!uuid) {
-      this.hasSavedManipulation.set(false);
+      this.canDelete.set(false);
       this.clearManip2();
       this.form.reset({ ...CABLE_SUPPORT_MANIP_DEFAULTS, support: null });
       this.form.controls.manip1Type.updateValueAndValidity();
@@ -290,7 +290,7 @@ export class CableSupportManipComponent {
     }
     const saved = this.findSupportManipulation(uuid);
     if (saved) {
-      this.hasSavedManipulation.set(true);
+      this.canDelete.set(true);
       this.showManip2.set(saved.manip2 != null);
       this.form.reset({
         ...CABLE_SUPPORT_MANIP_DEFAULTS,
@@ -306,7 +306,7 @@ export class CableSupportManipComponent {
       });
       this.form.controls.manip1Type.updateValueAndValidity();
     } else {
-      this.hasSavedManipulation.set(false);
+      this.canDelete.set(false);
       this.clearManip2();
       this.form.reset({ ...CABLE_SUPPORT_MANIP_DEFAULTS, support: uuid });
       this.form.controls.manip1Type.updateValueAndValidity();
@@ -328,7 +328,7 @@ export class CableSupportManipComponent {
     const createdSupportManip = this.createSupportManipFromForm(chargeUuid);
     try {
       await this.cableSupportManipService.save(createdSupportManip);
-      this.hasSavedManipulation.set(true);
+      this.canDelete.set(true);
       await this.cableSupportManipService.reloadSection();
       this.notificationService.success(this.translocoService.translate('loads.cable-support-manip.saved-notification'));
     } catch {
@@ -393,9 +393,24 @@ export class CableSupportManipComponent {
           this.translocoService.translate('loads.cable-support-manip.deleted-notification')
         );
       }
-      this.clearManip2();
-      this.form.reset({ ...CABLE_SUPPORT_MANIP_DEFAULTS, support: this.form.controls.support.value });
-      this.hasSavedManipulation.set(false);
+      // Another load case brings its own form and calculation inputs: nothing left to clear
+      if ((this.spanService.section()?.selected_charge_uuid ?? null) !== chargeUuid) return;
+      // Another support may have been selected in the meantime: its form is left alone
+      if (this.form.controls.support.value === supportUuid) {
+        this.clearManip2();
+        this.form.reset({ ...CABLE_SUPPORT_MANIP_DEFAULTS, support: supportUuid });
+        this.canDelete.set(false);
+      }
+
+      const temporaryLoadData = this.plotService.temporaryLoadData;
+      if (temporaryLoadData) {
+        // The calculation below sends these parameters to the engine: the deleted manipulation must not be among them
+        temporaryLoadData.supportManipParams = (temporaryLoadData.supportManipParams ?? []).filter(
+          (m) => m.supportUuid !== supportUuid
+        );
+      }
+      // Even with nothing saved, the plot may show a manipulation that was only calculated
+      await this.loadFormsService.calculateLoad();
     } catch {
       this.notificationService.error(
         this.translocoService.translate('loads.cable-support-manip.delete-failed-notification')
@@ -407,9 +422,18 @@ export class CableSupportManipComponent {
 
   async calculateSupportManip(): Promise<void> {
     if (this.isFormInvalid()) return;
+    const supportUuid = this.form.controls.support.value;
+    const chargeUuid = this.spanService.section()?.selected_charge_uuid;
     this.isCalculating.set(true);
     try {
       await this.loadFormsService.calculateLoad();
+      // A calculated manipulation can be deleted without being saved
+      if (
+        this.form.controls.support.value === supportUuid &&
+        this.spanService.section()?.selected_charge_uuid === chargeUuid
+      ) {
+        this.canDelete.set(true);
+      }
     } finally {
       this.isCalculating.set(false);
     }
