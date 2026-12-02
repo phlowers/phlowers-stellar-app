@@ -11,10 +11,6 @@ import warnings
 from importlib.metadata import version
 import sys
 
-
-# Parameters
-RESOLUTION = 100
-
 # configure handler to print to stdout
 handler = logging.StreamHandler(sys.stdout)
 formatter = logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s")
@@ -78,16 +74,13 @@ def set_log_level(js_inputs: dict):
     return {"success": True}
 
 
-import mechaphlowers as mph  # noqa: E402
+from stellar_engine.core import engine_config  # noqa: E402
 
 
 # initialization functions
 def init_config():
-    mph.options.graphics.resolution = RESOLUTION
-    mph.options.input_units.cable_array["electric_resistance_20"] = "ohm/km"
-    mph.options.data.safety_coefficient_default = 1
-    mph.options.data.safety_security_factor = 1.5
-    mph.options.data.rope_lineic_mass_default = 0.01
+    # Constants live in stellar_engine.core.engine_config.ENGINE_CONFIG_CONSTANTS
+    engine_config.init_engine_config()
 
 
 init_config()
