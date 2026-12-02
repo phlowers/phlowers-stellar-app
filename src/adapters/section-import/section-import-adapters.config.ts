@@ -5,7 +5,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 import { Provider } from '@angular/core';
-import { provideSectionImportAdapter } from '@shared/import/section-adapter/section-import-adapter';
 
 /**
  * Optional section import adapters bundled in this build, in priority order (first match wins).
@@ -16,3 +15,4 @@ import { provideSectionImportAdapter } from '@shared/import/section-adapter/sect
  * `...provideSectionImportAdapter(MyAdapter)` below.
  * To drop one from a build: remove its line and its import; an adapter that is not imported here is not bundled.
  */
+export const OPTIONAL_SECTION_IMPORT_ADAPTER_PROVIDERS: Provider[] = [];
