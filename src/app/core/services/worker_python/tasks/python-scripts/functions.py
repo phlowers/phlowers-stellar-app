@@ -74,12 +74,12 @@ def set_log_level(js_inputs: dict):
     return {"success": True}
 
 
-from stellar_engine.core import engine_config  # noqa: E402
+from stellar_engine.core import config as engine_config  # noqa: E402
 
 
 # initialization functions
 def init_config():
-    # Constants live in stellar_engine.core.engine_config.ENGINE_CONFIG_CONSTANTS
+    # Constants live in stellar_engine.core.config.constants.ENGINE_CONFIG_CONSTANTS
     engine_config.init_engine_config()
 
 

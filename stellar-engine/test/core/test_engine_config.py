@@ -10,7 +10,7 @@ import math
 import pytest
 from mechaphlowers.config import options
 
-from stellar_engine.core import engine_config
+from stellar_engine.core.config import engine as engine_config
 
 BANDED_JACOBIAN = "solver.acceleration.banded_jacobian.active"
 RELAX_RATIO = "solver.balance_solver_load_params.relax_ratio"
