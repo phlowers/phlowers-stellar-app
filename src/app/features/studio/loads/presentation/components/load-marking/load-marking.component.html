@@ -131,19 +131,6 @@
 
     <button
       app-btn
-      type="submit"
-      btnStyle="outlined"
-      (click)="saveLoadCase()"
-      [disabled]="isFormInvalid() || isSaving()"
-      [btnLoading]="isSaving()"
-      data-testid="save-load"
-    >
-      <app-icon icon="save" aria-hidden="true" />
-      <ng-container>{{ 'common.save' | transloco }}</ng-container>
-    </button>
-
-    <button
-      app-btn
       [disabled]="isFormInvalid() || isCalculatingLoad()"
       [btnLoading]="isCalculatingLoad()"
       type="button"

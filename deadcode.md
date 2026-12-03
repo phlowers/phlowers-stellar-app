@@ -4,6 +4,36 @@
 
 ## Pending review
 
+### Unused `LoadFormsService.deleteSpanLoad`
+
+- **Sources**: `src/app/features/studio/loads/presentation/services/loadForms.service.ts` (`deleteSpanLoad`) and its `describe('deleteSpanLoad')` block in `loadForms.service.spec.ts`.
+- **Evidence**: the load marking deletion now passes the pure helper `resetSpanLoad` (`../helpers`) as the `mutate` option of `saveTemporaryLoadDataInSection`, so that the reset is reverted when the recalculation fails; no caller is left. The method now only delegates to `resetSpanLoad`.
+- **Removal impact**: Remove the method, its spec block and the unused `deleteSpanLoad` mock in `load-marking.component.spec.ts`.
+- **Detected on**: 2026-12-03.
+- **Status**: PENDING REVIEW; deletion requires user validation.
+
+### Write-only `isDirtySinceLastSave` signals (CHARGES forms)
+
+- **Sources**: `src/app/features/studio/loads/presentation/components/cable-length-change/cable-length-change.ts`, `src/app/features/studio/loads/presentation/components/cable-span-manip/cable-span-manip.ts` (`isDirtySinceLastSave`).
+- **Evidence**: the only reader was the disabling of the "Enregistrer" button, removed when "Calculer" and "Enregistrer" were merged (#1397); the signal is now only set, and read by spec assertions.
+- **Removal impact**: Remove the signal, every `isDirtySinceLastSave.set(...)` call and the spec assertions on it.
+- **Detected on**: 2026-11-30.
+- **Status**: PENDING REVIEW; deletion requires user validation.
+
+### Unused `deleteLoad` engine task
+
+- **Sources**: `Task.deleteLoad` in `src/app/core/services/worker_python/tasks/types.ts` and `handle-task.ts`, `delete_load` in `src/app/core/services/worker_python/tasks/python-scripts/api.py`, `delete_load` and `build_loads_arrays` in `stellar-engine/src/stellar_engine/core/loads.py`.
+- **Evidence**: `LoadFormsService.deleteSpanLoad` no longer runs it: the load case save that follows pushes every span load again. The task was also wrong since mechaphlowers 0.15: it re-sent the other loads' position ratios as distances in meters (moving them near their left support, often a `ConvergenceError`) and failed with virtual supports.
+- **Removal impact**: Remove the task entry, its input/output types, the `api.py` wrapper and both Python functions; `delete_all_loads` in `core/loads.py` is unused too (the `api.py` wrapper calls `apply_span_loads`).
+- **Detected on**: 2026-11-30.
+- **Status**: PENDING REVIEW; deletion requires user validation.
+
+### Removed "Enregistrer" handlers and loading signals (CHARGES forms, #1397)
+
+- **Sources**: `climate.component.ts` (`saveForm`, `isSaving`), `load-marking.component.ts` (`saveLoadCase`, `isSaving`), `cable-length-change.ts` (`saveForm`, `isCalculatingOnly`), `cable-span-manip.ts` (`saveForm`, `isCalculating`), `cable-support-manip.component.ts` (`saveForm`, `isCalculating`), all under `src/app/features/studio/loads/presentation/components/`.
+- **Evidence**: plan #1397 merges "Calculer" and "Enregistrer": each form keeps one handler (the "Calculer" one) that saves the load case, and one loading signal.
+- **Status**: 🗑️ REMOVED — 2026-11-30, as specified by the approved plan #1397.
+
 ### Unused `formatExportMeasureDate` (field measure export)
 
 - **Source**: `src/app/features/studio/field-measuring/presentation/field-measure-export.helpers.ts` (`formatExportMeasureDate`).
