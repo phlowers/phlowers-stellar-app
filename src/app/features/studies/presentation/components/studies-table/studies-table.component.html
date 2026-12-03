@@ -1,0 +1,147 @@
+<p-table
+  data-testid="studies-table"
+  [paginator]="true"
+  [rows]="defaultRowsPerPage"
+  [rowsPerPageOptions]="rowsPerPageOptions"
+  (onSort)="onSort($event)"
+  [customSort]="true"
+  (sortFunction)="sortStudies($event)"
+  [value]="studies()"
+  [showCurrentPageReport]="true"
+  [currentPageReportTemplate]="'studies.table.pagination-report' | transloco"
+  [tableStyleClass]="'w-full mt-6'"
+>
+  <ng-template #header>
+    <tr>
+      <th id="checkbox">
+        <p-checkbox [binary]="true" data-testid="select-all-checkbox" />
+      </th>
+
+      <th id="title" pSortableColumn="title">
+        <div class="flex items-center gap-2">
+          {{ 'studies.table.col-title' | transloco }}
+          <app-icon
+            [icon]="
+              $any(sortField() === 'title' ? (sortOrder() === 1 ? 'arrow_upward' : 'arrow_downward') : 'swap_vert')
+            "
+          />
+        </div>
+      </th>
+      <th id="author_email" pSortableColumn="author_email">
+        <div class="flex items-center gap-2">
+          {{ 'common.author-label' | transloco }}
+          <app-icon
+            [icon]="
+              $any(
+                sortField() === 'author_email' ? (sortOrder() === 1 ? 'arrow_upward' : 'arrow_downward') : 'swap_vert'
+              )
+            "
+          />
+        </div>
+      </th>
+      <th id="updated_at_offline" pSortableColumn="updated_at_offline">
+        <div class="flex items-center gap-2">
+          {{ 'studies.table.col-modification-date' | transloco }}
+          <app-icon
+            [icon]="
+              $any(
+                sortField() === 'updated_at_offline'
+                  ? sortOrder() === 1
+                    ? 'arrow_upward'
+                    : 'arrow_downward'
+                  : 'swap_vert'
+              )
+            "
+          />
+        </div>
+      </th>
+      <th id="lit_idr" pSortableColumn="lit_idr">
+        <div class="flex items-center gap-2">
+          {{ 'common.lit-idr-label' | transloco }}
+          <app-icon
+            [icon]="
+              $any(sortField() === 'lit_idr' ? (sortOrder() === 1 ? 'arrow_upward' : 'arrow_downward') : 'swap_vert')
+            "
+          />
+        </div>
+      </th>
+      <th id="description" pSortableColumn="description">
+        <div class="flex items-center gap-2">{{ 'studies.table.col-description' | transloco }}</div>
+      </th>
+      <th id="space"></th>
+      <th id="actions">
+        <div class="flex items-center gap-2">{{ 'common.actions-label' | transloco }}</div>
+      </th>
+    </tr>
+  </ng-template>
+  <ng-template #body let-study>
+    <tr data-testid="study-row">
+      <td>
+        <p-checkbox [binary]="true" data-testid="study-checkbox" />
+      </td>
+      <td>{{ study.title }}</td>
+      <td>{{ study.author_email }}</td>
+      <td data-testid="study-modification-date">
+        {{ study.updated_at_offline | rfc9557ToDate | date: dateFormat() : undefined : dateLocale() }}
+      </td>
+      <td>{{ study.sections?.[0]?.lit_idr }}</td>
+      <td>
+        <p class="line-clamp-3 text-ellipsis overflow-hidden">
+          {{ study.description }}
+        </p>
+      </td>
+      <td>
+        <a [routerLink]="'/study/' + study.uuid" app-btn btnStyle="base" btnSize="s" data-testid="open-study-btn">
+          {{ 'common.import.action.open' | transloco }}
+        </a>
+      </td>
+      <td>
+        <button
+          (click)="popover.toggle($event)"
+          app-btn
+          btnSize="l"
+          btnStyle="text"
+          data-testid="study-actions-btn"
+          [attr.aria-label]="'studies.table.study-actions-menu' | transloco"
+        >
+          <app-icon icon="more_horiz" aria-hidden="true" />
+        </button>
+        <p-popover #popover>
+          <ng-template pTemplate="content">
+            <button
+              app-btn
+              btnSize="s"
+              btnStyle="text"
+              (click)="duplicateStudy.emit(study.uuid)"
+              data-testid="duplicate-study-btn"
+            >
+              <app-icon icon="content_copy" />
+              <span>{{ 'common.duplicate' | transloco }}</span>
+            </button>
+            <button
+              app-btn
+              btnSize="s"
+              btnStyle="text"
+              (click)="openExportDialog(study.uuid)"
+              data-testid="export-study-btn"
+            >
+              <app-icon icon="download" />
+              <ng-container>{{ 'common.export' | transloco }}</ng-container>
+            </button>
+            <button
+              app-btn
+              btnSize="s"
+              btnStyle="text"
+              class="erase-btn"
+              (click)="deleteStudy.emit(study.uuid)"
+              data-testid="delete-study-btn"
+            >
+              <app-icon icon="delete" />
+              <span>{{ 'common.delete' | transloco }}</span>
+            </button>
+          </ng-template>
+        </p-popover>
+      </td>
+    </tr>
+  </ng-template>
+</p-table>

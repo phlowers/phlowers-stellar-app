@@ -1,0 +1,7 @@
+<p-confirmdialog key="positionDialog" />
+<app-import
+  [config]="config()"
+  [resetToken]="importResetToken()"
+  (importCompleted)="onImportCompleted($event)"
+  data-testid="section-import"
+/>

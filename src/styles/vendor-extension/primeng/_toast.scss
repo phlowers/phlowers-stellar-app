@@ -1,0 +1,24 @@
+@use 'abstract.extracts' as app;
+
+.p-toast.p-toast {
+  --p-button-rounded-border-radius: 0;
+
+  .p-toast-message-content .p-toast-close-button {
+    border-radius: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+
+    &:hover {
+      background: transparent;
+    }
+
+    &:focus-visible {
+      @extend %focus-state;
+    }
+  }
+
+  .p-toast-detail {
+    list-style: outside;
+  }
+}

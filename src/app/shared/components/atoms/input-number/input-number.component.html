@@ -1,0 +1,72 @@
+<fieldset
+  class="stepper"
+  [class.stepper--error]="hasError()"
+  [class.stepper--disabled]="disabled()"
+  [attr.aria-labelledby]="label() ? inputId + '-label' : null"
+>
+  @if (label()) {
+    <label [id]="inputId + '-label'" class="stepper__label" [for]="inputId">
+      {{ label() }}
+    </label>
+  }
+
+  <div class="stepper__field">
+    <input
+      [id]="inputId"
+      type="number"
+      [formControl]="pointsCountControl"
+      class="stepper__input"
+      data-testid="number-input"
+      [attr.min]="min()"
+      [attr.max]="max()"
+      [attr.step]="step()"
+      [placeholder]="placeholder()"
+      [attr.aria-errormessage]="assistiveId()"
+      [attr.aria-invalid]="hasError()"
+      [attr.readonly]="isReadonly() || null"
+      (blur)="markTouched()"
+    />
+
+    <div class="stepper__controls">
+      <span class="stepper__divider" aria-hidden="true"></span>
+
+      <button
+        type="button"
+        class="stepper__btn"
+        [class.stepper__btn--disabled]="disabled() || isAtMin()"
+        [disabled]="disabled() || isAtMin()"
+        [attr.aria-label]="'shared.input-number.reduce' | transloco"
+        data-testid="decrement-btn"
+        (click)="decrement()"
+      >
+        <app-icon icon="remove" aria-hidden="true" />
+      </button>
+
+      <span class="stepper__divider" aria-hidden="true"></span>
+
+      <button
+        type="button"
+        class="stepper__btn"
+        [class.stepper__btn--disabled]="disabled() || isAtMax()"
+        [disabled]="disabled() || isAtMax()"
+        [attr.aria-label]="'shared.input-number.increase' | transloco"
+        data-testid="increment-btn"
+        (click)="increment()"
+      >
+        <app-icon icon="add" aria-hidden="true" />
+      </button>
+    </div>
+  </div>
+
+  @if (displayedAssistiveText()) {
+    <p
+      [id]="assistiveId()"
+      class="stepper__assistive"
+      [class.stepper__assistive--error]="hasError()"
+      [attr.role]="hasError() ? 'alert' : null"
+      [attr.aria-live]="hasError() ? 'assertive' : null"
+    >
+      {{ displayedAssistiveText() }}
+    </p>
+  }
+</fieldset>

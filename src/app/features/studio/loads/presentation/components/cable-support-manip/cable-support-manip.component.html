@@ -1,0 +1,366 @@
+<form
+  [formGroup]="form"
+  [attr.aria-busy]="isLoading()"
+  (ngSubmit)="calculateSupportManip()"
+  data-testid="cable-support-manip-form"
+>
+  <div class="header-btns">
+    <button
+      app-btn
+      type="button"
+      btnStyle="outlined"
+      btnSize="s"
+      (click)="zoomToSupport()"
+      [disabled]="isLoading() || !supportValue()"
+      data-testid="cable-support-manip-zoom"
+    >
+      <app-icon icon="filter_center_focus" aria-hidden="true" />
+      <ng-container>{{ 'shared.studio.zoom' | transloco }}</ng-container>
+    </button>
+
+    <button
+      app-btn
+      type="button"
+      btnStyle="outlined"
+      btnSize="s"
+      (click)="resetForm()"
+      [disabled]="isLoading()"
+      data-testid="cable-support-manip-reset"
+    >
+      <app-icon icon="refresh" aria-hidden="true" />
+      <ng-container>{{ 'common.reset' | transloco }}</ng-container>
+    </button>
+  </div>
+
+  <label for="support">{{ 'loads.cable-support-manip.manipulated-support-label' | transloco }}</label>
+  <p-select
+    inputId="support"
+    fluid
+    [options]="supportsOptions()"
+    formControlName="support"
+    optionLabel="label"
+    optionValue="value"
+    (onChange)="onSupportChange($event.value)"
+    data-testid="cable-support-manip-support"
+    appendTo="body"
+    [emptyFilterMessage]="'common.support-empty-filter' | transloco"
+    [emptyMessage]="'common.support-empty' | transloco"
+  />
+
+  <div class="bypass-anonymous-box">
+    <fieldset>
+      <legend>{{ 'loads.cable-support-manip.manipulation-1-label' | transloco }}</legend>
+
+      <label for="manip1Type">{{ 'loads.cable-support-manip.manipulation-type-label' | transloco }}</label>
+      <p-select
+        inputId="manip1Type"
+        fluid
+        [options]="manip1TypeOptions"
+        formControlName="manip1Type"
+        optionLabel="label"
+        optionValue="value"
+        data-testid="cable-support-manip-manip1-type"
+        appendTo="body"
+      />
+
+      @if (isCrane()) {
+        <div animate.enter="anim-expand-height" animate.leave="anim-collapse-height">
+          <div class="crane-divide">
+            <label for="vertDisplacement" class="crane-divide__label1">{{
+              'loads.cable-support-manip.vert-displacement-cable-label' | transloco
+            }}</label>
+            <p-inputgroup class="crane-divide__input1">
+              <input
+                id="vertDisplacement"
+                type="number"
+                pInputText
+                [attr.step]="BOUNDS.vertDisplacement.step"
+                [attr.min]="BOUNDS.vertDisplacement.min"
+                [attr.max]="BOUNDS.vertDisplacement.max"
+                formControlName="vertDisplacement"
+                data-testid="cable-support-manip-vert-displacement"
+                [attr.aria-invalid]="form.controls.vertDisplacement.invalid || null"
+                [attr.aria-errormessage]="getErrorIds('vertDisplacement', ['min', 'max', 'maxDecimals'])"
+              />
+              <p-inputgroup-addon>m</p-inputgroup-addon>
+            </p-inputgroup>
+            @if (form.controls.vertDisplacement.errors?.['min']; as minError) {
+              <p-message
+                id="vertDisplacement-error-min"
+                severity="error"
+                size="small"
+                variant="simple"
+                class="crane-divide__error1"
+              >
+                {{ 'common.min-value-error' | transloco: { min: minError.min } }}
+              </p-message>
+            } @else if (form.controls.vertDisplacement.errors?.['max']; as maxError) {
+              <p-message
+                id="vertDisplacement-error-max"
+                severity="error"
+                size="small"
+                variant="simple"
+                class="crane-divide__error1"
+              >
+                {{ 'common.max-value-error' | transloco: { max: maxError.max } }}
+              </p-message>
+            } @else if (form.controls.vertDisplacement.errors?.['maxDecimals']; as maxDecimals) {
+              <p-message
+                id="vertDisplacement-error-maxDecimals"
+                severity="error"
+                size="small"
+                variant="simple"
+                class="crane-divide__error1"
+              >
+                {{ 'common.max-decimals-error' | transloco: { maxDecimals: maxDecimals.maxDecimals } }}
+              </p-message>
+            }
+
+            <label for="anchoring" class="crane-divide__label2">{{
+              'loads.cable-support-manip.displac-manip-type-label' | transloco
+            }}</label>
+            <p-select
+              inputId="anchoring"
+              fluid
+              [options]="anchoringOptions"
+              formControlName="anchoring"
+              optionLabel="label"
+              optionValue="value"
+              optionDisabled="disabled"
+              data-testid="cable-support-manip-anchoring"
+              appendTo="body"
+              class="crane-divide__input2"
+            />
+          </div>
+
+          <label for="lateralDistance">{{ 'loads.cable-support-manip.lateral-distance-label' | transloco }}</label>
+          <p-inputgroup>
+            <input
+              id="lateralDistance"
+              type="number"
+              pInputText
+              [attr.step]="BOUNDS.lateralDistance.step"
+              [attr.min]="BOUNDS.lateralDistance.min"
+              [attr.max]="BOUNDS.lateralDistance.max"
+              formControlName="lateralDistance"
+              data-testid="cable-support-manip-lateral-distance"
+              [attr.aria-invalid]="form.controls.lateralDistance.invalid || null"
+              [attr.aria-errormessage]="getErrorIds('lateralDistance', ['min', 'max', 'maxDecimals'])"
+            />
+            <p-inputgroup-addon>m</p-inputgroup-addon>
+          </p-inputgroup>
+          @if (form.controls.lateralDistance.errors?.['min']; as minError) {
+            <p-message id="lateralDistance-error-min" severity="error" size="small" variant="simple">
+              {{ 'common.min-value-error' | transloco: { min: minError.min } }}
+            </p-message>
+          } @else if (form.controls.lateralDistance.errors?.['max']; as maxError) {
+            <p-message id="lateralDistance-error-max" severity="error" size="small" variant="simple">
+              {{ 'common.max-value-error' | transloco: { max: maxError.max } }}
+            </p-message>
+          } @else if (form.controls.lateralDistance.errors?.['maxDecimals']; as maxDecimals) {
+            <p-message id="lateralDistance-error-maxDecimals" severity="error" size="small" variant="simple">
+              {{ 'common.max-decimals-error' | transloco: { maxDecimals: maxDecimals.maxDecimals } }}
+            </p-message>
+          }
+        </div>
+      } @else if (isRope()) {
+        <div animate.enter="anim-expand-height" animate.leave="anim-collapse-height">
+          <div class="rope-divide">
+            <button app-btn type="button" disabled aria-disabled="true" data-testid="cable-support-manip-auto-descent">
+              <app-icon icon="rocket_launch" aria-hidden="true" />
+              <ng-container>{{ 'loads.cable-support-manip.automatic-descent-label' | transloco }}</ng-container>
+            </button>
+
+            <dl>
+              <dt class="label">{{ 'loads.cable-support-manip.length-label' | transloco }}</dt>
+              <dd class="read-only-info" data-testid="cable-support-manip-rope-length-readonly">- m</dd>
+            </dl>
+          </div>
+
+          <label for="ropeLength">{{ 'loads.cable-support-manip.rope-length-label' | transloco }}</label>
+          <p-inputgroup>
+            <input
+              id="ropeLength"
+              type="number"
+              pInputText
+              [attr.step]="BOUNDS.ropeLength.step"
+              [attr.min]="BOUNDS.ropeLength.min"
+              [attr.max]="BOUNDS.ropeLength.max"
+              formControlName="ropeLength"
+              data-testid="cable-support-manip-rope-length"
+              [attr.aria-invalid]="form.controls.ropeLength.invalid || null"
+              [attr.aria-errormessage]="getErrorIds('ropeLength', ['min', 'max', 'maxDecimals'])"
+            />
+            <p-inputgroup-addon>m</p-inputgroup-addon>
+          </p-inputgroup>
+          @if (form.controls.ropeLength.errors?.['min']; as minError) {
+            <p-message id="ropeLength-error-min" severity="error" size="small" variant="simple">
+              {{ 'common.min-value-error' | transloco: { min: minError.min } }}
+            </p-message>
+          } @else if (form.controls.ropeLength.errors?.['max']; as maxError) {
+            <p-message id="ropeLength-error-max" severity="error" size="small" variant="simple">
+              {{ 'common.max-value-error' | transloco: { max: maxError.max } }}
+            </p-message>
+          } @else if (form.controls.ropeLength.errors?.['maxDecimals']; as maxDecimals) {
+            <p-message id="ropeLength-error-maxDecimals" severity="error" size="small" variant="simple">
+              {{ 'common.max-decimals-error' | transloco: { maxDecimals: maxDecimals.maxDecimals } }}
+            </p-message>
+          }
+        </div>
+      } @else if (isShifting()) {
+        <div animate.enter="anim-expand-height" animate.leave="anim-collapse-height">
+          <label for="shiftingClampLength">{{
+            'loads.cable-support-manip.shifting-clamp-length-label' | transloco
+          }}</label>
+          <p-inputgroup>
+            <input
+              id="shiftingClampLength"
+              type="number"
+              pInputText
+              [attr.step]="BOUNDS.shiftingClampLength.step"
+              [attr.min]="BOUNDS.shiftingClampLength.min"
+              [attr.max]="BOUNDS.shiftingClampLength.max"
+              formControlName="shiftingClampLength"
+              data-testid="cable-support-manip-shifting-clamp-length"
+              [attr.aria-invalid]="form.controls.shiftingClampLength.invalid || null"
+              [attr.aria-errormessage]="getErrorIds('shiftingClampLength', ['min', 'max', 'maxDecimals'])"
+            />
+            <p-inputgroup-addon>m</p-inputgroup-addon>
+          </p-inputgroup>
+          @if (form.controls.shiftingClampLength.errors?.['min']; as minError) {
+            <p-message id="shiftingClampLength-error-min" severity="error" size="small" variant="simple">
+              {{ 'common.min-value-error' | transloco: { min: minError.min } }}
+            </p-message>
+          } @else if (form.controls.shiftingClampLength.errors?.['max']; as maxError) {
+            <p-message id="shiftingClampLength-error-max" severity="error" size="small" variant="simple">
+              {{ 'common.max-value-error' | transloco: { max: maxError.max } }}
+            </p-message>
+          } @else if (form.controls.shiftingClampLength.errors?.['maxDecimals']; as maxDecimals) {
+            <p-message id="shiftingClampLength-error-maxDecimals" severity="error" size="small" variant="simple">
+              {{ 'common.max-decimals-error' | transloco: { maxDecimals: maxDecimals.maxDecimals } }}
+            </p-message>
+          }
+        </div>
+      }
+    </fieldset>
+  </div>
+
+  <div [class.animations-disabled]="disableManip2Anim()">
+    @if (!showManip2()) {
+      <div animate.enter="anim-expand-height" animate.leave="anim-collapse-height">
+        <button
+          app-btn
+          type="button"
+          btnStyle="outlined"
+          [disabled]="!isManip2Available()"
+          (click)="addManip2()"
+          data-testid="cable-support-manip-add-manip2"
+        >
+          <app-icon icon="add_circle" aria-hidden="true" />
+          <ng-container>{{ 'loads.cable-support-manip.add-manipulation-label' | transloco }}</ng-container>
+        </button>
+      </div>
+    }
+
+    @if (showManip2()) {
+      <div class="bypass-anonymous-box" animate.enter="anim-expand-height" animate.leave="anim-collapse-height">
+        <fieldset class="manip2">
+          <legend>{{ 'loads.cable-support-manip.manipulation-2-label' | transloco }}</legend>
+
+          <button
+            app-btn
+            type="button"
+            btnStyle="danger"
+            btnSize="s"
+            (click)="removeManip2()"
+            data-testid="cable-support-manip-remove-manip2"
+            class="manip2__erase-btn"
+          >
+            <ng-container>{{ 'loads.cable-support-manip.remove-label' | transloco }}</ng-container>
+            <app-icon icon="delete" aria-hidden="true" />
+          </button>
+
+          <label for="manip2Type">{{ 'loads.cable-support-manip.manipulation-type-label' | transloco }}</label>
+
+          <p-select
+            inputId="manip2Type"
+            fluid
+            [options]="manip2TypeOptions"
+            formControlName="manip2Type"
+            optionLabel="label"
+            optionValue="value"
+            data-testid="cable-support-manip-manip2-type"
+            appendTo="body"
+          />
+
+          @if (isManip2Shifting()) {
+            <div animate.enter="anim-expand-height" animate.leave="anim-collapse-height">
+              <label for="manip2ShiftingClampLength">{{
+                'loads.cable-support-manip.shifting-clamp-length-label' | transloco
+              }}</label>
+              <p-inputgroup>
+                <input
+                  id="manip2ShiftingClampLength"
+                  type="number"
+                  pInputText
+                  [attr.step]="BOUNDS.shiftingClampLength.step"
+                  [attr.min]="BOUNDS.shiftingClampLength.min"
+                  [attr.max]="BOUNDS.shiftingClampLength.max"
+                  formControlName="manip2ShiftingClampLength"
+                  data-testid="cable-support-manip-manip2-shifting-clamp-length"
+                  [attr.aria-invalid]="form.controls.manip2ShiftingClampLength.invalid || null"
+                  [attr.aria-errormessage]="getErrorIds('manip2ShiftingClampLength', ['min', 'max', 'maxDecimals'])"
+                />
+                <p-inputgroup-addon>m</p-inputgroup-addon>
+              </p-inputgroup>
+              @if (form.controls.manip2ShiftingClampLength.errors?.['min']; as minError) {
+                <p-message id="manip2ShiftingClampLength-error-min" severity="error" size="small" variant="simple">
+                  {{ 'common.min-value-error' | transloco: { min: minError.min } }}
+                </p-message>
+              } @else if (form.controls.manip2ShiftingClampLength.errors?.['max']; as maxError) {
+                <p-message id="manip2ShiftingClampLength-error-max" severity="error" size="small" variant="simple">
+                  {{ 'common.max-value-error' | transloco: { max: maxError.max } }}
+                </p-message>
+              } @else if (form.controls.manip2ShiftingClampLength.errors?.['maxDecimals']; as maxDecimals) {
+                <p-message
+                  id="manip2ShiftingClampLength-error-maxDecimals"
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                >
+                  {{ 'common.max-decimals-error' | transloco: { maxDecimals: maxDecimals.maxDecimals } }}
+                </p-message>
+              }
+            </div>
+          }
+        </fieldset>
+      </div>
+    }
+  </div>
+
+  <div class="footer-btns">
+    <button
+      app-btn
+      type="button"
+      btnStyle="danger"
+      [disabled]="!canDelete() || isLoading()"
+      [btnLoading]="isLoading()"
+      (click)="deleteForm()"
+      data-testid="cable-support-manip-erase"
+      [attr.aria-label]="'loads.cable-support-manip.erase-aria-label' | transloco"
+    >
+      <app-icon icon="delete" aria-hidden="true"></app-icon>
+    </button>
+
+    <button
+      app-btn
+      type="submit"
+      [disabled]="isFormInvalid() || isLoading()"
+      [btnLoading]="isLoading()"
+      data-testid="cable-support-manip-calculate"
+    >
+      <app-icon icon="rocket_launch" aria-hidden="true" />
+      <ng-container>{{ 'common.calculate' | transloco }}</ng-container>
+    </button>
+  </div>
+</form>

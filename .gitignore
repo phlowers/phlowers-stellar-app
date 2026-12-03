@@ -1,10 +1,13 @@
 # See https://docs.github.com/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
 
 # Compiled output
-/dist
+dist/
 /tmp
 /out-tsc
 /bazel-out
+
+# Audit IA DDL (artefact de travail, pas du code)
+audit-ia-ddl/
 
 # Node
 /node_modules
@@ -43,17 +46,53 @@ testem.log
 Thumbs.db
 
 public/pyodide/*
-public/service-worker.js
 
 .vscode/settings.json
 
+# Personal Copilot skills
+copilot-skills.md
+.github/personal-skills.md
+.agents/skills/cavecrew/
+.agents/skills/caveman/
+.agents/skills/caveman-commit/
+.agents/skills/caveman-compress/
+.agents/skills/caveman-help/
+.agents/skills/caveman-review/
+.agents/skills/caveman-stats/
+
+
 *.ipynb
 
-public/data/chains.csv
-public/data/cables.csv
-public/data/maintenance-teams.csv
-public/data/lines.csv
-public/data/attachments.csv
 report-task.txt
 scripts/__pycache__/
 scripts/requirements-resolved.txt
+
+# python
+dist
+.coverage
+.pytest_cache
+.ruff_cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.eggs/
+.pdm-build/
+coverage.xml
+htmlcov/
+
+# vscode
+.vscode
+docs-sphinx/build/
+.venv
+stellar-engine/input/*.whl
+test-results/
+# OIDC dev mock — personal claims file (contains user-specific test data)
+dev-mock/oidc-claims.json
+plan.md
+.ideas/*
+docs-sphinx/source/_build/*
+
+# SBOM output
+/sbom/

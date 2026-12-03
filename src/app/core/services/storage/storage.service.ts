@@ -5,17 +5,25 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { LoggerService } from '@core/services/logger/logger.service';
 import { BehaviorSubject, Observable } from 'rxjs';
-import { AppDatabase } from '@core/infrastructure/database';
+import { AppDatabase } from '@infrastructure/database';
 
 @Injectable({
   providedIn: 'root'
 })
+/**
+ * Service that manages the IndexedDB-backed local database (`AppDatabase`).
+ * Provides lifecycle methods for creating, resetting, and configuring persistent storage.
+ */
 export class StorageService {
   private readonly _ready = new BehaviorSubject<boolean>(false);
+  /** The Dexie `AppDatabase` instance used for all local data access. */
   public db!: AppDatabase;
+  private readonly logger = inject(LoggerService);
 
+  /** Observable that emits `true` once the database is created and ready. */
   get ready$(): Observable<boolean> {
     return this._ready.asObservable();
   }
@@ -27,26 +35,27 @@ export class StorageService {
   async setPersistentStorage(): Promise<void> {
     // Request persistent storage for site
     if (navigator?.storage?.persist) {
-      let isPersisted = await navigator.storage.persisted();
+      const isPersisted = await navigator.storage.persisted();
       if (!isPersisted) {
-        isPersisted = await navigator.storage.persist();
-        console.log(
-          `Persisted storage granted: ${await navigator.storage.persisted()}`
-        );
-        console.log('estimate', await navigator.storage.estimate());
-      } else {
-        console.log('Persisted storage has already been granted');
+        await navigator.storage.persist();
       }
     }
   }
 
-  async createDatabase(): Promise<void> {
+  /**
+   * Creates and initialises the `AppDatabase` instance.
+   * Emits `true` on the `ready$` observable upon success.
+   * Construction is synchronous (Dexie opens lazily); a Promise is returned to keep the awaitable contract,
+   * and failures reject it instead of throwing synchronously.
+   */
+  createDatabase(): Promise<void> {
     try {
       this.db = new AppDatabase();
       this._ready.next(true);
+      return Promise.resolve();
     } catch (error) {
-      console.error('StorageService createDatabase - error:', error);
-      throw error;
+      this.logger.error('StorageService createDatabase - error:', error);
+      return Promise.reject(error);
     }
   }
 

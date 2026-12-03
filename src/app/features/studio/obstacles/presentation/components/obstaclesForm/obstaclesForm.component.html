@@ -1,0 +1,460 @@
+<form [formGroup]="obstacleFormService.form" class="obstacles-form" data-testid="obstacles-form">
+  <div class="obstacles-form__buttons">
+    <button
+      app-btn
+      type="button"
+      btnStyle="outlined"
+      [disabled]="!supportUuidValue() || plotOptionsService.isFreePositioningMode()"
+      (click)="obstacleFormService.returnToSpan()"
+      btnSize="s"
+      data-testid="return-to-span"
+    >
+      <app-icon icon="filter_center_focus" aria-hidden="true" />
+      <ng-container>{{ 'shared.studio.zoom' | transloco }}</ng-container>
+    </button>
+
+    <button
+      app-btn
+      type="button"
+      btnStyle="outlined"
+      btnSize="s"
+      (click)="
+        obstacleFormService.resetFormForNewObstacle(
+          supportUuidValue(),
+          obstacleFormService.form.get('referenceSupport')?.value ?? null
+        )
+      "
+      data-testid="create-new-obstacle"
+    >
+      <app-icon icon="add_circle" aria-hidden="true" />
+      <ng-container>{{ 'studio.obstacles-form.create-new-obstacle-btn' | transloco }}</ng-container>
+    </button>
+  </div>
+
+  <div class="obstacles-form__grid-2-cols">
+    <label for="span" class="span-label">{{ 'common.span-label' | transloco }}</label>
+
+    <p-select
+      inputId="span"
+      [options]="spansOptions()"
+      [disabled]="plotOptionsService.isFreePositioningMode()"
+      formControlName="supportUuid"
+      optionLabel="label"
+      optionValue="value"
+      class="span-input"
+      data-testid="span-select"
+    />
+
+    <label for="referenceSupport" class="ref-label">{{ 'common.reference-support-label' | transloco }}</label>
+
+    <p-select
+      inputId="referenceSupport"
+      [options]="obstacleFormService.supportsOptions()"
+      formControlName="referenceSupport"
+      optionLabel="label"
+      optionValue="value"
+      class="ref-input"
+      data-testid="reference-support"
+      [emptyFilterMessage]="'common.support-empty-filter' | transloco"
+      [emptyMessage]="'common.support-empty' | transloco"
+    />
+  </div>
+
+  <div class="obstacles-form__grid-2-cols">
+    <label for="obstacleName" class="name-label">{{ 'common.obstacle-name-label' | transloco }}</label>
+
+    <input
+      pInputText
+      type="text"
+      id="obstacleName"
+      formControlName="name"
+      class="name-input"
+      [attr.aria-invalid]="obstacleFormService.form.controls.name.invalid || null"
+      data-testid="obstacle-name"
+    />
+
+    <label for="obstacleType" class="type-label">{{ 'common.obstacle-type-label' | transloco }}</label>
+
+    <p-select
+      inputId="obstacleType"
+      [options]="obstacleTypeOptions()"
+      formControlName="type"
+      optionLabel="label"
+      optionValue="value"
+      class="type-input"
+      data-testid="obstacle-type"
+    />
+  </div>
+
+  <div class="obstacles-form__grid-2-cols">
+    <label for="altitudeType" class="alt-label">{{
+      'studio.obstacles-form.obstacle-altitude-type-label' | transloco
+    }}</label>
+
+    <p-select
+      inputId="altitudeType"
+      [options]="altitudeTypeOptions"
+      formControlName="altitudeType"
+      optionLabel="label"
+      optionValue="value"
+      class="alt-input"
+      data-testid="altitude-type"
+    />
+
+    <label for="lateralDistanceType" class="lat-label">{{
+      'studio.shared.lateral-distance-type-label' | transloco
+    }}</label>
+
+    <p-select
+      inputId="lateralDistanceType"
+      [options]="lateralDistanceTypeOptions"
+      formControlName="lateralDistanceType"
+      optionLabel="label"
+      optionValue="value"
+      class="lat-input"
+      data-testid="lateral-distance-type"
+    />
+  </div>
+
+  <div class="obstacles-form__field">
+    <div class="obstacles-form__field__toggle">
+      <app-free-positioning-toggle
+        source="obstacle"
+        [disabled]="!obstacleFormService.form.get('supportUuid')?.value || !obstacleFormService.hasEditablePoints()"
+        [spanIndex]="selectedSpanIndex()"
+        labelKey="common.free-positioning-label"
+      />
+    </div>
+
+    <button
+      [disabled]="
+        obstacleFormService.form.get('supportUuid')?.value === null || !obstacleFormService.form.get('name')?.value
+      "
+      app-btn
+      type="button"
+      btnStyle="outlined"
+      (click)="obstacleFormService.addPosition()"
+      data-testid="add-point"
+    >
+      <app-icon icon="add_circle" aria-hidden="true" />
+      <ng-container>{{ 'common.add-point-label' | transloco }}</ng-container>
+    </button>
+  </div>
+
+  <ul class="obstacles-form__points" data-testid="points-list">
+    @for (obstacle of obstacleFormService.positions.controls; track $index) {
+      <li
+        [class.obstacles-item--active]="obstaclesService.activePointIndex() === $index"
+        [attr.aria-selected]="obstaclesService.activePointIndex() === $index ? 'true' : 'false'"
+        class="obstacles-item"
+        data-testid="point-item"
+      >
+        <button
+          type="button"
+          class="obstacles-item__select"
+          (click)="setCurrentObstaclePoint($index)"
+          data-testid="select-point"
+        >
+          <span class="sr-only"
+            ><ng-container>{{ 'common.select-point-label' | transloco }}</ng-container
+            >&nbsp;{{ $index + 1 }}</span
+          >
+        </button>
+
+        <div class="obstacles-item__header">
+          <p class="obstacles-item__title">
+            <ng-container>{{ 'common.point-label' | transloco }}</ng-container> {{ $index + 1 }}
+          </p>
+          <button
+            app-btn
+            btnStyle="danger"
+            btnSize="s"
+            type="button"
+            class="obstacles-item__erase-btn"
+            (click)="obstacleFormService.deletePoint($index); $event.stopPropagation()"
+            [attr.aria-label]="'common.delete-point-aria-label' | transloco"
+            data-testid="delete-point"
+          >
+            <app-icon icon="delete" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div class="obstacles-item__form">
+          <label
+            [for]="'altitudePoint' + $index"
+            class="obstacles-item__label alt-point-label"
+            data-testid="label-point-altitude"
+            >{{ 'common.point-alt-label' | transloco }}</label
+          >
+
+          <p-inputgroup class="obstacles-item__input">
+            <input
+              (input)="onPositionInput($event, 'z')"
+              (blur)="onPositionBlur($event, 'z')"
+              pInputText
+              [disabled]="!obstacleFormService.form.get('name')?.value"
+              type="number"
+              [id]="'altitudePoint' + $index"
+              [value]="obstacleFormService.positionsSnapshot()[$index]?.z"
+              class="alt-point-input"
+              step="0.01"
+              (focus)="setCurrentObstaclePoint($index)"
+              [attr.aria-invalid]="obstacle.get('z')?.invalid && obstacle.get('z')?.touched"
+              [attr.aria-errormessage]="
+                obstacleFormService.getPositionError($index, 'z') ? 'altPointError' + $index : null
+              "
+              data-testid="point-altitude"
+            />
+            <p-inputgroup-addon>{{ 'common.meter' | transloco }}</p-inputgroup-addon>
+          </p-inputgroup>
+
+          <div class="alt-point-error">
+            @if (obstacleFormService.getPositionError($index, 'z'); as altError) {
+              <p-message
+                [id]="'altPointError' + $index"
+                severity="error"
+                size="small"
+                variant="simple"
+                data-testid="point-altitude-error"
+              >
+                {{ altError.key | transloco: altError.params }}
+              </p-message>
+            }
+          </div>
+
+          <label
+            [for]="'distanceToRefSupport' + $index"
+            class="obstacles-item__label dist-ref-label"
+            data-testid="label-ref-distance"
+            >{{ 'common.ref-support-dist-label' | transloco }}</label
+          >
+
+          <p-inputgroup class="obstacles-item__input">
+            <input
+              pInputText
+              (input)="onPositionInput($event, 'x')"
+              (blur)="onPositionBlur($event, 'x')"
+              [disabled]="!obstacleFormService.form.get('name')?.value"
+              type="number"
+              [id]="'distanceToRefSupport' + $index"
+              [value]="obstacleFormService.positionsSnapshot()[$index]?.x"
+              class="dist-ref-input"
+              step="0.01"
+              (focus)="setCurrentObstaclePoint($index)"
+              [attr.aria-invalid]="obstacle.get('x')?.invalid && obstacle.get('x')?.touched"
+              [attr.aria-errormessage]="
+                obstacleFormService.getPositionError($index, 'x') ? 'distRefError' + $index : null
+              "
+              data-testid="point-ref-distance"
+            />
+            <p-inputgroup-addon>{{ 'common.meter' | transloco }}</p-inputgroup-addon>
+          </p-inputgroup>
+
+          <div class="dist-ref-error">
+            @if (obstacleFormService.getPositionError($index, 'x'); as refError) {
+              <p-message
+                [id]="'distRefError' + $index"
+                severity="error"
+                size="small"
+                variant="simple"
+                data-testid="point-ref-distance-error"
+              >
+                {{ refError.key | transloco: refError.params }}
+              </p-message>
+            }
+          </div>
+
+          <label
+            [for]="'distanceToLineAxis' + $index"
+            class="obstacles-item__label dist-axis-label"
+            data-testid="label-axis-distance"
+            >{{ 'common.line-axis-dist-label' | transloco }}</label
+          >
+
+          <p-inputgroup class="obstacles-item__input">
+            <input
+              pInputText
+              (input)="onPositionInput($event, 'y')"
+              (blur)="onPositionBlur($event, 'y')"
+              [disabled]="!obstacleFormService.form.get('name')?.value"
+              type="number"
+              [id]="'distanceToLineAxis' + $index"
+              [value]="obstacleFormService.positionsSnapshot()[$index]?.y"
+              class="dist-axis-input"
+              step="0.01"
+              (focus)="setCurrentObstaclePoint($index)"
+              [attr.aria-invalid]="obstacle.get('y')?.invalid && obstacle.get('y')?.touched"
+              [attr.aria-errormessage]="
+                obstacleFormService.getPositionError($index, 'y') ? 'distAxisError' + $index : null
+              "
+              data-testid="point-axis-distance"
+            />
+            <p-inputgroup-addon>{{ 'common.meter' | transloco }}</p-inputgroup-addon>
+          </p-inputgroup>
+
+          <div class="dist-axis-error">
+            @if (obstacleFormService.getPositionError($index, 'y'); as axisError) {
+              <p-message
+                [id]="'distAxisError' + $index"
+                severity="error"
+                size="small"
+                variant="simple"
+                data-testid="point-axis-distance-error"
+              >
+                {{ axisError.key | transloco: axisError.params }}
+              </p-message>
+            }
+          </div>
+        </div>
+      </li>
+    }
+  </ul>
+
+  <div class="obstacles-form__sticky">
+    <div class="obstacles-form__sticky__btns">
+      <button
+        app-btn
+        btnStyle="danger"
+        type="button"
+        [disabled]="!obstacleFormService.form.get('uuid')?.value"
+        (click)="obstacleFormService.deleteObstacle()"
+        [attr.aria-label]="'studio.obstacles-form.delete-obstacle-aria-label' | transloco"
+        data-testid="delete-obstacle"
+      >
+        <app-icon icon="delete" aria-hidden="true" />
+      </button>
+
+      <button
+        app-btn
+        btnStyle="outlined"
+        type="button"
+        class="p-0"
+        (click)="openConformityModal()"
+        data-testid="open-conformity-modal"
+      >
+        <ng-container>{{ 'studio.shared.conformity-label' | transloco }}</ng-container>
+      </button>
+
+      <button
+        app-btn
+        type="button"
+        (click)="obstacleFormService.calculateAndSave()"
+        [disabled]="!obstacleFormService.canCalculateAndSave()"
+        [btnLoading]="isCalculating()"
+        data-testid="calculate-save"
+      >
+        <app-icon icon="rocket_launch" aria-hidden="true" />
+        <ng-container>{{ 'common.calculate-and-save-label' | transloco }}</ng-container>
+      </button>
+    </div>
+
+    <hr class="obstacles-form__sticky__divider" />
+
+    <output class="obstacles-form__sticky__results" data-testid="results">
+      <h2 class="obstacles-form__sticky__results__title">{{ 'common.results' | transloco }}</h2>
+
+      @if (obstacleFormService.calculationError()) {
+        <p-message
+          severity="error"
+          [text]="obstacleFormService.calculationError()!"
+          styleClass="obstacles-form__sticky__results__error"
+          data-testid="calculation-error"
+        />
+      }
+
+      <dl class="obstacles-form__sticky__results__grid">
+        <div class="obstacles-form__sticky__results__grid__item">
+          <dt class="obstacles-form__sticky__results__grid__item__term">
+            {{ 'studio.shared.oblique' | transloco }}
+          </dt>
+          <dd class="obstacles-form__sticky__results__grid__item__def">
+            <span data-testid="result-oblique">
+              {{
+                obstacleFormService.results().oblique !== null
+                  ? (obstacleFormService.results().oblique | number: '1.0-2') + ' m'
+                  : '-'
+              }}
+            </span>
+          </dd>
+        </div>
+
+        <div class="obstacles-form__sticky__results__grid__item">
+          <dt class="obstacles-form__sticky__results__grid__item__term">
+            {{ 'studio.shared.vertical' | transloco }}
+          </dt>
+          <dd class="obstacles-form__sticky__results__grid__item__def">
+            <span data-testid="result-vertical">
+              {{
+                obstacleFormService.results().vertical !== null
+                  ? (obstacleFormService.results().vertical | number: '1.0-2') + ' m'
+                  : '-'
+              }}
+            </span>
+          </dd>
+        </div>
+
+        <div class="obstacles-form__sticky__results__grid__item">
+          <dt class="obstacles-form__sticky__results__grid__item__term">
+            {{ 'studio.shared.horizontal' | transloco }}
+          </dt>
+          <dd class="obstacles-form__sticky__results__grid__item__def">
+            <span data-testid="result-horizontal">
+              {{
+                obstacleFormService.results().horizontal !== null
+                  ? (obstacleFormService.results().horizontal | number: '1.0-2') + ' m'
+                  : '-'
+              }}
+            </span>
+          </dd>
+        </div>
+      </dl>
+    </output>
+  </div>
+</form>
+
+<p-dialog
+  [visible]="isConformityModalOpen()"
+  (visibleChange)="isConformityModalOpen.set(false)"
+  [modal]="true"
+  [style]="{ width: '80rem', maxWidth: '100%' }"
+  appendTo="body"
+  data-testid="conformity-dialog"
+>
+  <ng-template #header>
+    <p class="text-l-600 mb-0 flex gap-2">
+      <app-icon icon="assignment_turned_in" aria-hidden="true" />
+      <span>{{ 'studio.obstacles-form.conformity-dialog-title' | transloco }}</span>
+    </p>
+  </ng-template>
+
+  <app-conformity [isOpen]="isConformityModalOpen()" />
+
+  <ng-template #footer>
+    <button app-btn btnStyle="outlined" type="button" data-testid="conformity-report-btn" disabled>
+      <app-icon icon="description" aria-hidden="true" />
+      <ng-container>{{ 'common.report' | transloco }}</ng-container>
+    </button>
+    <button
+      app-btn
+      btnStyle="outlined"
+      type="button"
+      data-testid="conformity-export-btn"
+      [btnLoading]="conformityRef()?.isExporting() ?? false"
+      [disabled]="!conformityRef()?.canExport()"
+      (click)="conformityRef()?.exportConformity()"
+    >
+      <app-icon icon="download" aria-hidden="true" />
+      <ng-container>{{ 'common.export' | transloco }}</ng-container>
+    </button>
+    <button
+      app-btn
+      type="button"
+      data-testid="conformity-save-btn"
+      [disabled]="!conformityRef()?.canCalculate()"
+      (click)="conformityRef()?.saveConformityData()"
+    >
+      <app-icon icon="save" aria-hidden="true" />
+      <ng-container>{{ 'common.save' | transloco }}</ng-container>
+    </button>
+  </ng-template>
+</p-dialog>

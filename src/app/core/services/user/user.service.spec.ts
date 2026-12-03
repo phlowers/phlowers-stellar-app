@@ -1,53 +1,26 @@
+import { TestBed } from '@angular/core/testing';
 import { UserService } from './user.service';
-import { UserEntity } from '@core/infrastructure/database';
-import { BehaviorSubject } from 'rxjs';
+import { UserEntity } from '@infrastructure/database';
+import { StorageService } from '@core/services/storage/storage.service';
 
 describe('UserService', () => {
   let service: UserService;
-  let storageServiceMock: any;
-  let usersTableMock: any;
-  let readySubject: BehaviorSubject<boolean>;
+  let storageServiceMock: Partial<StorageService>;
+  let usersTableMock: { toArray: vi.Mock };
 
   const testUser: UserEntity = { email: 'test@example.com' };
 
   beforeEach(() => {
     usersTableMock = {
-      toArray: jest.fn(),
-      add: jest.fn(),
-      clear: jest.fn()
+      toArray: vi.fn().mockResolvedValue([])
     };
-    readySubject = new BehaviorSubject<boolean>(true);
     storageServiceMock = {
-      db: { users: usersTableMock },
-      ready$: readySubject.asObservable()
+      db: { users: usersTableMock } as unknown as StorageService['db']
     };
-    service = new UserService(storageServiceMock);
-  });
-
-  describe('createUser', () => {
-    it('should create a new user if none exists and email is valid', async () => {
-      usersTableMock.toArray.mockResolvedValue([]);
-      usersTableMock.add.mockResolvedValue(undefined);
-      await service.createUser(testUser);
-      expect(usersTableMock.add).toHaveBeenCalledWith({ ...testUser });
+    TestBed.configureTestingModule({
+      providers: [UserService, { provide: StorageService, useValue: storageServiceMock }]
     });
-
-    it('should throw if a user already exists', async () => {
-      usersTableMock.toArray.mockResolvedValue([testUser]);
-      await expect(service.createUser(testUser)).rejects.toThrow(
-        'User already exists'
-      );
-      expect(usersTableMock.add).not.toHaveBeenCalled();
-    });
-
-    it('should throw if email is invalid', async () => {
-      usersTableMock.toArray.mockResolvedValue([]);
-      const invalidUser = { email: 'invalid' };
-      await expect(
-        service.createUser(invalidUser as UserEntity)
-      ).rejects.toThrow('Invalid email');
-      expect(usersTableMock.add).not.toHaveBeenCalled();
-    });
+    service = TestBed.inject(UserService);
   });
 
   describe('getUser', () => {
@@ -57,11 +30,16 @@ describe('UserService', () => {
       expect(user).toEqual(testUser);
     });
 
-    it('should clear users and return null if not exactly one user', async () => {
-      usersTableMock.toArray.mockResolvedValue([]);
-      usersTableMock.clear.mockResolvedValue(undefined);
+    it('should return the first user when multiple users exist (no deletion)', async () => {
+      const secondUser = { email: 'other@example.com' };
+      usersTableMock.toArray.mockResolvedValue([testUser, secondUser]);
       const user = await service.getUser();
-      expect(usersTableMock.clear).toHaveBeenCalled();
+      expect(user).toEqual(testUser);
+    });
+
+    it('should return null when no users exist', async () => {
+      usersTableMock.toArray.mockResolvedValue([]);
+      const user = await service.getUser();
       expect(user).toBeNull();
     });
   });

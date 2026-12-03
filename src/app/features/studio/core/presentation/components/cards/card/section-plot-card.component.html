@@ -1,0 +1,78 @@
+<app-card role="article" class="section-plot-card">
+  <header class="section-plot-card__header">
+    <div class="section-plot-card__infos">
+      <div [class]="cardColor()" class="icon-wrapper">
+        <app-icon [icon]="type()" />
+      </div>
+
+      <p class="title" data-testid="card-title">{{ cardTitle() }}</p>
+    </div>
+
+    <button
+      (click)="isExpanded.set(!isExpanded())"
+      app-button
+      [attr.aria-label]="'studio.section-plot-card.expand-details-aria-label' | transloco"
+      btnStyle="text"
+      btnSize="s"
+      data-testid="expand-card-btn"
+    >
+      <app-icon class="arrow" [icon]="isExpanded() ? 'keyboard_arrow_up' : 'keyboard_arrow_down'" />
+    </button>
+  </header>
+
+  <main class="flex flex-col">
+    @if (type() === 'support') {
+      <!-- Support Type Content -->
+      @for (section of supportData(); track $index) {
+        @if (section.title) {
+          <p class="title">{{ section.title }}</p>
+        }
+        <div [class]="section.indent ? 'pl-2' : ''">
+          @for (field of section.fields; track $index) {
+            <dl class="details">
+              <dt>{{ field.label }}</dt>
+              <dd>{{ field.value }} {{ field.unit }}</dd>
+            </dl>
+          }
+        </div>
+      }
+
+      <!-- Expanded Support Content -->
+      <div class="collapsible" [class.collapsible--collapsed]="!isExpanded()">
+        @for (section of supportExpandedData(); track $index) {
+          @if (section.title) {
+            <p class="title">{{ section.title }}</p>
+          }
+          <div [class]="section.indent ? 'pl-2' : ''">
+            @for (field of section.fields; track $index) {
+              <dl class="details">
+                <dt>{{ field.label }}</dt>
+                <dd>{{ field.value }} {{ field.unit }}</dd>
+              </dl>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    @if (type() === 'span') {
+      <!-- Span Type Content -->
+      @for (field of spanData(); track $index) {
+        <dl class="details">
+          <dt>{{ field.label }}</dt>
+          <dd>{{ field.value }} {{ field.unit }}</dd>
+        </dl>
+      }
+
+      <!-- Expanded Span Content -->
+      <div class="collapsible" [class.collapsible--collapsed]="!isExpanded()">
+        @for (field of spanExpandedData(); track $index) {
+          <dl class="details">
+            <dt>{{ field.label }}</dt>
+            <dd>{{ field.value }} {{ field.unit }}</dd>
+          </dl>
+        }
+      </div>
+    }
+  </main>
+</app-card>

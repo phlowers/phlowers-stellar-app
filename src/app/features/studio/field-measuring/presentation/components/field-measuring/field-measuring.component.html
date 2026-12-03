@@ -1,0 +1,83 @@
+<ng-template #header>
+  <p class="text-l-600 mb-0 flex gap-2">
+    <app-icon icon="calculate" />
+    <span>{{ 'field-measuring.shared.dialog-title' | transloco }}</span>
+  </p>
+</ng-template>
+
+<app-header [measureData]="measureData()" (fieldChange)="onFieldChange($event.field, $event.value)" />
+
+<p-tabs [(value)]="activeTab">
+  <p-tablist>
+    <p-tab value="terrainData" data-testid="terrain-data-tab">{{
+      'field-measuring.tabs.terrain-data' | transloco
+    }}</p-tab>
+    <p-tab value="parameterCalculation" data-testid="parameter-calc-tab">{{
+      'field-measuring.tabs.parameter-calculation' | transloco
+    }}</p-tab>
+    <p-tab value="temperatureCalculation" data-testid="temperature-calc-tab">{{
+      'field-measuring.tabs.temperature-calculation' | transloco
+    }}</p-tab>
+    <p-tab value="parameterAt15CWithoutWind" data-testid="param-15c-tab">{{
+      'field-measuring.tabs.parameter-15c' | transloco
+    }}</p-tab>
+  </p-tablist>
+
+  <p-tabpanel value="terrainData">
+    <app-field-datas
+      [isNameAlreadyTaken]="isNameAlreadyTaken()"
+      [measureData]="measureData()"
+      (fieldChange)="onFieldChange($event.field, $event.value)"
+    />
+  </p-tabpanel>
+
+  <p-tabpanel value="parameterCalculation">
+    <app-calculus-setting [(measureData)]="measureData" />
+  </p-tabpanel>
+
+  <p-tabpanel value="temperatureCalculation">
+    <app-temperature-calculation
+      [windDirectionOptions]="windDirectionOptions()"
+      [skyCoverOptions]="skyCoverOptions()"
+      [(measureData)]="measureData"
+    />
+  </p-tabpanel>
+
+  <p-tabpanel value="parameterAt15CWithoutWind">
+    <app-parameter-at-15c-without-wind [(measureData)]="measureData" />
+  </p-tabpanel>
+</p-tabs>
+
+<ng-template #footer>
+  <div class="dialog-footer">
+    @if (reportExportBlockedReason(); as reason) {
+      <output class="dialog-footer__hint" data-testid="report-export-blocked-reason">{{ reason }}</output>
+    }
+    <button
+      app-btn
+      type="button"
+      [disabled]="!canReportOrExport()"
+      btnStyle="outlined"
+      (click)="onReport()"
+      data-testid="report-btn"
+    >
+      <app-icon icon="description" />
+      <span>{{ 'common.report' | transloco }}</span>
+    </button>
+    <button
+      app-btn
+      type="button"
+      [disabled]="!canReportOrExport()"
+      btnStyle="outlined"
+      (click)="onExport()"
+      data-testid="export-btn"
+    >
+      <app-icon icon="download" />
+      <span>{{ 'common.export' | transloco }}</span>
+    </button>
+    <button app-btn type="button" [disabled]="!canSave()" (click)="onSave()" data-testid="save-btn">
+      <app-icon icon="save" />
+      <span>{{ 'common.save' | transloco }}</span>
+    </button>
+  </div>
+</ng-template>

@@ -1,0 +1,897 @@
+<app-attachment-set-modal
+  [isOpen]="attachmentSetModalOpen()"
+  (isOpenChange)="attachmentSetModalOpen.set($event)"
+  [support]="supportForAttachmentSetModal()"
+  (validateForm)="onValidateFormAttachmentSetModal($event)"
+  [section]="null"
+/>
+@if (localizationLoading()) {
+  <output id="localization-status" class="sr-only" aria-live="polite">
+    {{ 'supports-table.localization-status' | transloco }}
+  </output>
+}
+<p-table
+  [value]="supports()"
+  [paginator]="true"
+  [rows]="rows()"
+  [rowsPerPageOptions]="rowsPerPageOptions()"
+  [first]="first()"
+  [loading]="pageLoading()"
+  [scrollable]="true"
+  scrollHeight="60vh"
+  class="mb-4"
+  [class.support-table--view]="mode() === 'view'"
+  paginatorStyleClass="!hidden"
+  [attr.aria-busy]="pageLoading()"
+  [attr.aria-describedby]="localizationLoading() ? 'localization-status' : null"
+  data-testid="supports-table"
+>
+  <ng-template pTemplate="header">
+    <tr>
+      <th class="position-column sticky-left" id="position"></th>
+      <th id="support_number" (dblclick)="onSupportNumberDoubleClick('number')" class="integer-column">
+        <ng-container>{{ 'supports-table.col-number' | transloco }}</ng-container>
+        <sup class="mandatory">*</sup>
+      </th>
+      <th id="span_length" (dblclick)="onSupportNumberDoubleClick('spanLength')" class="decimal-column">
+        <ng-container>{{ 'common.span-length-label' | transloco }}</ng-container>
+        <sup class="mandatory">*</sup>
+      </th>
+      <th id="attachment_height" (dblclick)="onSupportNumberDoubleClick('attachmentHeight')" class="decimal-column">
+        <ng-container>{{ 'supports-table.col-attachment-alt' | transloco }}</ng-container>
+        <sup class="mandatory">*</sup>
+      </th>
+      <th id="span_angle" (dblclick)="onSupportNumberDoubleClick('spanAngle')" class="decimal-column">
+        <ng-container>{{ 'supports-table.col-angle' | transloco }}</ng-container>
+        <sup class="mandatory">*</sup>
+      </th>
+      <th id="chain_name" (dblclick)="onSupportNumberDoubleClick('chainName')" class="text-column">
+        {{ 'supports-table.col-chain-name' | transloco }}
+      </th>
+      <th id="chain_length" (dblclick)="onSupportNumberDoubleClick('chainLength')" class="decimal-column">
+        <ng-container>{{ 'supports-table.col-chain-length' | transloco }}</ng-container>
+        <sup class="mandatory">*</sup>
+      </th>
+      <th id="chain_weight" (dblclick)="onSupportNumberDoubleClick('chainWeight')" class="decimal-column">
+        {{ 'supports-table.col-chain-weight' | transloco }}
+      </th>
+      <th id="support_name" (dblclick)="onSupportNumberDoubleClick('name')" class="text-column">
+        {{ 'common.support-name-label' | transloco }}
+      </th>
+
+      <th id="attachment_set" (dblclick)="onSupportNumberDoubleClick('attachmentSet')" class="integer-column">
+        {{ 'common.attachment-set-label' | transloco }}
+      </th>
+      <th id="arm_length" (dblclick)="onSupportNumberDoubleClick('armLength')" class="decimal-column">
+        {{ 'supports-table.col-arm-length' | transloco }}
+      </th>
+
+      <th id="chain_v" (dblclick)="onSupportNumberDoubleClick('chainV')" class="boolean-column">
+        {{ 'supports-table.col-chain-v' | transloco }}
+      </th>
+      <th id="counter_weight" (dblclick)="onSupportNumberDoubleClick('counterWeight')" class="decimal-column">
+        {{ 'common.counter-weight-label' | transloco }}
+      </th>
+      <th
+        id="support_foot_altitude"
+        (dblclick)="onSupportNumberDoubleClick('supportFootAltitude')"
+        class="decimal-column"
+      >
+        <ng-container>{{ 'supports-table.col-supp-foot-alt' | transloco }}</ng-container>
+        <app-icon class="align-middle pl-1" icon="rocket_launch" />
+      </th>
+      <th id="attachment_position" (dblclick)="onSupportNumberDoubleClick('attachmentPosition')" class="decimal-column">
+        {{ 'supports-table.col-attachment-position' | transloco }}
+      </th>
+      <th id="chain_surface" (dblclick)="onSupportNumberDoubleClick('chainSurface')" class="decimal-column">
+        {{ 'supports-table.col-chain-surface' | transloco }}
+      </th>
+      @if (mode() === 'view') {
+        <th id="tower_model">{{ 'supports-table.col-tower' | transloco }}</th>
+        <th id="latitude">{{ 'common.latitude-label' | transloco }}</th>
+        <th id="longitude">{{ 'common.longitude-label' | transloco }}</th>
+        <th id="azimuth">{{ 'common.azimuth-label' | transloco }}</th>
+        <th id="xLambert93" class="one-line-text">{{ 'supports-table.col-x-lambert' | transloco }}</th>
+        <th id="yLambert93" class="one-line-text">{{ 'supports-table.col-y-lambert' | transloco }}</th>
+      }
+
+      @if (mode() === 'create' || mode() === 'edit') {
+        <th class="sticky-right" id="actions">{{ 'common.actions-label' | transloco }}</th>
+      }
+    </tr>
+  </ng-template>
+  <ng-template #body let-support let-index="index" let-rowIndex="rowIndex">
+    <tr>
+      <td class="sticky-left position-column">{{ rowIndex + 1 }}</td>
+      <td [class.integer-column]="mode() !== 'view'">
+        @if (mode() !== 'view') {
+          <input
+            class="p-inputtext p-component"
+            [attr.aria-label]="'supports-table.aria-support-number' | transloco"
+            [ngModel]="support.number"
+            (ngModelChange)="onSupportFieldChange(support.uuid, 'number', $event)"
+            [id]="'supportNumber' + rowIndex"
+            data-testid="support-number-input"
+          />
+        } @else {
+          <p class="read-only_info">{{ support.number }}</p>
+        }
+      </td>
+      <td [class.decimal-column]="mode() !== 'view'">
+        @if (mode() !== 'view') {
+          <div class="p-inputgroup">
+            <input
+              class="p-inputtext p-component"
+              type="number"
+              step="0.01"
+              [min]="limits.spanLength.min"
+              [max]="limits.spanLength.max"
+              [attr.aria-label]="'common.span-length-label' | transloco"
+              [ngModel]="support.spanLength"
+              [disabled]="rowIndex === supports().length - 1"
+              (ngModelChange)="onSupportFieldChange(support.uuid, 'spanLength', $event)"
+              [id]="'spanLength' + rowIndex"
+              data-testid="span-length-input"
+              [attr.aria-invalid]="
+                spanLengthInput.dirty && (spanLengthInput.invalid || !!maxTwoDecimalsValidator(spanLengthInput.control))
+              "
+              [attr.aria-errormessage]="
+                spanLengthInput.dirty && (spanLengthInput.invalid || !!maxTwoDecimalsValidator(spanLengthInput.control))
+                  ? 'spanLengthError' + rowIndex
+                  : null
+              "
+              #spanLengthInput="ngModel"
+            />
+            <span class="p-inputgroupaddon">m</span>
+          </div>
+          @if (spanLengthInput.dirty && spanLengthInput.errors?.['min']; as minError) {
+            <p-message [id]="'spanLengthError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.min-value-error' | transloco: { min: minError.min } }}
+            </p-message>
+          } @else if (spanLengthInput.dirty && spanLengthInput.errors?.['max']; as maxError) {
+            <p-message [id]="'spanLengthError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.max-value-error' | transloco: { max: maxError.max } }}
+            </p-message>
+          } @else if (spanLengthInput.dirty && maxTwoDecimalsValidator(spanLengthInput.control); as decimalsError) {
+            <p-message [id]="'spanLengthError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.max-decimals-error' | transloco: { maxDecimals: decimalsError['maxDecimals'].maxDecimals } }}
+            </p-message>
+          }
+        } @else {
+          <p class="read-only_info">
+            {{ support.spanLength }}
+            @if (isNumber(support.spanLength)) {
+              m
+            }
+          </p>
+        }
+      </td>
+      <td [class.decimal-column]="mode() !== 'view'">
+        @if (mode() !== 'view') {
+          <div class="p-inputgroup">
+            <input
+              class="p-inputtext p-component"
+              type="number"
+              step="0.01"
+              [min]="limits.attachmentHeight.min"
+              [max]="limits.attachmentHeight.max"
+              [attr.aria-label]="'supports-table.aria-attachment-height' | transloco"
+              [ngModel]="support.attachmentHeight"
+              (ngModelChange)="onSupportFieldChange(support.uuid, 'attachmentHeight', $event)"
+              [id]="'attachmentHeight' + rowIndex"
+              data-testid="attachment-height-input"
+              [attr.aria-invalid]="
+                attachmentHeightInput.dirty &&
+                (attachmentHeightInput.invalid || !!maxTwoDecimalsValidator(attachmentHeightInput.control))
+              "
+              [attr.aria-errormessage]="
+                attachmentHeightInput.dirty &&
+                (attachmentHeightInput.invalid || !!maxTwoDecimalsValidator(attachmentHeightInput.control))
+                  ? 'attachmentHeightError' + rowIndex
+                  : null
+              "
+              #attachmentHeightInput="ngModel"
+            />
+            <span class="p-inputgroupaddon">m</span>
+          </div>
+          @if (attachmentHeightInput.dirty && attachmentHeightInput.errors?.['min']; as minError) {
+            <p-message [id]="'attachmentHeightError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.min-value-error' | transloco: { min: minError.min } }}
+            </p-message>
+          } @else if (attachmentHeightInput.dirty && attachmentHeightInput.errors?.['max']; as maxError) {
+            <p-message [id]="'attachmentHeightError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.max-value-error' | transloco: { max: maxError.max } }}
+            </p-message>
+          } @else if (
+            attachmentHeightInput.dirty && maxTwoDecimalsValidator(attachmentHeightInput.control);
+            as decimalsError
+          ) {
+            <p-message [id]="'attachmentHeightError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.max-decimals-error' | transloco: { maxDecimals: decimalsError['maxDecimals'].maxDecimals } }}
+            </p-message>
+          }
+        } @else {
+          <p class="read-only_info">
+            {{ support.attachmentHeight }}
+            @if (isNumber(support.attachmentHeight)) {
+              m
+            }
+          </p>
+        }
+      </td>
+      <td [class.decimal-column]="mode() !== 'view'">
+        @if (mode() !== 'view') {
+          <div class="p-inputgroup">
+            <input
+              class="p-inputtext p-component"
+              type="number"
+              step="0.01"
+              [min]="limits.spanAngle.min"
+              [max]="limits.spanAngle.max"
+              [attr.aria-label]="'supports-table.aria-span-angle' | transloco"
+              [ngModel]="support.spanAngle"
+              (ngModelChange)="onSupportFieldChange(support.uuid, 'spanAngle', $event)"
+              [id]="'spanAngle' + rowIndex"
+              data-testid="span-angle-input"
+              [attr.aria-invalid]="
+                spanAngleInput.dirty && (spanAngleInput.invalid || !!maxTwoDecimalsValidator(spanAngleInput.control))
+              "
+              [attr.aria-errormessage]="
+                spanAngleInput.dirty && (spanAngleInput.invalid || !!maxTwoDecimalsValidator(spanAngleInput.control))
+                  ? 'spanAngleError' + rowIndex
+                  : null
+              "
+              #spanAngleInput="ngModel"
+            />
+            <span class="p-inputgroupaddon">Gr</span>
+          </div>
+          @if (spanAngleInput.dirty && spanAngleInput.errors?.['min']; as minError) {
+            <p-message [id]="'spanAngleError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.min-value-error' | transloco: { min: minError.min } }}
+            </p-message>
+          } @else if (spanAngleInput.dirty && spanAngleInput.errors?.['max']; as maxError) {
+            <p-message [id]="'spanAngleError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.max-value-error' | transloco: { max: maxError.max } }}
+            </p-message>
+          } @else if (spanAngleInput.dirty && maxTwoDecimalsValidator(spanAngleInput.control); as decimalsError) {
+            <p-message [id]="'spanAngleError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.max-decimals-error' | transloco: { maxDecimals: decimalsError['maxDecimals'].maxDecimals } }}
+            </p-message>
+          }
+        } @else {
+          <p class="read-only_info">
+            {{ support.spanAngle }}
+            @if (isNumber(support.spanAngle)) {
+              Gr
+            }
+          </p>
+        }
+      </td>
+
+      <td class="text-column">
+        @if (mode() !== 'view') {
+          <div class="native-select-removable-value">
+            <select
+              class="native-select"
+              [attr.aria-label]="'common.chain-name-label' | transloco"
+              [ngModel]="support.chainName"
+              (ngModelChange)="onSupportFieldChange(support.uuid, 'chainName', $event)"
+              [id]="'chainName' + rowIndex"
+              (focusin)="expandOptions('chainName', support.uuid)"
+              (mousedown)="expandOptions('chainName', support.uuid)"
+              (focusout)="collapseOptions($event, 'chainName', support.uuid)"
+              data-testid="chain-name-select"
+            >
+              <option [ngValue]="null" hidden data-placeholder></option>
+              <div class="native-select__filter">
+                <input
+                  type="text"
+                  [attr.aria-label]="'supports-table.aria-chain-name-filter' | transloco"
+                  [attr.placeholder]="'common.search' | transloco"
+                  (input)="onOptionFilterInput($event)"
+                  (keydown)="onOptionFilterKeydown($event)"
+                  (focus)="resetOptionFilter($event)"
+                  data-testid="chain-name-filter"
+                />
+              </div>
+              @if (optionsExpanded('chainName', support.uuid)) {
+                @for (chain of allChainsOptions(); track chain.chain_name) {
+                  <option [ngValue]="chain.chain_name">{{ chain.chain_name }}</option>
+                }
+              } @else if (support.chainName) {
+                <option [ngValue]="support.chainName">{{ support.chainName }}</option>
+              }
+            </select>
+            @if (support.chainName) {
+              <button
+                type="button"
+                class="native-select__clear"
+                [attr.aria-label]="'supports-table.aria-clear-chain-name' | transloco"
+                (click)="onSupportFieldChange(support.uuid, 'chainName', null)"
+                data-testid="chain-name-clear-btn"
+              >
+                <app-icon icon="close" />
+              </button>
+            }
+          </div>
+        } @else {
+          <p class="read-only_info">
+            {{ support.chainName }}
+          </p>
+        }
+      </td>
+      <td [class.decimal-column]="mode() !== 'view'">
+        @if (mode() !== 'view') {
+          <div class="p-inputgroup">
+            <input
+              class="p-inputtext p-component"
+              type="number"
+              [min]="limits.chainLength.min"
+              [max]="limits.chainLength.max"
+              step="0.01"
+              [attr.aria-label]="'common.chain-length-label' | transloco"
+              [ngModel]="support.chainLength"
+              (ngModelChange)="onSupportFieldChange(support.uuid, 'chainLength', $event)"
+              [id]="'chainLength' + rowIndex"
+              data-testid="chain-length-input"
+              [attr.aria-invalid]="
+                chainLengthInput.dirty &&
+                (chainLengthInput.invalid || !!maxTwoDecimalsValidator(chainLengthInput.control))
+              "
+              [attr.aria-errormessage]="
+                chainLengthInput.dirty &&
+                (chainLengthInput.invalid || !!maxTwoDecimalsValidator(chainLengthInput.control))
+                  ? 'chainLengthError' + rowIndex
+                  : null
+              "
+              #chainLengthInput="ngModel"
+            />
+            <span class="p-inputgroupaddon">{{ 'common.meter' | transloco }}</span>
+          </div>
+          @if (chainLengthInput.dirty && chainLengthInput.errors?.['min']; as minError) {
+            <p-message [id]="'chainLengthError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.min-value-error' | transloco: { min: minError.min } }}
+            </p-message>
+          } @else if (chainLengthInput.dirty && chainLengthInput.errors?.['max']; as maxError) {
+            <p-message [id]="'chainLengthError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.max-value-error' | transloco: { max: maxError.max } }}
+            </p-message>
+          } @else if (chainLengthInput.dirty && maxTwoDecimalsValidator(chainLengthInput.control); as decimalsError) {
+            <p-message [id]="'chainLengthError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.max-decimals-error' | transloco: { maxDecimals: decimalsError['maxDecimals'].maxDecimals } }}
+            </p-message>
+          }
+        } @else {
+          <p class="read-only_info">
+            {{ support.chainLength }}
+            @if (isNumber(support.chainLength)) {
+              m
+            }
+          </p>
+        }
+      </td>
+      <td class="decimal-column">
+        @if (mode() !== 'view') {
+          <div class="p-inputgroup">
+            <input
+              class="p-inputtext p-component"
+              type="number"
+              [min]="limits.chainWeight.min"
+              [max]="limits.chainWeight.max"
+              step="0.01"
+              [attr.aria-label]="'common.chain-weight-label' | transloco"
+              [ngModel]="support.chainWeight"
+              (ngModelChange)="onSupportFieldChange(support.uuid, 'chainWeight', $event)"
+              [id]="'chainWeight' + rowIndex"
+              data-testid="chain-weight-input"
+              [attr.aria-invalid]="
+                chainWeightInput.dirty &&
+                (chainWeightInput.invalid || !!maxTwoDecimalsValidator(chainWeightInput.control))
+              "
+              [attr.aria-errormessage]="
+                chainWeightInput.dirty &&
+                (chainWeightInput.invalid || !!maxTwoDecimalsValidator(chainWeightInput.control))
+                  ? 'chainWeightError' + rowIndex
+                  : null
+              "
+              #chainWeightInput="ngModel"
+            />
+            <span class="p-inputgroupaddon">kg</span>
+          </div>
+          @if (chainWeightInput.dirty && chainWeightInput.errors?.['min']; as minError) {
+            <p-message [id]="'chainWeightError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.min-value-error' | transloco: { min: minError.min } }}
+            </p-message>
+          } @else if (chainWeightInput.dirty && chainWeightInput.errors?.['max']; as maxError) {
+            <p-message [id]="'chainWeightError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.max-value-error' | transloco: { max: maxError.max } }}
+            </p-message>
+          } @else if (chainWeightInput.dirty && maxTwoDecimalsValidator(chainWeightInput.control); as decimalsError) {
+            <p-message [id]="'chainWeightError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.max-decimals-error' | transloco: { maxDecimals: decimalsError['maxDecimals'].maxDecimals } }}
+            </p-message>
+          }
+        } @else {
+          <p class="read-only_info">
+            {{ support.chainWeight }}
+            @if (isNumber(support.chainWeight)) {
+              kg
+            }
+          </p>
+        }
+      </td>
+      <td class="text-column">
+        @if (mode() !== 'view') {
+          <div class="native-select-removable-value">
+            <!-- PrimeNG uses the placeholder as a label when the selected name is outside the loaded options. -->
+            <p-select
+              class="w-full"
+              style="--p-select-placeholder-color: var(--p-select-color)"
+              [options]="visibleSupportNameOptions()"
+              [ngModel]="support.name"
+              [placeholder]="support.name ?? ''"
+              (ngModelChange)="onSupportFieldChange(support.uuid, 'name', $event)"
+              [inputId]="'supportName' + rowIndex"
+              [ariaLabel]="'common.support-name-full-label' | transloco"
+              [ariaFilterLabel]="'supports-table.aria-support-name-filter' | transloco"
+              [filter]="true"
+              [filterPlaceholder]="'common.search' | transloco"
+              [virtualScroll]="true"
+              [virtualScrollItemSize]="34"
+              [lazy]="true"
+              [scrollHeight]="'21.25rem'"
+              [resetFilterOnHide]="true"
+              (onFilter)="onSupportNameFilter($event)"
+              (onLazyLoad)="onSupportNameLazyLoad($event)"
+              (onHide)="resetSupportNameFilter()"
+              appendTo="body"
+              data-testid="support-name-select"
+            />
+            @if (support.name) {
+              <button
+                type="button"
+                class="native-select__clear"
+                [attr.aria-label]="'supports-table.aria-clear-support-name' | transloco"
+                (click)="onSupportFieldChange(support.uuid, 'name', null)"
+                data-testid="support-name-clear-btn"
+              >
+                <app-icon icon="close" />
+              </button>
+            }
+          </div>
+        } @else {
+          <p class="read-only_info one-line-text">{{ support.name }}</p>
+        }
+      </td>
+      <td class="integer-column">
+        @if (mode() !== 'view') {
+          <p-iconfield>
+            <input
+              class="w-full p-inputtext p-component"
+              type="number"
+              [min]="limits.attachmentSet.min"
+              [max]="limits.attachmentSet.max"
+              [pKeyFilter]="onlyPositiveNumbers"
+              [attr.aria-label]="'common.attachment-set-label' | transloco"
+              [ngModel]="support.attachmentSet"
+              (ngModelChange)="onSupportFieldChange(support.uuid, 'attachmentSet', $event)"
+              [id]="'attachmentSet' + rowIndex"
+              data-testid="attachment-set-input"
+              [attr.aria-invalid]="attachmentSetInput.dirty && attachmentSetInput.invalid"
+              [attr.aria-errormessage]="
+                attachmentSetInput.dirty && attachmentSetInput.invalid ? 'attachmentSetError' + rowIndex : null
+              "
+              #attachmentSetInput="ngModel"
+            />
+            <p-inputicon>
+              <button
+                app-btn
+                btnSize="s"
+                [disabled]="!support.name || (catalogLoaded() && !supportFilterTable().includes(support.name))"
+                btnStyle="text"
+                [attr.aria-label]="'supports-table.aria-open-attachment-modal' | transloco"
+                (click)="openAttachmentSetModal(support.uuid)"
+                data-testid="open-attachment-set-modal-btn"
+              >
+                <app-icon icon="visibility" class="text-black" />
+              </button>
+            </p-inputicon>
+          </p-iconfield>
+          @if (attachmentSetInput.dirty && attachmentSetInput.errors?.['min']; as minError) {
+            <p-message [id]="'attachmentSetError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.min-value-error' | transloco: { min: minError.min } }}
+            </p-message>
+          } @else if (attachmentSetInput.dirty && attachmentSetInput.errors?.['max']; as maxError) {
+            <p-message [id]="'attachmentSetError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.max-value-error' | transloco: { max: maxError.max } }}
+            </p-message>
+          }
+        } @else {
+          <p class="read-only_info">{{ support.attachmentSet }}</p>
+        }
+      </td>
+      <td [class.decimal-column]="mode() !== 'view'">
+        @if (mode() !== 'view') {
+          <div class="p-inputgroup">
+            <input
+              class="p-inputtext p-component"
+              type="number"
+              step="0.01"
+              [min]="limits.armLength.min"
+              [max]="limits.armLength.max"
+              [attr.aria-label]="'common.arm-length-label' | transloco"
+              [ngModel]="support.armLength"
+              (ngModelChange)="onSupportFieldChange(support.uuid, 'armLength', $event)"
+              [id]="'armLength' + rowIndex"
+              data-testid="arm-length-input"
+              [attr.aria-invalid]="
+                armLengthInput.dirty && (armLengthInput.invalid || !!maxTwoDecimalsValidator(armLengthInput.control))
+              "
+              [attr.aria-errormessage]="
+                armLengthInput.dirty && (armLengthInput.invalid || !!maxTwoDecimalsValidator(armLengthInput.control))
+                  ? 'armLengthError' + rowIndex
+                  : null
+              "
+              #armLengthInput="ngModel"
+            />
+            <span class="p-inputgroupaddon">m</span>
+          </div>
+          @if (armLengthInput.dirty && armLengthInput.errors?.['min']; as minError) {
+            <p-message [id]="'armLengthError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.min-value-error' | transloco: { min: minError.min } }}
+            </p-message>
+          } @else if (armLengthInput.dirty && armLengthInput.errors?.['max']; as maxError) {
+            <p-message [id]="'armLengthError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.max-value-error' | transloco: { max: maxError.max } }}
+            </p-message>
+          } @else if (armLengthInput.dirty && maxTwoDecimalsValidator(armLengthInput.control); as decimalsError) {
+            <p-message [id]="'armLengthError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.max-decimals-error' | transloco: { maxDecimals: decimalsError['maxDecimals'].maxDecimals } }}
+            </p-message>
+          }
+        } @else {
+          <p class="read-only_info">
+            {{ support.armLength }}
+            @if (isNumber(support.armLength)) {
+              m
+            }
+          </p>
+        }
+      </td>
+
+      <td>
+        @if (mode() !== 'view') {
+          <select
+            class="native-select native-select--chainV"
+            [attr.aria-label]="'supports-table.col-chain-v' | transloco"
+            [ngModel]="support.chainV"
+            (ngModelChange)="onSupportFieldChange(support.uuid, 'chainV', $event)"
+            [id]="'chainV' + rowIndex"
+            data-testid="chain-v-select"
+          >
+            @for (opt of optionsChainV; track opt.value) {
+              <option [ngValue]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        } @else {
+          <p class="read-only_info">
+            @switch (support.chainV) {
+              @case (true) {
+                {{ optionsChainV[0].label }}
+              }
+              @case (false) {
+                {{ optionsChainV[1].label }}
+              }
+              @default {
+                —
+              }
+            }
+          </p>
+        }
+      </td>
+      <td class="decimal-column">
+        @if (mode() !== 'view') {
+          <div class="p-inputgroup">
+            <input
+              class="p-inputtext p-component"
+              type="number"
+              [min]="limits.counterWeight.min"
+              [max]="limits.counterWeight.max"
+              step="0.01"
+              [attr.aria-label]="'common.counter-weight-label' | transloco"
+              [ngModel]="support.counterWeight"
+              (ngModelChange)="onSupportFieldChange(support.uuid, 'counterWeight', $event)"
+              [id]="'counterWeight' + rowIndex"
+              data-testid="counter-weight-input"
+              [attr.aria-invalid]="
+                counterWeightInput.dirty &&
+                (counterWeightInput.invalid || !!maxTwoDecimalsValidator(counterWeightInput.control))
+              "
+              [attr.aria-errormessage]="
+                counterWeightInput.dirty &&
+                (counterWeightInput.invalid || !!maxTwoDecimalsValidator(counterWeightInput.control))
+                  ? 'counterWeightError' + rowIndex
+                  : null
+              "
+              #counterWeightInput="ngModel"
+            />
+            <span class="p-inputgroupaddon">kg</span>
+          </div>
+          @if (counterWeightInput.dirty && counterWeightInput.errors?.['min']; as minError) {
+            <p-message [id]="'counterWeightError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.min-value-error' | transloco: { min: minError.min } }}
+            </p-message>
+          } @else if (counterWeightInput.dirty && counterWeightInput.errors?.['max']; as maxError) {
+            <p-message [id]="'counterWeightError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.max-value-error' | transloco: { max: maxError.max } }}
+            </p-message>
+          } @else if (
+            counterWeightInput.dirty && maxTwoDecimalsValidator(counterWeightInput.control);
+            as decimalsError
+          ) {
+            <p-message [id]="'counterWeightError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.max-decimals-error' | transloco: { maxDecimals: decimalsError['maxDecimals'].maxDecimals } }}
+            </p-message>
+          }
+        } @else {
+          <p class="read-only_info">
+            {{ support.counterWeight }}
+            @if (isNumber(support.counterWeight)) {
+              kg
+            }
+          </p>
+        }
+      </td>
+      <td [class.decimal-column]="mode() !== 'view'">
+        @if (mode() !== 'view') {
+          <div class="p-inputgroup">
+            <input
+              class="p-inputtext p-component"
+              type="number"
+              step="0.01"
+              [min]="limits.supportFootAltitude.min"
+              [max]="limits.supportFootAltitude.max"
+              [attr.aria-label]="'common.support-foot-altitude-label' | transloco"
+              [ngModel]="support.supportFootAltitude"
+              (ngModelChange)="onSupportFieldChange(support.uuid, 'supportFootAltitude', $event)"
+              [id]="'supportFootAltitude' + rowIndex"
+              data-testid="support-foot-altitude-input"
+              [attr.aria-invalid]="
+                supportFootAltitudeInput.dirty &&
+                (supportFootAltitudeInput.invalid || !!maxTwoDecimalsValidator(supportFootAltitudeInput.control))
+              "
+              [attr.aria-errormessage]="
+                supportFootAltitudeInput.dirty &&
+                (supportFootAltitudeInput.invalid || !!maxTwoDecimalsValidator(supportFootAltitudeInput.control))
+                  ? 'supportFootAltitudeError' + rowIndex
+                  : null
+              "
+              #supportFootAltitudeInput="ngModel"
+            />
+            <span class="p-inputgroupaddon">m</span>
+          </div>
+          @if (supportFootAltitudeInput.dirty && supportFootAltitudeInput.errors?.['min']; as minError) {
+            <p-message [id]="'supportFootAltitudeError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.min-value-error' | transloco: { min: minError.min } }}
+            </p-message>
+          } @else if (supportFootAltitudeInput.dirty && supportFootAltitudeInput.errors?.['max']; as maxError) {
+            <p-message [id]="'supportFootAltitudeError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.max-value-error' | transloco: { max: maxError.max } }}
+            </p-message>
+          } @else if (
+            supportFootAltitudeInput.dirty && maxTwoDecimalsValidator(supportFootAltitudeInput.control);
+            as decimalsError
+          ) {
+            <p-message [id]="'supportFootAltitudeError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.max-decimals-error' | transloco: { maxDecimals: decimalsError['maxDecimals'].maxDecimals } }}
+            </p-message>
+          }
+        } @else {
+          <p class="read-only_info">
+            {{ support.supportFootAltitude }}
+            @if (isNumber(support.supportFootAltitude)) {
+              m
+            }
+          </p>
+        }
+      </td>
+      <td [class.decimal-column]="mode() !== 'view'">
+        @if (mode() !== 'view') {
+          <select
+            class="native-select"
+            [attr.aria-label]="'supports-table.aria-attachment-position' | transloco"
+            [ngModel]="support.attachmentPosition"
+            (ngModelChange)="onSupportFieldChange(support.uuid, 'attachmentPosition', $event)"
+            [id]="'attachmentPosition' + rowIndex"
+            (focusin)="expandOptions('attachmentPosition', support.uuid)"
+            (mousedown)="expandOptions('attachmentPosition', support.uuid)"
+            (focusout)="collapseOptions($event, 'attachmentPosition', support.uuid)"
+            data-testid="attachment-position-select"
+          >
+            <option [ngValue]="null" hidden></option>
+            @if (optionsExpanded('attachmentPosition', support.uuid)) {
+              @for (opt of optionsAttachmentPosition; track opt.value) {
+                <option [ngValue]="opt.value">{{ opt.label }}</option>
+              }
+            } @else if (support.attachmentPosition) {
+              <option [ngValue]="support.attachmentPosition">{{ support.attachmentPosition }}</option>
+            }
+          </select>
+        } @else {
+          <p class="read-only_info">{{ support.attachmentPosition }}</p>
+        }
+      </td>
+      <td [class.decimal-column]="mode() !== 'view'">
+        @if (mode() !== 'view') {
+          <div class="p-inputgroup">
+            <input
+              class="p-inputtext p-component"
+              type="number"
+              [min]="limits.chainSurface.min"
+              [max]="limits.chainSurface.max"
+              step="0.01"
+              [attr.aria-label]="'supports-table.col-chain-surface' | transloco"
+              [ngModel]="support.chainSurface"
+              (ngModelChange)="onSupportFieldChange(support.uuid, 'chainSurface', $event)"
+              [id]="'chainSurface' + rowIndex"
+              data-testid="chain-surface-input"
+              [attr.aria-invalid]="
+                chainSurfaceInput.dirty &&
+                (chainSurfaceInput.invalid || !!maxTwoDecimalsValidator(chainSurfaceInput.control))
+              "
+              [attr.aria-errormessage]="
+                chainSurfaceInput.dirty &&
+                (chainSurfaceInput.invalid || !!maxTwoDecimalsValidator(chainSurfaceInput.control))
+                  ? 'chainSurfaceError' + rowIndex
+                  : null
+              "
+              #chainSurfaceInput="ngModel"
+            />
+            <span class="p-inputgroupaddon">m²</span>
+          </div>
+          @if (chainSurfaceInput.dirty && chainSurfaceInput.errors?.['min']; as minError) {
+            <p-message [id]="'chainSurfaceError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.min-value-error' | transloco: { min: minError.min } }}
+            </p-message>
+          } @else if (chainSurfaceInput.dirty && chainSurfaceInput.errors?.['max']; as maxError) {
+            <p-message [id]="'chainSurfaceError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.max-value-error' | transloco: { max: maxError.max } }}
+            </p-message>
+          } @else if (chainSurfaceInput.dirty && maxTwoDecimalsValidator(chainSurfaceInput.control); as decimalsError) {
+            <p-message [id]="'chainSurfaceError' + rowIndex" severity="error" size="small" variant="simple">
+              {{ 'common.max-decimals-error' | transloco: { maxDecimals: decimalsError['maxDecimals'].maxDecimals } }}
+            </p-message>
+          }
+        } @else {
+          <p class="read-only_info">
+            {{ support.chainSurface }}
+            @if (isNumber(support.chainSurface)) {
+              m²
+            }
+          </p>
+        }
+      </td>
+      @if (mode() === 'view') {
+        <td>
+          <p class="one-line-text">{{ support.towerModel }}</p>
+        </td>
+        <td>
+          <p class="one-line-text">
+            @if (localization(); as loc) {
+              {{ loc.latitude[rowIndex] | number: '1.0-7' }} °
+            } @else if (localizationLoading()) {
+              <app-icon aria-hidden="true" icon="progress_activity" class="calculation-loader" />
+            } @else {
+              -
+            }
+          </p>
+        </td>
+        <td>
+          <p class="one-line-text">
+            @if (localization(); as loc) {
+              {{ loc.longitude[rowIndex] | number: '1.0-7' }} °
+            } @else if (localizationLoading()) {
+              <app-icon aria-hidden="true" icon="progress_activity" class="calculation-loader" />
+            } @else {
+              -
+            }
+          </p>
+        </td>
+        <td>
+          <p class="one-line-text">
+            @if (localization(); as loc) {
+              {{ loc.azimuth[rowIndex] | number: '1.0-1' }} °
+            } @else if (localizationLoading()) {
+              <app-icon aria-hidden="true" icon="progress_activity" class="calculation-loader" />
+            } @else {
+              -
+            }
+          </p>
+        </td>
+        <td>
+          <p class="one-line-text">
+            @if (localization(); as loc) {
+              {{ loc.lambert_x[rowIndex] | number: '1.0-2' }} m
+            } @else if (localizationLoading()) {
+              <app-icon aria-hidden="true" icon="progress_activity" class="calculation-loader" />
+            } @else {
+              -
+            }
+          </p>
+        </td>
+        <td>
+          <p class="one-line-text">
+            @if (localization(); as loc) {
+              {{ loc.lambert_y[rowIndex] | number: '1.0-2' }} m
+            } @else if (localizationLoading()) {
+              <app-icon aria-hidden="true" icon="progress_activity" class="calculation-loader" />
+            } @else {
+              -
+            }
+          </p>
+        </td>
+      }
+      @if (mode() === 'edit' || mode() === 'create') {
+        <td class="sticky-right">
+          <button
+            app-btn
+            btnSize="s"
+            btnStyle="text"
+            class="w-auto"
+            (click)="popover.toggle($event)"
+            data-testid="support-actions-btn"
+          >
+            <span class="pi pi-ellipsis-h"></span>
+          </button>
+          <p-popover #popover>
+            <ng-template pTemplate="content">
+              <div class="flex flex-col gap-2">
+                <button
+                  app-btn
+                  btnSize="s"
+                  btnStyle="text"
+                  (click)="addSupport.emit({ index: rowIndex, position: 'before' })"
+                  data-testid="add-support-before-btn"
+                >
+                  <app-icon icon="add" />
+                  <span>{{ 'supports-table.add-before' | transloco }}</span>
+                </button>
+                <button
+                  app-btn
+                  btnSize="s"
+                  btnStyle="text"
+                  (click)="addSupport.emit({ index: rowIndex, position: 'after' })"
+                  data-testid="add-support-after-btn"
+                >
+                  <app-icon icon="add" />
+                  <span>{{ 'supports-table.add-after' | transloco }}</span>
+                </button>
+                <button
+                  app-btn
+                  btnSize="s"
+                  btnStyle="text"
+                  (click)="duplicateSupport.emit(support.uuid)"
+                  data-testid="duplicate-support-btn"
+                >
+                  <app-icon icon="content_copy" />
+                  <span>{{ 'common.duplicate' | transloco }}</span>
+                </button>
+                <button
+                  app-btn
+                  btnSize="s"
+                  btnStyle="text"
+                  class="erase-btn"
+                  (click)="deleteSupport.emit(support.uuid)"
+                  data-testid="delete-support-btn"
+                >
+                  <app-icon icon="delete" />
+                  <span>{{ 'supports-table.delete' | transloco }}</span>
+                </button>
+              </div>
+            </ng-template>
+          </p-popover>
+        </td>
+      }
+    </tr>
+  </ng-template>
+</p-table>

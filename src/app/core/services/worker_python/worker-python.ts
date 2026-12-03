@@ -7,67 +7,86 @@
 /// <reference lib="webworker" />
 
 import { loadPyodide } from 'pyodide';
-import change_state from './tasks/python-scripts/change_state.py';
 import functions from './tasks/python-scripts/functions.py';
-import guying from './tasks/python-scripts/guying.py';
-import temperature from './tasks/python-scripts/temperature.py';
-import parameter_15_without_wind from './tasks/python-scripts/parameter_15_without_wind.py';
+import api from './tasks/python-scripts/api.py';
 import pythonPackages from './python-packages.json';
 import { handleTask } from './tasks/handle-task';
 import { Task, TaskError, TaskInputs } from './tasks/types';
 
 const pythonFiles = [
-  functions,
-  change_state,
-  guying,
-  temperature,
-  parameter_15_without_wind
+  { name: 'functions', content: functions },
+  { name: 'api', content: api }
 ];
 
+/** Type alias for the initialised Pyodide runtime API. */
 export type PyodideAPI = Awaited<ReturnType<typeof loadPyodide>>;
 let pyodide: PyodideAPI;
 
-async function loadPyodideAndPackages() {
-  try {
-    const allPythonPackages = Object.values(pythonPackages).map(
-      (pkg) => self.name + 'pyodide/' + pkg.file_name
-    );
-    const start = performance.now();
-    pyodide = await loadPyodide({
-      indexURL: self.name + 'pyodide/',
-      packages: allPythonPackages
-    });
-    const loadEnd = performance.now();
-    postMessage({ loadTime: loadEnd - start });
-    for (const file of pythonFiles) {
-      await pyodide.runPython(file);
-    }
-    const importEnd = performance.now();
-    postMessage({ importTime: importEnd - loadEnd });
-  } catch (error) {
-    console.error('Error loading pyodide', error);
-    postMessage({ error: TaskError.PYODIDE_LOAD_ERROR });
+/**
+ * Loads the Pyodide runtime and all required Python packages,
+ * then executes the bundled Python source files.
+ * Posts `loadTime` and `importTime` messages back to the main thread.
+ */
+const log = (level: 'debug' | 'error', message: string, details?: unknown): void => {
+  postMessage({ log: { level, message, details } });
+};
+
+log('debug', 'Loading pyodide...');
+try {
+  const allPythonPackages = Object.values(pythonPackages).map((pkg) => self.name + 'pyodide/' + pkg.file_name);
+  const start = performance.now();
+  pyodide = await loadPyodide({
+    indexURL: self.name + 'pyodide/',
+    packages: allPythonPackages,
+    // Explicitly forward Python's stdout/stderr (used by the `logging` module
+    // in functions.py/api.py) through the worker's log bridge. Pyodide's
+    // implicit default stdout wiring is version-dependent and is not
+    // guaranteed to reach the browser console from inside a Web Worker.
+    stdout: (msg) => log('debug', msg),
+    stderr: (msg) => log('error', msg)
+  });
+  const loadEnd = performance.now();
+  const loadTime = loadEnd - start;
+  postMessage({ loadTime });
+  log('debug', 'Pyodide loaded', loadTime);
+  for (const file of pythonFiles) {
+    log('debug', `Running Python file: ${file.name}`);
+    pyodide.runPython(file.content);
+    log('debug', `Finished running Python file: ${file.name}`);
   }
+  const importEnd = performance.now();
+  const importTime = importEnd - loadEnd;
+  log('debug', 'Python packages imported', importTime);
+  postMessage({ importTime });
+} catch (error) {
+  postMessage({
+    error: TaskError.PYODIDE_LOAD_ERROR,
+    log: {
+      level: 'error',
+      message: 'Error loading pyodide',
+      details: error instanceof Error ? error.message : String(error)
+    }
+  });
 }
 
-addEventListener(
-  'message',
-  ({
-    data
-  }: {
-    data: { task: Task; inputs: TaskInputs[Task]; id: string };
-  }) => {
-    if (pyodide) {
-      handleTask(pyodide, data.task, data.inputs).then((result) => {
-        postMessage({
-          ...result,
-          id: data.id
-        });
+addEventListener('message', ({ data }: { data: { task: Task; inputs: TaskInputs[Task]; id: string } }) => {
+  if (pyodide) {
+    void handleTask(pyodide, data.task, data.inputs, log).then((result) => {
+      postMessage({
+        ...result,
+        id: data.id
       });
-    } else {
-      console.error('pyodide is not loaded, cannot handle task ' + data.task);
-    }
+    });
+  } else {
+    postMessage({
+      id: data.id,
+      result: null,
+      error: TaskError.PYODIDE_LOAD_ERROR,
+      diagnostics: [],
+      log: {
+        level: 'error',
+        message: `pyodide is not loaded, cannot handle task ${String(data.task)}`
+      }
+    });
   }
-);
-
-loadPyodideAndPackages();
+});

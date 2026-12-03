@@ -15,12 +15,13 @@
     "moduleResolution": "bundler",
     "importHelpers": true,
     "target": "ES2022",
+    "lib": ["ES2023", "dom", "dom.iterable"],
     "module": "esnext",
     "types": [
-      "@angular/localize",
-      "jest"
+      "vitest/globals"
     ],
     "baseUrl": ".",
+    "ignoreDeprecations": "5.0",
     "paths": {
       "@src/*": [
         "./src/*"
@@ -34,19 +35,21 @@
       "@services/*": [
         "./src/app/core/services/*"
       ],
-      "@ui/*": [
-        "./src/app/ui/*"
+      "@features/*": [
+        "./src/app/features/*"
       ],
-      "@plugins/*": [
-        "./src/app/plugins/*"
+      "@shared/*": [
+        "./src/app/shared/*"
+      ],
+      "@infrastructure/*": [
+        "./src/app/infrastructure/*"
       ],
       "@adapters/*": [
-        "./src/app/adapters/*"
+        "./src/adapters/*"
       ]
     }
   },
   "angularCompilerOptions": {
-    "enableI18nLegacyMessageIdFormat": false,
     "strictInjectionParameters": true,
     "strictInputAccessModifiers": true,
     "strictTemplates": true

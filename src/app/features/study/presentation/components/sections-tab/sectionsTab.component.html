@@ -1,0 +1,274 @@
+<app-new-section-modal
+  [isOpen]="isNewSectionModalOpen()"
+  (isOpenChange)="onModalOpenChange($event)"
+  (outputSection)="createOrUpdateSection.emit($event)"
+  [section]="currentSection()"
+  [mode]="newSectionModalMode()"
+  [study]="study()"
+  (setSection)="currentSection.set($event); newSectionModalMode.set('edit')"
+  (setMode)="newSectionModalMode.set($event)"
+/>
+
+<app-initial-condition-modal
+  (changeMode)="onInitialConditionModalChangeMode($event)"
+  [isOpen]="isInitialConditionModalOpen()"
+  (isOpenChange)="onInitialConditionModalOpenChange($event)"
+  [section]="currentSection()"
+  [study]="study()"
+  (addInitialCondition)="addInitialCondition.emit($event)"
+  (updateInitialCondition)="updateInitialCondition.emit($event)"
+  (deleteInitialCondition)="deleteInitialCondition.emit($event)"
+  [mode]="initialConditionModalMode()"
+  (duplicateInitialCondition)="duplicateInitialConditionFromModal($event)"
+  [initialConditionInput]="currentInitialCondition()"
+  [initialConditions]="currentSection().initial_conditions"
+/>
+
+@if (study() && !study()!.sections!.length) {
+  <section class="text-center">
+    <h1 class="no-section-text text-xl-400">{{ 'sections-tab.no-section' | transloco }}</h1>
+    <button
+      app-btn
+      btnStyle="base"
+      btnSize="l"
+      (click)="openNewSectionModalCreate()"
+      data-testid="create-section-empty-btn"
+    >
+      <app-icon icon="add" />
+      {{ 'common.create-a-section-label' | transloco }}
+    </button>
+  </section>
+}
+
+@if (study()?.sections?.length) {
+  <article class="sections-container">
+    @for (section of study()?.sections; track $index) {
+      <app-card class="section" role="article" data-testid="section-card">
+        <button
+          class="section__select-btn"
+          (click)="selectSection(section, { checked: selectedSection() !== section.uuid })"
+        >
+          {{ 'sections-tab.select-btn' | transloco }} {{ section.name }}
+        </button>
+
+        <p-checkbox
+          data-testid="section-checkbox"
+          [ariaLabel]="'sections-tab.aria-select-section' | transloco"
+          class="section__selector"
+          [binary]="true"
+          [ngModel]="selectedSection() === section.uuid"
+          (onChange)="selectSection(section, $event)"
+        />
+
+        <dl>
+          <dt class="section__title-name">{{ 'common.section-name-label' | transloco }}</dt>
+          <dd class="section__text-name" data-testid="section-name">{{ section.name }}</dd>
+
+          <dt class="section__title-type">{{ 'common.section-type-label' | transloco }}</dt>
+          <dd class="section__text-type">
+            @if (section.type === 'guard') {
+              <ng-container>{{ 'common.section-type.guard' | transloco }}</ng-container>
+            } @else {
+              <ng-container>{{ 'common.section-type.phase' | transloco }}</ng-container>
+            }
+          </dd>
+
+          <dt class="section__title-lit">{{ 'common.lit-adr-label' | transloco }}</dt>
+          <dd class="section__text-lit">{{ section.lit_adr }}</dd>
+
+          <dt class="section__title-date">{{ 'sections-tab.col-last-modified' | transloco }}</dt>
+          <dd class="section__text-date" data-testid="section-last-modified">
+            {{ section.updated_at | rfc9557ToDate | date: dateFormat() : undefined : dateLocale() }}
+          </dd>
+        </dl>
+
+        <p class="mb-0 section__title-init">{{ 'common.initial-condition-label' | transloco }}</p>
+
+        @if (!section.initial_conditions || section.initial_conditions.length === 0) {
+          <button
+            (click)="openInitialConditionModal(section, createInitialCondition(section), 'create')"
+            app-btn
+            btnSize="s"
+            btnStyle="outlined"
+            class="section__content-init"
+          >
+            <app-icon icon="add" />
+            <span>{{ 'sections-tab.add-initial-condition' | transloco }}</span>
+          </button>
+        } @else if (section.initial_conditions && section.initial_conditions.length > 0) {
+          <div class="section__content-init w-[12.5rem]">
+            <app-select-with-buttons
+              [options]="$any(orderedInitialConditions(section.initial_conditions))"
+              [selectedOption]="section.selected_initial_condition_uuid"
+              [ariaLabel]="'sections-tab.aria-select-ic' | transloco"
+              (selectOption)="
+                selectInitialConditionClick({
+                  initialCondition: $any($event),
+                  section: section
+                })
+              "
+              [placeholder]="'sections-tab.placeholder-view-ic' | transloco"
+              (viewOption)="
+                viewInitialConditionClick({
+                  initialCondition: $any($event),
+                  section: section
+                })
+              "
+              (editOption)="
+                editInitialConditionClick({
+                  initialCondition: $any($event),
+                  section: section
+                })
+              "
+              (duplicateOption)="
+                duplicateInitialConditionClick({
+                  initialCondition: $any($event),
+                  section: section
+                })
+              "
+              (deleteOption)="
+                deleteInitialConditionClick({
+                  initialCondition: $any($event),
+                  section: section
+                })
+              "
+              optionLabel="name"
+              optionValue="uuid"
+              class="section__content-init"
+            />
+          </div>
+        }
+
+        @if (section.charges && section.charges.length > 0) {
+          <p class="mb-0 section__title-charges">{{ 'sections-tab.load-cases' | transloco }}</p>
+          <div class="section__content-charges w-[12.5rem]">
+            <app-select-with-buttons
+              [placeholder]="'sections-tab.placeholder-view-cc' | transloco"
+              [options]="getChargesOptions(section)"
+              [selectedOption]="section.selected_charge_uuid"
+              (selectOption)="selectChargeCase($event, section)"
+              (deleteOption)="deleteChargeCase($event, section)"
+              (duplicateOption)="duplicateChargeCase($event, section)"
+              (viewOption)="viewOrEditChargeCase($event, 'view', section)"
+              (editOption)="viewOrEditChargeCase($event, 'edit', section)"
+              optionLabel="label"
+              optionValue="value"
+              [ariaLabel]="'common.select-load-case-label' | transloco"
+              [showClear]="false"
+            />
+          </div>
+        }
+
+        <p class="mb-0 section__title-action">{{ 'common.actions-label' | transloco }}</p>
+
+        <button
+          (click)="popover.toggle($event)"
+          app-btn
+          btnSize="l"
+          btnStyle="text"
+          class="section__content-action"
+          [ariaLabel]="transloco.translate('sections-tab.aria-actions-for-section', { name: section.name })"
+          data-testid="section-actions-btn"
+        >
+          <app-icon icon="more_horiz" />
+        </button>
+
+        <p-popover #popover>
+          <ng-template pTemplate="content">
+            <button app-btn btnSize="s" btnStyle="text" (click)="viewSection(section)" data-testid="section-view-btn">
+              <app-icon icon="visibility" />
+              <span>{{ 'common.view' | transloco }}</span>
+            </button>
+            <button app-btn btnSize="s" btnStyle="text" (click)="editSection(section)" data-testid="section-edit-btn">
+              <app-icon icon="edit" />
+              <span>{{ 'common.edit' | transloco }}</span>
+            </button>
+
+            <button
+              app-btn
+              btnSize="s"
+              btnStyle="text"
+              data-testid="section-add-ic-btn"
+              (click)="openInitialConditionModal(section, createInitialCondition(section), 'create')"
+            >
+              <app-icon icon="add_circle" />
+              <span>{{ 'sections-tab.add-initial-condition' | transloco }}</span>
+            </button>
+
+            <button
+              app-btn
+              btnSize="s"
+              btnStyle="text"
+              (click)="popover.hide(); duplicateSection.emit(section)"
+              data-testid="section-duplicate-btn"
+            >
+              <app-icon icon="content_copy" />
+              <span>{{ 'common.duplicate' | transloco }}</span>
+            </button>
+
+            <button
+              app-btn
+              btnSize="s"
+              btnStyle="text"
+              (click)="popover.hide(); onExportSection(section)"
+              data-testid="section-export-btn"
+            >
+              <app-icon icon="download" aria-hidden="true" />
+              <span>{{ 'common.export' | transloco }}</span>
+            </button>
+
+            <button
+              app-btn
+              btnSize="s"
+              btnStyle="text"
+              (click)="popover.hide(); onGenerateCantonReport(section)"
+              data-testid="section-report-btn"
+            >
+              <app-icon icon="description" />
+              <span>{{ 'common.report' | transloco }}</span>
+            </button>
+
+            <button
+              app-btn
+              btnSize="s"
+              btnStyle="text"
+              class="erase-btn"
+              (click)="deleteSection.emit(section)"
+              data-testid="section-delete-btn"
+            >
+              <app-icon icon="delete" />
+              <span>{{ 'common.delete' | transloco }}</span>
+            </button>
+          </ng-template>
+        </p-popover>
+      </app-card>
+    }
+  </article>
+
+  <div class="sticky-btn-wrapper">
+    <button
+      app-btn
+      btnStyle="outlined"
+      btnSize="m"
+      (click)="openNewSectionModalCreate()"
+      data-testid="create-section-btn"
+    >
+      <app-icon icon="add" />
+      {{ 'common.create-a-section-label' | transloco }}
+    </button>
+    <a
+      app-btn
+      [class.disabled]="!getSelectedInitialConditionUuid()"
+      btnStyle="base"
+      btnSize="m"
+      [routerLink]="'/study/' + study()?.uuid + '/studio'"
+      [queryParams]="{ sectionUuid: selectedSection() }"
+      data-testid="generate-state-btn"
+    >
+      <app-icon icon="play_circle" />
+      <ng-container>{{ 'sections-tab.generate-state' | transloco }}</ng-container>
+    </a>
+  </div>
+}
+
+<app-toolbar-dialog />

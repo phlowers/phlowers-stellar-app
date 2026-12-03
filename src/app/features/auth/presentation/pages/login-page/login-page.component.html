@@ -1,0 +1,66 @@
+<main class="login-page">
+  <div class="login-page__card">
+    <img
+      class="login-page__logo"
+      src="in-app-logo/stellar-logo-expanded.svg"
+      [alt]="'auth.login-page.logo-alt' | transloco"
+    />
+
+    <h1 class="login-page__title" data-testid="login-title">{{ 'common.sign-in-label' | transloco }}</h1>
+
+    @if (isResolvingMode()) {
+      <output class="login-page__subtitle" aria-live="polite" data-testid="login-resolving">
+        {{ 'auth.login-page.resolving-mode' | transloco }}
+      </output>
+    } @else if (showOidcRedirecting()) {
+      <output class="login-page__subtitle" aria-live="polite" data-testid="login-redirecting">
+        {{ 'auth.login-page.redirecting-to-auth-serv' | transloco }}
+      </output>
+    } @else if (showOfflineOidcWaiting()) {
+      <output class="login-page__subtitle" aria-live="polite" data-testid="login-offline-waiting">
+        {{ 'auth.login-page.offline-waiting-for-auth-serv' | transloco }}
+      </output>
+    } @else {
+      <p class="login-page__subtitle" data-testid="login-subtitle">
+        {{ 'auth.login-page.subtitle' | transloco }}
+      </p>
+
+      @if (submitError()) {
+        <p-message severity="error" data-testid="login-error" role="alert" aria-live="assertive">
+          {{ submitError()! }}
+        </p-message>
+      }
+
+      <form class="login-page__form" [formGroup]="form" (ngSubmit)="onSubmit()" data-testid="login-form">
+        <div class="login-page__field">
+          <label class="login-page__label" for="login-email">{{ 'auth.login-page.email-label' | transloco }}</label>
+          @let showEmailErrors = emailControl.touched && emailControl.invalid;
+          <input
+            id="login-email"
+            class="login-page__input"
+            type="email"
+            pInputText
+            formControlName="email"
+            autocomplete="email"
+            data-testid="email-input"
+            [attr.aria-invalid]="showEmailErrors"
+            [attr.aria-describedby]="showEmailErrors ? 'login-email-error' : null"
+          />
+          @if (showEmailErrors) {
+            <small id="login-email-error" class="login-page__error" data-testid="email-error" role="alert">
+              @if (emailControl.hasError('required')) {
+                {{ 'auth.login-page.email-required' | transloco }}
+              } @else if (emailControl.hasError('email')) {
+                {{ 'auth.login-page.email-invalid' | transloco }}
+              }
+            </small>
+          }
+        </div>
+
+        <button class="login-page__submit" type="submit" pButton [disabled]="isSubmitting()" data-testid="submit-btn">
+          {{ 'common.sign-in-label' | transloco }}
+        </button>
+      </form>
+    }
+  </div>
+</main>

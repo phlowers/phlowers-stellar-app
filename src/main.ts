@@ -5,21 +5,41 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 import { bootstrapApplication } from '@angular/platform-browser';
-import { AppComponent } from './app/ui/app.component';
-import { appConfig } from './app/ui/app.config';
-import { isDevMode } from '@angular/core';
-(window as any).global = window;
+import { AppComponent } from './app/app.component';
+import { appConfig } from './app/app.config';
+import { isDevMode, provideZoneChangeDetection } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import localeFr from '@angular/common/locales/fr';
+import localeFrExtra from '@angular/common/locales/extra/fr';
+import localeEn from '@angular/common/locales/en';
+import localeEnExtra from '@angular/common/locales/extra/en';
+import { logBootstrapError } from './bootstrap-logger';
+import { TranslocoHttpLoader } from './transloco-loader';
+import { provideTransloco } from '@jsverse/transloco';
+(globalThis as unknown as { global: typeof globalThis }).global = globalThis;
 
-bootstrapApplication(AppComponent, appConfig)
-  .then(() => {
-    if ('serviceWorker' in navigator && !isDevMode()) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker
-          .register('/service-worker.js')
-          ?.catch((error) => {
-            console.error('Service Worker registration failed:', error);
-          });
-      });
-    }
-  })
-  .catch((err) => console.error(err));
+// Register locale data used by DatePipe (e.g. dateLocale computed as 'fr-FR'/'en-US')
+// so a French runtime session doesn't throw "Missing locale data" instead of rendering.
+registerLocaleData(localeFr, 'fr-FR', localeFrExtra);
+registerLocaleData(localeEn, 'en-US', localeEnExtra);
+
+bootstrapApplication(AppComponent, {
+  ...appConfig,
+  providers: [
+    provideZoneChangeDetection(),
+    ...appConfig.providers,
+    provideTransloco({
+      config: {
+        availableLangs: ['en', 'fr'],
+        // Overridden at startup by AppConfigService.loadDefaultLang(), which reads
+        // assets/config/app-config.json (regenerated at Docker build time from the
+        // DEFAULT_LANGUAGE build arg, see Dockerfile).
+        defaultLang: 'en',
+        // Remove this option if your application doesn't support changing language in runtime.
+        reRenderOnLangChange: true,
+        prodMode: !isDevMode()
+      },
+      loader: TranslocoHttpLoader
+    })
+  ]
+}).catch((err) => logBootstrapError('Application bootstrap', err));

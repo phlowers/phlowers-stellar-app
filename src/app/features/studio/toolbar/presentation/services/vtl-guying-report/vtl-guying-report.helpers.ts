@@ -1,0 +1,308 @@
+/**
+ * Copyright (c) 2025, RTE (http://www.rte-france.com)
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+// ─── PDF LAYOUT OVERVIEW ─────────────────────────────────────────────────────
+//  Page A4 portrait (210 × 297 mm) — shared layout constants in @shared/pdf/pdf-layout.constantes.ts
+//
+//  ┌──────────────────────────────────────────┐
+//  │  drawHeader()       → title + separator  │  ~33 mm  (shared primitive)
+//  ├──────────────────────────────────────────┤
+//  │  drawStudySection() → study metadata     │  ~50–65 mm (varies with content)
+//  ├──────────────────────────────────────────┤
+//  │  drawVtlWithoutGuyingSection()           │  ~30 mm
+//  ├──────────────────────────────────────────┤
+//  │  drawGuyingSection() → params + diagram  │  ~60 mm (3-col: left|diagram|right)
+//  ├──────────────────────────────────────────┤
+//  │  drawVtlWithGuyingSection() → results    │  ~65 mm
+//  │  drawFooter()       → "Page X / Y"       │  fixed at y = 287 mm  (shared primitive)
+//  └──────────────────────────────────────────┘
+//
+//  Two-column layout: leftX = PAGE_MARGIN.left + PARAGRAPH_INDENT
+//                     rightX = PAGE_MARGIN.left + CONTENT_WIDTH / 2 + PARAGRAPH_INDENT
+// ─────────────────────────────────────────────────────────────────────────────
+
+import jsPDF from 'jspdf';
+
+import {
+  BULLET,
+  CONTENT_WIDTH,
+  FONT_SIZES,
+  LINE_HEIGHT,
+  PAGE_MARGIN,
+  PARAGRAPH_INDENT,
+  PDF_UNITS
+} from '@shared/pdf/pdf-layout.constantes';
+import {
+  drawBulletItem,
+  drawBulletList,
+  drawSectionTitle,
+  drawSeparator,
+  formatValue
+} from '@shared/pdf/pdf-primitives.helpers';
+import { PdfBulletItem } from '@shared/pdf/pdf-report.interfaces';
+
+import { DIAGRAM_WIDTH, VTL_GUYING_DECIMALS } from './vtl-guying-report.constantes';
+import { PdfLabels, VtlGuyingReportData } from './vtl-guying-report.interfaces';
+
+// ─── SECTION 1: STUDY AND SECTION ───────────────────────────────────────────────
+//  Single-column layout: all items left-aligned at leftX
+//  Row layout:
+//    Row 1 — Author (left)
+//    Row 2 — Study (left, wraps full width)
+//    Row 3 — Description (left, wraps full width)
+//    Row 4 — Section (left)
+//    Row 5 — Comment (left, wraps full width)
+//    Row 6 — Initial condition (left, wraps full width)
+//    Row 7 — Load case (left)
+//    Row 8 — Description (left, wraps full width)
+//  Bottom: full-width separator line (lineWidth 0.2)
+/** Draws the study and section metadata section. Returns the next Y position. */
+export function drawStudySection(doc: jsPDF, data: VtlGuyingReportData, labels: PdfLabels, startY: number): number {
+  const leftX = PAGE_MARGIN.left + PARAGRAPH_INDENT;
+  const wrapWidth = CONTENT_WIDTH - PARAGRAPH_INDENT;
+
+  // Section title (underlined) — at page margin, no indent
+  let y = drawSectionTitle(doc, labels.studySectionTitle, startY);
+
+  const items: PdfBulletItem[] = [
+    { label: labels.author, value: data.author || '-' },
+    { label: labels.study, value: data.studyTitle || '-', wrap: true },
+    { label: labels.studyDescription, value: data.studyDescription || '-', wrap: true },
+    { label: labels.section, value: data.sectionName || '-' },
+    { label: labels.sectionComment, value: data.sectionComment || '-', wrap: true },
+    { label: labels.initialCondition, value: data.initialConditionName || '-', wrap: true },
+    { label: labels.chargeName, value: data.chargeName || '-' },
+    { label: labels.chargeDescription, value: data.chargeDescription || '-', wrap: true }
+  ];
+  y = drawBulletList(doc, items, y, leftX, wrapWidth);
+  y -= 2; // tighten gap before separator
+
+  return drawSeparator(doc, y);
+}
+
+// ─── SECTION 2: VTL WITHOUT GUYING ────────────────────────────────────────────
+//  Two-column layout:
+//    Left  — Charge V, Charge H, Charge L
+//    Right — Resultant (same row as Charge V)
+//  Bottom: full-width separator line (lineWidth 0.2)
+/** Draws the VTL without guying section. Returns the next Y position. */
+export function drawVtlWithoutGuyingSection(
+  doc: jsPDF,
+  data: VtlGuyingReportData,
+  labels: PdfLabels,
+  startY: number
+): number {
+  let y = startY;
+  const leftX = PAGE_MARGIN.left + PARAGRAPH_INDENT;
+  const rightX = PAGE_MARGIN.left + CONTENT_WIDTH / 2 + PARAGRAPH_INDENT; // aligned with right column // aligned with diagram left edge
+
+  // Section title (underlined) — at page margin, no indent
+  y = drawSectionTitle(doc, labels.vtlWithoutGuyingTitle, y);
+
+  // Charge V
+  drawBulletItem(doc, labels.chargeV, formatValue(data.vtlChargeV, PDF_UNITS.daN, VTL_GUYING_DECIMALS.load), leftX, y);
+  // Resultant (right column)
+  drawBulletItem(
+    doc,
+    labels.resultant,
+    formatValue(data.vtlResultant, PDF_UNITS.daN, VTL_GUYING_DECIMALS.load),
+    rightX,
+    y,
+    true
+  );
+  y += LINE_HEIGHT;
+
+  // Charge H
+  drawBulletItem(doc, labels.chargeH, formatValue(data.vtlChargeH, PDF_UNITS.daN, VTL_GUYING_DECIMALS.load), leftX, y);
+  y += LINE_HEIGHT;
+
+  // Charge L
+  drawBulletItem(doc, labels.chargeL, formatValue(data.vtlChargeL, PDF_UNITS.daN, VTL_GUYING_DECIMALS.load), leftX, y);
+  y += LINE_HEIGHT;
+  y -= 2; // tighten gap before separator
+
+  return drawSeparator(doc, y);
+}
+
+// ─── SECTION 3: GUYING ─────────────────────────────────────────────────────────
+//  Two-column layout:
+//    Left   (leftX = PAGE_MARGIN.left + PARAGRAPH_INDENT) — Guying span, Reference support,
+//                                                           Support type, Altitude,
+//                                                           Horizontal distance, With pulley
+//    Center (imgX = page center − imgWidth/2)             — Diagram image (square, ratio 1:1)
+//  Diagram bottom spacing: DIAGRAM_BOTTOM_SPACING=3mm vertical gap below the diagram image
+//    Source file : public/img/VHL-Haubanage-Suspension-Droite.webp  (must have white/transparent background)
+//    To resize: change imgWidth (imgHeight computed proportionally) — imgX updates automatically
+//  Bottom: full-width separator line (lineWidth 0.2)
+/** Draws the guying section with parameters and diagram image. Returns the next Y position. */
+export function drawGuyingSection(doc: jsPDF, data: VtlGuyingReportData, labels: PdfLabels, startY: number): number {
+  let y = startY;
+  const leftX = PAGE_MARGIN.left + PARAGRAPH_INDENT;
+
+  // Section title (underlined) — at page margin, no indent
+  y = drawSectionTitle(doc, labels.guyingTitle, y);
+
+  const paramsStartY = y;
+
+  // ── Left column params ───────────────────────────────────────────────────────
+  let leftY = paramsStartY;
+  drawBulletItem(doc, labels.guyingSpan, data.guyingSpan || '-', leftX, leftY);
+  leftY += LINE_HEIGHT;
+  drawBulletItem(doc, labels.referenceSupport, data.referenceSupport || '-', leftX, leftY);
+  leftY += LINE_HEIGHT;
+  drawBulletItem(doc, labels.supportType, data.supportType || '-', leftX, leftY);
+  leftY += LINE_HEIGHT;
+  drawBulletItem(
+    doc,
+    labels.altitude,
+    formatValue(data.altitude, PDF_UNITS.meters, VTL_GUYING_DECIMALS.altitude),
+    leftX,
+    leftY
+  );
+  leftY += LINE_HEIGHT;
+  drawBulletItem(
+    doc,
+    labels.horizontalDistance,
+    formatValue(data.horizontalDistance, PDF_UNITS.meters, VTL_GUYING_DECIMALS.horizontalDistance),
+    leftX,
+    leftY
+  );
+  leftY += LINE_HEIGHT;
+  const pulleyValue = data.hasPulley ? labels.yes : labels.no;
+  drawBulletItem(doc, labels.hasPulley, pulleyValue, leftX, leftY);
+  leftY += LINE_HEIGHT;
+
+  // ── Center column: diagram image (starts at paramsStartY) ───────────────────
+  //   To resize: change imgWidth (imgHeight = imgWidth — source image is 2248×2248 px, ratio 1:1)
+  //   imgX is computed dynamically to center the image on the page
+  //   TEXT_ASCENDER_MM: jsPDF text Y = baseline; image Y = top-left corner.
+  //   Shift the image up by the approximate cap-height so its top aligns with the first text row.
+  const imgWidth = DIAGRAM_WIDTH; // mm — diagram width (shared with Résultante column via DIAGRAM_WIDTH constant)
+  const imgHeight = imgWidth; // mm — source image is square (2248×2248 px, ratio 1:1)
+  const DIAGRAM_BOTTOM_SPACING = 3; // mm — vertical spacing below the diagram image before section end
+  const TEXT_ASCENDER_MM = 2; // mm — approximate cap-height of FONT_SIZES.label (9 pt)
+  const imgX = PAGE_MARGIN.left + CONTENT_WIDTH / 2 + PARAGRAPH_INDENT; // aligned with right column // mm — right-aligned
+  const imgY = paramsStartY - TEXT_ASCENDER_MM; // align image top with text cap-height
+  let imgEndY = paramsStartY;
+  if (data.diagramImageBase64) {
+    doc.addImage(data.diagramImageBase64, 'SVG', imgX, imgY, imgWidth, imgHeight, undefined, 'FAST');
+    doc.setDrawColor(0);
+    imgEndY = imgY + imgHeight + DIAGRAM_BOTTOM_SPACING;
+  }
+
+  y = Math.max(leftY, imgEndY) + LINE_HEIGHT;
+  y -= 4; // tighten gap before separator
+
+  return drawSeparator(doc, y);
+}
+
+// ─── SECTION 4: VTL WITH GUYING ────────────────────────────────────────────────
+//  Explanatory text: 2 italic paragraphs, full width (CONTENT_WIDTH - 10)
+//  Results (two-column):
+//    Row 1 — Tension in the guy wire (left) | Charge V under console (right)
+//    Row 2 — Guy angle / horizon     (left) | Charge H under console (right)
+//    Row 3 — (empty left)                   | Charge L if pulley     (right)
+//  Comment: label on one line, indented value on next line (wraps to CONTENT_WIDTH - 15)
+//  No bottom separator — last section before footer
+/** Draws the VTL with guying section with results and comment. Returns the next Y position. */
+export function drawVtlWithGuyingSection(
+  doc: jsPDF,
+  data: VtlGuyingReportData,
+  labels: PdfLabels,
+  startY: number
+): number {
+  let y = startY;
+  const leftX = PAGE_MARGIN.left + PARAGRAPH_INDENT;
+  const rightX = PAGE_MARGIN.left + CONTENT_WIDTH / 2 + PARAGRAPH_INDENT;
+
+  // Section title (underlined) — at page margin, no indent
+  y = drawSectionTitle(doc, labels.vtlWithGuyingTitle, y);
+
+  // Explanatory text (italic, with bullet — wrapped text indented past bullet)
+  doc.setFont('Nunito', 'italic');
+  doc.setFontSize(FONT_SIZES.value);
+  const noteBullet = `${BULLET} `;
+  const noteBulletW = doc.getTextWidth(noteBullet);
+  const noteWrapWidth = CONTENT_WIDTH - 10 - noteBulletW;
+
+  doc.text(noteBullet, leftX, y);
+  const explanation1Lines = doc.splitTextToSize(labels.vtlWithGuyingExplanation1, noteWrapWidth);
+  doc.text(explanation1Lines, leftX + noteBulletW, y);
+  y += explanation1Lines.length * (LINE_HEIGHT + 1); // reduced gap between the two notes
+
+  doc.text(noteBullet, leftX, y);
+  const explanation2Lines = doc.splitTextToSize(labels.vtlWithGuyingExplanation2, noteWrapWidth);
+  doc.text(explanation2Lines, leftX + noteBulletW, y);
+  y += explanation2Lines.length * LINE_HEIGHT;
+
+  // Results - left column (all result values rendered in bold per spec)
+  drawBulletItem(
+    doc,
+    labels.tensionInGuy,
+    formatValue(data.tensionInGuy, PDF_UNITS.daN, VTL_GUYING_DECIMALS.load),
+    leftX,
+    y,
+    true
+  );
+  drawBulletItem(
+    doc,
+    labels.chargeVUnderConsole,
+    formatValue(data.chargeVUnderConsole, PDF_UNITS.daN, VTL_GUYING_DECIMALS.load),
+    rightX,
+    y,
+    true
+  );
+  y += LINE_HEIGHT;
+
+  drawBulletItem(
+    doc,
+    labels.guyAngle,
+    formatValue(data.guyAngle, PDF_UNITS.degrees, VTL_GUYING_DECIMALS.guyAngle),
+    leftX,
+    y,
+    true
+  );
+  drawBulletItem(
+    doc,
+    labels.chargeHUnderConsole,
+    formatValue(data.chargeHUnderConsole, PDF_UNITS.daN, VTL_GUYING_DECIMALS.load),
+    rightX,
+    y,
+    true
+  );
+  y += LINE_HEIGHT;
+
+  // Charge L (if pulley) - only on right, bold per spec
+  drawBulletItem(
+    doc,
+    labels.chargeLIfPulley,
+    formatValue(data.chargeLIfPulley, PDF_UNITS.daN, VTL_GUYING_DECIMALS.load),
+    rightX,
+    y,
+    true
+  );
+  y += LINE_HEIGHT + 2;
+
+  // Comment: label on its own line, value below indented and justified
+  doc.setFont('Nunito', 'bold');
+  doc.setFontSize(FONT_SIZES.label);
+  doc.text(`${BULLET} ${labels.comment} :`, leftX, y);
+  y += LINE_HEIGHT;
+
+  doc.setFont('Nunito', 'normal');
+  doc.setFontSize(FONT_SIZES.value);
+  const commentIndent = leftX;
+  const commentWidth = CONTENT_WIDTH - PARAGRAPH_INDENT;
+  const commentLines = doc.splitTextToSize(data.comment || '-', commentWidth);
+  commentLines.forEach((line: string, index: number) => {
+    const isLastLine = index === commentLines.length - 1;
+    doc.text(line, commentIndent, y, isLastLine ? {} : { align: 'justify', maxWidth: commentWidth });
+    y += LINE_HEIGHT - 1;
+  });
+
+  return y;
+}

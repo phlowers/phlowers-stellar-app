@@ -1,0 +1,109 @@
+<p class="title" id="support1location">{{ 'location.title' | transloco }}</p>
+
+@if (isPartiallyFilled()) {
+  <p-message
+    data-testid="location-incomplete-error"
+    severity="error"
+    size="small"
+    variant="simple"
+    class="error-incomplete"
+  >
+    {{ 'location.incomplete-error' | transloco }}
+  </p-message>
+}
+
+<label class="label-lat" for="location-latitude">{{ 'common.latitude-label' | transloco }}</label>
+<p-inputgroup class="input-lat">
+  <input
+    pInputText
+    type="number"
+    id="location-latitude"
+    data-testid="latitude-input"
+    [attr.step]="config.latitude.step"
+    [attr.min]="config.latitude.min"
+    [attr.max]="config.latitude.max"
+    [value]="latitudeText()"
+    fluid
+    aria-describedby="support1location"
+    [attr.aria-invalid]="isLatitudeOverMax() || isLatitudeUnderMin() ? true : null"
+    [attr.aria-errormessage]="latitudeErrorId()"
+    (input)="onLatitudeInput($event)"
+  />
+  <p-inputgroup-addon>°</p-inputgroup-addon>
+</p-inputgroup>
+@if (isLatitudeOverMax() || isLatitudeUnderMin()) {
+  <p-message
+    [id]="latitudeErrorId()"
+    [attr.data-testid]="isLatitudeOverMax() ? 'latitude-max-error' : 'latitude-min-error'"
+    severity="error"
+    size="small"
+    variant="simple"
+    class="error-lat"
+  >
+    {{ 'common.out-of-bound-error' | transloco: { min: config.latitude.min, max: config.latitude.max } }}
+  </p-message>
+}
+
+<label class="label-long" for="location-longitude">{{ 'common.longitude-label' | transloco }}</label>
+<p-inputgroup class="input-long">
+  <input
+    pInputText
+    type="number"
+    id="location-longitude"
+    data-testid="longitude-input"
+    [attr.step]="config.longitude.step"
+    [attr.min]="config.longitude.min"
+    [attr.max]="config.longitude.max"
+    [value]="longitudeText()"
+    fluid
+    aria-describedby="support1location"
+    [attr.aria-invalid]="isLongitudeOverMax() || isLongitudeUnderMin() ? true : null"
+    [attr.aria-errormessage]="longitudeErrorId()"
+    (input)="onLongitudeInput($event)"
+  />
+  <p-inputgroup-addon>°</p-inputgroup-addon>
+</p-inputgroup>
+@if (isLongitudeOverMax() || isLongitudeUnderMin()) {
+  <p-message
+    [id]="longitudeErrorId()"
+    [attr.data-testid]="isLongitudeOverMax() ? 'longitude-max-error' : 'longitude-min-error'"
+    severity="error"
+    size="small"
+    variant="simple"
+    class="error-long"
+  >
+    {{ 'common.out-of-bound-error' | transloco: { min: config.longitude.min, max: config.longitude.max } }}
+  </p-message>
+}
+
+<label class="label-az" for="location-azimuth">{{ 'common.azimuth-label' | transloco }}</label>
+<p-inputgroup class="input-az">
+  <input
+    pInputText
+    type="number"
+    id="location-azimuth"
+    data-testid="azimuth-input"
+    [attr.step]="config.azimuth.step"
+    [attr.min]="config.azimuth.min"
+    [attr.max]="config.azimuth.max"
+    [value]="azimuthText()"
+    fluid
+    aria-describedby="support1location"
+    [attr.aria-invalid]="isAzimuthOverMax() || isAzimuthUnderMin() ? true : null"
+    [attr.aria-errormessage]="azimuthErrorId()"
+    (input)="onAzimuthInput($event)"
+  />
+  <p-inputgroup-addon>°</p-inputgroup-addon>
+</p-inputgroup>
+@if (isAzimuthOverMax() || isAzimuthUnderMin()) {
+  <p-message
+    [id]="azimuthErrorId()"
+    [attr.data-testid]="isAzimuthOverMax() ? 'azimuth-max-error' : 'azimuth-min-error'"
+    severity="error"
+    size="small"
+    variant="simple"
+    class="error-az"
+  >
+    {{ 'common.out-of-bound-error' | transloco: { min: config.azimuth.min, max: config.azimuth.max } }}
+  </p-message>
+}

@@ -1,0 +1,27 @@
+@use 'abstract.extracts' as app;
+
+.l0-sum {
+  --p-paginator-background: rgb(255 255 255 / 0);
+
+  background-color: var(--star-dust-50);
+  margin: -1rem -1rem -1.625rem;
+  padding: 1rem 1rem 1.625rem;
+
+  &__title {
+    margin-bottom: 0;
+  }
+
+  &__loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    padding: 3rem 0;
+
+    &__text {
+      @extend %text-m-400;
+      color: var(--grey-600);
+    }
+  }
+}

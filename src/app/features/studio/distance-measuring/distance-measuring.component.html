@@ -1,0 +1,203 @@
+<p id="distance-measuring-hint" class="distance-measuring__hint">
+  {{ 'studio.distance-measuring.never-saved-hint' | transloco }}
+</p>
+
+<p class="distance-measuring__hint">{{ 'studio.distance-measuring.reference-hint' | transloco }}</p>
+
+<button
+  app-btn
+  type="button"
+  btnStyle="outlined"
+  btnSize="s"
+  [disabled]="!service.selectedSupportUuid() || plotOptionsService.isFreePositioningMode()"
+  (click)="service.zoomToSpan()"
+  data-testid="zoom-to-span"
+  class="distance-measuring__zoom-btn"
+>
+  <app-icon icon="filter_center_focus" aria-hidden="true" />
+  <ng-container>{{ 'shared.studio.zoom' | transloco }}</ng-container>
+</button>
+
+<div class="distance-measuring__span-cols">
+  <label for="distanceSpan" class="span-label">{{ 'common.span-label' | transloco }}</label>
+  <p-select
+    inputId="distanceSpan"
+    [options]="service.spanOptions()"
+    [disabled]="plotOptionsService.isFreePositioningMode()"
+    [ngModel]="service.selectedSupportUuid()"
+    (ngModelChange)="service.selectedSupportUuid.set($event)"
+    optionLabel="label"
+    optionValue="value"
+    required="true"
+    class="span-input"
+    aria-describedby="distance-measuring-hint"
+    data-testid="span-select"
+  />
+</div>
+
+<div class="distance-measuring__free-positioning">
+  <app-free-positioning-toggle
+    source="distance"
+    inputId="distanceFreePositioning"
+    [disabled]="!service.selectedSupportUuid()"
+    [spanIndex]="service.selectedSpanIndex()"
+    labelKey="common.free-positioning-label"
+  />
+</div>
+
+<ul class="distance-measuring__points" data-testid="points-list">
+  @for (point of service.form.controls; track $index) {
+    <li
+      [class.distance-item--active]="service.activePointIndex() === $index"
+      [attr.aria-selected]="service.activePointIndex() === $index ? 'true' : 'false'"
+      class="distance-item"
+      data-testid="point-item"
+    >
+      <button
+        type="button"
+        class="distance-item__select"
+        (click)="service.setActivePoint($index)"
+        data-testid="select-point"
+      >
+        <span class="sr-only">{{ 'common.select-point-label' | transloco }}&nbsp;{{ $index + 1 }}</span>
+      </button>
+
+      <div class="distance-item__header">
+        <p class="distance-item__title">{{ 'common.point-label' | transloco }} {{ $index + 1 }}</p>
+      </div>
+
+      <div class="distance-item__form">
+        <label [for]="'altitudePoint' + $index" class="distance-item__label alt-point-label">{{
+          'common.point-alt-label' | transloco
+        }}</label>
+        <p-inputgroup class="distance-item__input">
+          <input
+            pInputText
+            type="number"
+            [id]="'altitudePoint' + $index"
+            [formControl]="point.controls.z"
+            (focus)="service.setActivePoint($index)"
+            class="alt-point-input"
+            step="0.01"
+            aria-describedby="distance-measuring-hint"
+            data-testid="point-altitude"
+            [attr.required]="$index !== 2 ? 'true' : null"
+          />
+          <p-inputgroup-addon>{{ 'common.meter' | transloco }}</p-inputgroup-addon>
+        </p-inputgroup>
+
+        <label [for]="'distanceToRefSupport' + $index" class="distance-item__label dist-ref-label">{{
+          'common.ref-support-dist-label' | transloco
+        }}</label>
+        <p-inputgroup class="distance-item__input">
+          <input
+            pInputText
+            type="number"
+            [id]="'distanceToRefSupport' + $index"
+            [formControl]="point.controls.x"
+            (focus)="service.setActivePoint($index)"
+            class="dist-ref-input"
+            step="0.01"
+            aria-describedby="distance-measuring-hint"
+            data-testid="point-ref-distance"
+            [attr.required]="$index !== 2 ? 'true' : null"
+          />
+          <p-inputgroup-addon>{{ 'common.meter' | transloco }}</p-inputgroup-addon>
+        </p-inputgroup>
+
+        <label [for]="'distanceToLineAxis' + $index" class="distance-item__label dist-axis-label">{{
+          'common.line-axis-dist-label' | transloco
+        }}</label>
+        <p-inputgroup class="distance-item__input">
+          <input
+            pInputText
+            type="number"
+            [id]="'distanceToLineAxis' + $index"
+            [formControl]="point.controls.y"
+            (focus)="service.setActivePoint($index)"
+            class="dist-axis-input"
+            step="0.01"
+            aria-describedby="distance-measuring-hint"
+            data-testid="point-axis-distance"
+            [attr.required]="$index !== 2 ? 'true' : null"
+          />
+          <p-inputgroup-addon>{{ 'common.meter' | transloco }}</p-inputgroup-addon>
+        </p-inputgroup>
+      </div>
+    </li>
+  }
+</ul>
+
+<div class="distance-measuring__sticky">
+  <div class="distance-measuring__sticky__btns">
+    <button
+      app-btn
+      btnStyle="danger"
+      type="button"
+      (click)="service.reset()"
+      [attr.aria-label]="'studio.distance-measuring.delete-points-aria-label' | transloco"
+      data-testid="delete-points"
+    >
+      <app-icon icon="delete" aria-hidden="true" />
+    </button>
+
+    <button
+      app-btn
+      type="button"
+      (click)="service.calculate()"
+      [disabled]="!service.canCalculate() || service.isCalculating()"
+      [btnLoading]="service.isCalculating()"
+      data-testid="calculate"
+    >
+      <app-icon icon="rocket_launch" aria-hidden="true" />
+      <ng-container>{{ 'common.calculate' | transloco }}</ng-container>
+    </button>
+  </div>
+
+  <output>
+    @if (service.results(); as results) {
+      <div class="distance-measuring__sticky__results" animate.enter="anim-expand-height" data-testid="results">
+        <hr class="distance-measuring__sticky__divider" />
+        <h2 class="distance-measuring__sticky__results__title">
+          {{ 'common.results' | transloco }}
+        </h2>
+        <dl class="distance-measuring__sticky__results__grid">
+          <div class="distance-measuring__sticky__results__grid__item">
+            <dt class="distance-measuring__sticky__results__grid__item__term">
+              {{ 'studio.distance-measuring.distance-12-label' | transloco }}
+            </dt>
+            <dd class="distance-measuring__sticky__results__grid__item__def" data-testid="result-distance-12">
+              {{ results.distance12 | number: '1.0-2' }} m
+            </dd>
+          </div>
+
+          <div class="distance-measuring__sticky__results__grid__item">
+            <dt class="distance-measuring__sticky__results__grid__item__term">
+              {{ 'studio.distance-measuring.distance-23-label' | transloco }}
+            </dt>
+            <dd class="distance-measuring__sticky__results__grid__item__def" data-testid="result-distance-23">
+              @if (results.distance23 !== null) {
+                {{ results.distance23 | number: '1.0-2' }} m
+              } @else {
+                -
+              }
+            </dd>
+          </div>
+
+          <div class="distance-measuring__sticky__results__grid__item">
+            <dt class="distance-measuring__sticky__results__grid__item__term">
+              {{ 'studio.distance-measuring.angle-123-label' | transloco }}
+            </dt>
+            <dd class="distance-measuring__sticky__results__grid__item__def" data-testid="result-angle-123">
+              @if (results.angle123 !== null) {
+                {{ results.angle123 | number: '1.0-2' }}°
+              } @else {
+                -
+              }
+            </dd>
+          </div>
+        </dl>
+      </div>
+    }
+  </output>
+</div>

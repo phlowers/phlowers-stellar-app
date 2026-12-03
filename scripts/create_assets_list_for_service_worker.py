@@ -4,37 +4,30 @@ Script to recursively list all files in the dist/phlowers-stellar-app directory 
 The JSON file is used to create the asset list for the service worker to precache.
 """
 
-import subprocess
 import os
+import re
 import sys
 import json
-from datetime import datetime, tzinfo, timedelta
+import hashlib
 from pathlib import Path
-
-
-# https://stackoverflow.com/a/23705687/9346979 real ISO 8601 format for UTC
-class simple_utc(tzinfo):
-    def tzname(self, **kwargs):
-        return "UTC"
-
-    def utcoffset(self, dt):
-        return timedelta(0)
-
-
-def get_git_revision_hash() -> str:
-    """Get the git revision hash from environment variable or git command"""
-    # First check if hash is available in environment variable
-    env_hash = os.environ.get("CI_COMMIT_SHA")
-    if env_hash:
-        return env_hash
-
-    # Fall back to git command if environment variable is not set
-    return subprocess.check_output(["git", "rev-parse", "HEAD"]).decode("ascii").strip()
 
 
 blacklist = [
     "service-worker.js",
+    "catalog-manifest.json",
 ]
+
+# Catalog data files (CSV/JSON under dist/data) are described by data_hashes
+# and updated independently of the app version — they must never be part of
+# the applicative manifest (files), which drives the atomic app update.
+CATALOG_DATA_FILENAMES = {
+    "attachments.csv",
+    "cables.csv",
+    "chains.csv",
+    "lines.csv",
+    "maintenance-teams.csv",
+    "obstacle_configuration.json",
+}
 
 
 def list_files_recursively(directory):
@@ -70,8 +63,54 @@ def list_files_recursively(directory):
     return file_list
 
 
-def main(language):
-    target_dir = f"dist/{language}"
+def compute_sha256(filepath):
+    """Compute SHA-256 for a file and return it as hex string."""
+    digest = hashlib.sha256()
+    with open(filepath, "rb") as file_handle:
+        for block in iter(lambda: file_handle.read(65536), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def collect_data_file_hashes(directory):
+    """Return a mapping of data CSV basename to SHA-256 hash."""
+    hashes = {}
+    data_dir = Path(directory) / "data"
+    if not data_dir.exists() or not data_dir.is_dir():
+        return hashes
+
+    for catalog_path in sorted(
+        list(data_dir.glob("*.csv")) + list(data_dir.glob("*.json"))
+    ):
+        hashes[catalog_path.name] = compute_sha256(catalog_path)
+    return hashes
+
+
+def collect_data_file_sizes(directory):
+    """Return a mapping of data CSV/JSON basename to its size in bytes."""
+    data_dir = Path(directory) / "data"
+    if not data_dir.is_dir():
+        return {}
+    return {
+        path.name: path.stat().st_size
+        for path in sorted(list(data_dir.glob("*.csv")) + list(data_dir.glob("*.json")))
+    }
+
+
+def main():
+    target_dir = "dist"
+
+    # version.json is written by set-env-variables.py, the single source of the build
+    # identity (git_hash, build time): never generate a second one here.
+    version_file = os.path.join(target_dir, "version.json")
+    if not os.path.exists(version_file):
+        print(f"Error: {version_file} is missing. Run set-env-variables.py first.")
+        sys.exit(1)
+    with open(version_file, "r") as f:
+        app_version = json.load(f)
+    if not re.match(r"^[0-9a-f]{7,40}$", app_version.get("git_hash") or ""):
+        print(f"Error: {version_file} has no valid git_hash.")
+        sys.exit(1)
 
     print(f"Listing all files in '{target_dir}':")
     print("-" * 50)
@@ -91,29 +130,43 @@ def main(language):
 
     print("-" * 50)
     print(f"Total files: {len(files)}")
-    output_file = f"dist/{language}/assets_list.json"
-    package_json_file = "package.json"
-    with open(package_json_file, "r") as f:
-        package_json = json.load(f)
-    version = package_json["version"]
+    output_file = os.path.join(target_dir, "assets_list.json")
+    csv_hashes = collect_data_file_hashes(target_dir)
+
+    missing_hashes = CATALOG_DATA_FILENAMES - csv_hashes.keys()
+    if missing_hashes:
+        print(f"Error: missing data hash for catalog file(s): {sorted(missing_hashes)}")
+        sys.exit(1)
+
+    app_files = [
+        file
+        for file in files
+        if os.path.basename(file) not in blacklist
+        and os.path.basename(file) not in CATALOG_DATA_FILENAMES
+    ]
+
+    if "/index.html" not in app_files:
+        print("Error: /index.html is missing from the application manifest.")
+        sys.exit(1)
+
     res = {
-        "app_version": {
-            "git_hash": get_git_revision_hash(),
-            "build_datetime_utc": datetime.utcnow()
-            .replace(tzinfo=simple_utc())
-            .isoformat(),
-            "version": version,
-        },
-        "files": [file for file in files if os.path.basename(file) not in blacklist],
+        "app_version": app_version,
+        "data_hashes": csv_hashes,
+        "files": app_files,
     }
+    # Kept for workstations still on the previous update system: it is how they reach the Workbox version.
     with open(output_file, "w") as f:
         json.dump(res, f, indent=2)
 
+    # Read by the Workbox-based app: catalog hashes only (the precache manifest lives in service-worker.js).
+    catalog_manifest = {
+        "app_version": app_version,
+        "data_hashes": csv_hashes,
+        "data_sizes": collect_data_file_sizes(target_dir),
+    }
+    with open(os.path.join(target_dir, "catalog-manifest.json"), "w") as f:
+        json.dump(catalog_manifest, f, indent=2)
+
 
 if __name__ == "__main__":
-    args = sys.argv[1:]
-    if len(args) > 1 and args[0] == "--language":
-        language = args[1]
-    else:
-        raise ValueError("Language is required: --language en|fr")
-    main(language)
+    main()

@@ -1,0 +1,15 @@
+# Sphinx documentation dependencies
+sphinx>=7.0.0
+sphinx-js>=5.0.0
+myst-parser>=2.0.0
+pydata-sphinx-theme>=0.16.0
+sphinx-copybutton>=0.5.0
+sphinx-autobuild>=2024.0.0
+sphinx-design>=0.6.0
+sphinx-simplepdf>=1.0.0
+sphinxcontrib-mermaid>=1.0.0
+
+# PowerPoint export dependencies
+pymupdf>=1.25.0
+python-pptx>=1.0.0
+pillow>=10.0.0

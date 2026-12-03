@@ -1,0 +1,125 @@
+<app-tangent-aiming-header [mandatoryId]="mandatoryId" />
+
+<div class="tangent-aiming-support__form">
+  <div class="leftSupport">
+    @let leftSupportError = getError(form.controls.tangentLeftSupport);
+    <label for="tasLeftSupport">{{ 'common.left-support-label' | transloco }}</label>
+    <p-select
+      inputId="tasLeftSupport"
+      [options]="supportOptions()"
+      [formControl]="form.controls.tangentLeftSupport"
+      [invalid]="!!leftSupportError"
+      optionLabel="label"
+      optionValue="value"
+      [filter]="true"
+      [fluid]="true"
+      appendTo="body"
+      [attr.aria-describedby]="mandatoryId"
+      [attr.aria-invalid]="leftSupportError ? 'true' : null"
+      [attr.aria-errormessage]="leftSupportError ? 'tasLeftSupport-error' : null"
+      [required]="true"
+      (onHide)="form.controls.tangentLeftSupport.markAsTouched()"
+      data-testid="left-support-select"
+    />
+    @if (leftSupportError) {
+      <p-message id="tasLeftSupport-error" severity="error" size="small" variant="simple" role="alert">
+        {{ leftSupportError }}
+      </p-message>
+    }
+  </div>
+
+  <app-tangent-aiming-number-field
+    [control]="form.controls.tangentSpanLength"
+    [view]="fields.tangentSpanLength"
+    [rule]="rules.tangentSpanLength"
+    [error]="getError(form.controls.tangentSpanLength)"
+    [mandatoryId]="mandatoryId"
+    describedBy="tasSpanLength-calculated"
+  />
+
+  <div class="spanLengthDesc">
+    <p id="tasSpanLength-calculated" class="spanLength__desc">
+      {{ 'common.calculated-value-label' | transloco }}
+      @if (calculatedHorizontalDistance() !== null) {
+        {{ calculatedHorizontalDistance() | number: '1.0-2' }} {{ 'common.meter' | transloco }}
+      } @else {
+        -
+      }
+    </p>
+  </div>
+
+  <app-tangent-aiming-number-field
+    [control]="form.controls.cableHAccDistance"
+    [view]="fields.cableHAccDistance"
+    [rule]="rules.cableHAccDistance"
+    [error]="getError(form.controls.cableHAccDistance)"
+    [mandatoryId]="mandatoryId"
+  />
+
+  <app-tangent-aiming-number-field
+    [control]="form.controls.cableVerticalAccAngle"
+    [view]="fields.cableVerticalAccAngle"
+    [rule]="rules.cableVerticalAccAngle"
+    [error]="getError(form.controls.cableVerticalAccAngle)"
+    [mandatoryId]="mandatoryId"
+  />
+
+  <div class="calculationType">
+    <p id="tasCalculationTypeLabel" class="mb-0 font-bold">
+      {{ 'common.calculation-type-label' | transloco }}
+    </p>
+    <p-selectbutton
+      [options]="calculationTypeOptions()"
+      [ngModel]="measureData().calculationType"
+      (onChange)="updateCalculationType($event.value)"
+      optionLabel="label"
+      optionValue="value"
+      allowEmpty="false"
+      ariaLabelledBy="tasCalculationTypeLabel"
+      data-testid="calculation-type-selector"
+    />
+  </div>
+
+  @if (showParameterField()) {
+    <app-tangent-aiming-number-field
+      [control]="form.controls.cableParameter"
+      [view]="fields.cableParameter"
+      [rule]="rules.cableParameter"
+      [error]="getError(form.controls.cableParameter)"
+      [mandatoryId]="mandatoryId"
+    />
+  }
+
+  @if (showTangentAngleField()) {
+    <app-tangent-aiming-number-field
+      [control]="form.controls.cableTangentAngle"
+      [view]="fields.cableTangentAngle"
+      [rule]="rules.cableTangentAngle"
+      [error]="getError(form.controls.cableTangentAngle)"
+      [mandatoryId]="mandatoryId"
+    />
+  }
+</div>
+
+<div class="text-right">
+  <button
+    app-btn
+    type="button"
+    [disabled]="!canCalculate()"
+    [btnLoading]="isCalculating()"
+    (click)="calculate()"
+    data-testid="calculate-tangent-aiming-support-btn"
+  >
+    <app-icon icon="rocket_launch" aria-hidden="true" />
+    <ng-container>{{ 'common.calculate' | transloco }}</ng-container>
+  </button>
+</div>
+
+<app-tangent-aiming-results
+  [result]="measureData().outputs.tangentAimingSupport"
+  [hasError]="hasError()"
+  [errorKey]="calculationFailedKey"
+  [isCalculating]="isCalculating()"
+  testIdPrefix="tangent-aiming-support"
+  format="percent"
+/>

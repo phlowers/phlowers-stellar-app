@@ -1,0 +1,244 @@
+<form [formGroup]="form" class="climate" data-testid="climate-form">
+  <button
+    app-btn
+    type="button"
+    btnStyle="outlined"
+    btnSize="s"
+    (click)="resetForm()"
+    class="climate__reset"
+    data-testid="reset-btn"
+  >
+    <app-icon icon="refresh" />
+    <ng-container>{{ 'common.reset' | transloco }}</ng-container>
+  </button>
+
+  <div class="climate__divided-line">
+    <label for="windPressure" class="wind-label">{{ 'loads.climate.wind-pressure-label' | transloco }}</label>
+
+    <p-inputgroup>
+      <input
+        pInputText
+        type="number"
+        id="windPressure"
+        formControlName="windPressure"
+        class="wind-input"
+        data-testid="wind-pressure-input"
+        [min]="constraints.windPressure.min"
+        [max]="constraints.windPressure.max"
+        step="1"
+        required
+        [attr.aria-invalid]="form.controls.windPressure.invalid || null"
+        [attr.aria-errormessage]="getErrorIds('windPressure', ['min', 'max', 'maxDecimals'])"
+      />
+      <p-inputgroup-addon>Pa</p-inputgroup-addon>
+    </p-inputgroup>
+
+    @if (form.controls.windPressure.errors) {
+      <div class="wind-error">
+        @if (form.controls.windPressure.errors['min']; as minError) {
+          <p-message id="windPressure-error-min" severity="error" size="small" variant="simple">
+            {{ 'common.min-value-error' | transloco: { min: minError.min } }}
+          </p-message>
+        } @else if (form.controls.windPressure.errors['max']; as maxError) {
+          <p-message id="windPressure-error-max" severity="error" size="small" variant="simple">
+            {{ 'common.max-value-error' | transloco: { max: maxError.max } }}
+          </p-message>
+        }
+        @if (form.controls.windPressure.errors['maxDecimals']; as maxDecimals) {
+          <p-message id="windPressure-error-maxDecimals" severity="error" size="small" variant="simple">
+            {{ 'common.max-decimals-error' | transloco: { maxDecimals: maxDecimals.maxDecimals } }}
+          </p-message>
+        }
+      </div>
+    }
+
+    <label for="cableTemperature" class="temp-label">{{ 'loads.climate.cable-temperature-label' | transloco }}</label>
+
+    <p-inputgroup>
+      <input
+        pInputText
+        type="number"
+        id="cableTemperature"
+        formControlName="cableTemperature"
+        class="temp-input"
+        data-testid="cable-temperature-input"
+        [min]="constraints.cableTemperature.min"
+        [max]="constraints.cableTemperature.max"
+        step="1"
+        required
+        [attr.aria-invalid]="form.controls.cableTemperature.invalid || null"
+        [attr.aria-errormessage]="getErrorIds('cableTemperature', ['min', 'max', 'maxDecimals'])"
+      />
+      <p-inputgroup-addon>°C</p-inputgroup-addon>
+    </p-inputgroup>
+
+    @if (form.controls.cableTemperature.errors) {
+      <div class="temp-error">
+        @if (form.controls.cableTemperature.errors['min']; as minError) {
+          <p-message id="cableTemperature-error-min" severity="error" size="small" variant="simple">
+            {{ 'common.min-value-error' | transloco: { min: minError.min } }}
+          </p-message>
+        } @else if (form.controls.cableTemperature.errors['max']; as maxError) {
+          <p-message id="cableTemperature-error-max" severity="error" size="small" variant="simple">
+            {{ 'common.max-value-error' | transloco: { max: maxError.max } }}
+          </p-message>
+        }
+        @if (form.controls.cableTemperature.errors['maxDecimals']; as maxDecimals) {
+          <p-message id="cableTemperature-error-maxDecimals" severity="error" size="small" variant="simple">
+            {{ 'common.max-decimals-error' | transloco: { maxDecimals: maxDecimals.maxDecimals } }}
+          </p-message>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="climate__form-item">
+    <label for="symmetryType" class="symmetry">{{ 'common.ice-indicator-label' | transloco }}</label>
+    <p-select
+      inputId="symmetryType"
+      [options]="symmetryOptions"
+      formControlName="symmetryType"
+      optionLabel="label"
+      optionValue="value"
+      class="symmetry"
+      data-testid="ice-indicator-select"
+    />
+  </div>
+
+  @if (form.value.symmetryType === 'symmetric') {
+    <div class="climate__form-item">
+      <label for="iceThickness">{{ 'loads.climate.ice-thickness-label' | transloco }}</label>
+      <p-inputgroup>
+        <input
+          pInputText
+          type="number"
+          id="iceThickness"
+          formControlName="iceThickness"
+          [min]="constraints.iceThickness.min"
+          [max]="constraints.iceThickness.max"
+          step="0.1"
+          required
+          [attr.aria-invalid]="form.controls.iceThickness.invalid || null"
+          [attr.aria-errormessage]="getErrorIds('iceThickness', ['min', 'max', 'maxDecimals'])"
+          data-testid="ice-thickness-input"
+        />
+        <p-inputgroup-addon>cm</p-inputgroup-addon>
+      </p-inputgroup>
+      @if (form.controls.iceThickness.errors?.['min']; as minError) {
+        <p-message id="iceThickness-error-min" severity="error" size="small" variant="simple" class="pt-1">
+          {{ 'common.min-value-error' | transloco: { min: minError.min } }}
+        </p-message>
+      } @else if (form.controls.iceThickness.errors?.['max']; as maxError) {
+        <p-message id="iceThickness-error-max" severity="error" size="small" variant="simple" class="pt-1">
+          {{ 'common.max-value-error' | transloco: { max: maxError.max } }}
+        </p-message>
+      }
+      @if (form.controls.iceThickness.errors?.['maxDecimals']; as maxDecimals) {
+        <p-message id="iceThickness-error-maxDecimals" severity="error" size="small" variant="simple" class="pt-1">
+          {{ 'common.max-decimals-error' | transloco: { maxDecimals: maxDecimals.maxDecimals } }}
+        </p-message>
+      }
+    </div>
+  } @else if (form.value.symmetryType === 'dis_symmetric') {
+    <div class="climate__form-item">
+      <label for="frontierSupportNumber">{{ 'loads.climate.frontier-support-label' | transloco }}</label>
+      <p-select
+        inputId="frontierSupportNumber"
+        [options]="frontierSupportOptions()"
+        formControlName="frontierSupportNumber"
+        optionLabel="label"
+        optionValue="value"
+      />
+    </div>
+
+    <div class="climate__form-item">
+      <label for="iceThicknessBefore">{{ 'common.ice-thickness-before-support-frontier' | transloco }}</label>
+
+      <p-inputgroup>
+        <input
+          pInputText
+          type="number"
+          id="iceThicknessBefore"
+          formControlName="iceThicknessBefore"
+          [min]="constraints.iceThickness.min"
+          [max]="constraints.iceThickness.max"
+          step="0.1"
+          required
+          [attr.aria-invalid]="form.controls.iceThicknessBefore.invalid || null"
+          [attr.aria-errormessage]="getErrorIds('iceThicknessBefore', ['min', 'max', 'maxDecimals'])"
+        />
+        <p-inputgroup-addon>cm</p-inputgroup-addon>
+      </p-inputgroup>
+
+      @if (form.controls.iceThicknessBefore.errors?.['min']; as minError) {
+        <p-message id="iceThicknessBefore-error-min" severity="error" size="small" variant="simple" class="pt-1">
+          {{ 'common.min-value-error' | transloco: { min: minError.min } }}
+        </p-message>
+      } @else if (form.controls.iceThicknessBefore.errors?.['max']; as maxError) {
+        <p-message id="iceThicknessBefore-error-max" severity="error" size="small" variant="simple" class="pt-1">
+          {{ 'common.max-value-error' | transloco: { max: maxError.max } }}
+        </p-message>
+      }
+      @if (form.controls.iceThicknessBefore.errors?.['maxDecimals']; as maxDecimals) {
+        <p-message
+          id="iceThicknessBefore-error-maxDecimals"
+          severity="error"
+          size="small"
+          variant="simple"
+          class="pt-1"
+        >
+          {{ 'common.max-decimals-error' | transloco: { maxDecimals: maxDecimals.maxDecimals } }}
+        </p-message>
+      }
+    </div>
+
+    <div class="climate__form-item">
+      <label for="iceThicknessAfter">{{ 'common.ice-thickness-after-support-frontier' | transloco }}</label>
+
+      <p-inputgroup>
+        <input
+          pInputText
+          type="number"
+          id="iceThicknessAfter"
+          formControlName="iceThicknessAfter"
+          [min]="constraints.iceThickness.min"
+          [max]="constraints.iceThickness.max"
+          step="0.1"
+          required
+          [attr.aria-invalid]="form.controls.iceThicknessAfter.invalid || null"
+          [attr.aria-errormessage]="getErrorIds('iceThicknessAfter', ['min', 'max', 'maxDecimals'])"
+        />
+        <p-inputgroup-addon>cm</p-inputgroup-addon>
+      </p-inputgroup>
+
+      @if (form.controls.iceThicknessAfter.errors?.['min']; as minError) {
+        <p-message id="iceThicknessAfter-error-min" severity="error" size="small" variant="simple" class="pt-1">
+          {{ 'common.min-value-error' | transloco: { min: minError.min } }}
+        </p-message>
+      } @else if (form.controls.iceThicknessAfter.errors?.['max']; as maxError) {
+        <p-message id="iceThicknessAfter-error-max" severity="error" size="small" variant="simple" class="pt-1">
+          {{ 'common.max-value-error' | transloco: { max: maxError.max } }}
+        </p-message>
+      }
+      @if (form.controls.iceThicknessAfter.errors?.['maxDecimals']; as maxDecimals) {
+        <p-message id="iceThicknessAfter-error-maxDecimals" severity="error" size="small" variant="simple" class="pt-1">
+          {{ 'common.max-decimals-error' | transloco: { maxDecimals: maxDecimals.maxDecimals } }}
+        </p-message>
+      }
+    </div>
+  }
+
+  <div class="climate__btn-wrapper">
+    <button
+      app-btn
+      type="button"
+      (click)="calculateForm()"
+      [disabled]="!isFormValid() || isCalculatingLoad()"
+      [btnLoading]="isCalculatingLoad()"
+      data-testid="calculate-btn"
+    >
+      <app-icon icon="rocket_launch" />
+      <ng-container>{{ 'common.calculate' | transloco }}</ng-container>
+    </button>
+  </div>
+</form>

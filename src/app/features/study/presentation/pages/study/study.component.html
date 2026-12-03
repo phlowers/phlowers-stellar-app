@@ -1,0 +1,49 @@
+<app-study-header
+  [study]="study()"
+  (duplicateStudy)="duplicateStudy($event)"
+  (openModifyStudyModal)="openModifyStudyModal()"
+/>
+@if (study()) {
+  <app-new-study-modal
+    [(isOpen)]="isNewStudyModalOpen"
+    mode="modify"
+    [studyUuid]="study()!.uuid"
+    [titleInput]="study()!.title"
+    [descriptionInput]="study()!.description ?? ''"
+    (refreshStudy)="refreshStudy($event)"
+  />
+}
+<div class="mt-6">
+  <p-tabs value="sections">
+    <p-tablist>
+      <p-tab value="sections" data-testid="sections-tab">{{ 'study.tabs.sections' | transloco }}</p-tab>
+      <p-tab value="studyStates" disabled="true" data-testid="study-states-tab">{{
+        'study.tabs.saved-states' | transloco
+      }}</p-tab>
+      <p-tab value="measurements" disabled="true" data-testid="measurements-tab">{{
+        'study.tabs.measurements' | transloco
+      }}</p-tab>
+      <p-tab value="groundAndObstacles" disabled="true" data-testid="ground-obstacles-tab">{{
+        'study.tabs.ground-obstacles' | transloco
+      }}</p-tab>
+    </p-tablist>
+    <p-tabpanels class="px-0">
+      <p-tabpanel value="sections">
+        <app-sections-tab
+          [study]="study()"
+          (createOrUpdateSection)="createOrUpdateSection($event)"
+          (deleteSection)="deleteSection($event)"
+          (duplicateSection)="duplicateSection($event)"
+          (addInitialCondition)="addInitialCondition($event)"
+          (updateInitialCondition)="updateInitialCondition($event)"
+          (deleteInitialCondition)="deleteInitialCondition($event)"
+          (duplicateInitialCondition)="duplicateInitialCondition($event)"
+          (setInitialCondition)="setInitialCondition($event)"
+        />
+      </p-tabpanel>
+      <p-tabpanel value="initialState"> </p-tabpanel>
+      <p-tabpanel value="studyState"> </p-tabpanel>
+      <p-tabpanel value="measurements"> </p-tabpanel>
+    </p-tabpanels>
+  </p-tabs>
+</div>

@@ -13,22 +13,9 @@
       "root": "",
       "sourceRoot": "src",
       "prefix": "app",
-      "i18n": {
-        "sourceLocale": "en-US",
-        "locales": {
-          "fr": {
-            "translation": "assets/i18n/messages.fr.xlf",
-            "baseHref": "/"
-          },
-          "en": {
-            "translation": "assets/i18n/messages.xlf",
-            "baseHref": "/"
-          }
-        }
-      },
       "architect": {
         "build": {
-          "builder": "@angular-devkit/build-angular:application",
+          "builder": "@angular/build:application",
           "options": {
             "preserveSymlinks": true,
             "allowedCommonJsDependencies": [
@@ -52,8 +39,7 @@
             },
             "index": "src/index.html",
             "polyfills": [
-              "zone.js",
-              "@angular/localize/init"
+              "zone.js"
             ],
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
@@ -64,45 +50,49 @@
               }
             ],
             "styles": [
-              "src/app/ui/styles/styles.scss"
+              "src/styles/styles.scss"
             ],
             "stylePreprocessorOptions": {
               "includePaths": [
-                "src/app/ui/styles/abstracts"
+                "src/styles/abstracts"
               ]
             },
-            "scripts": [
-              "./node_modules/plotly.js-dist-min/plotly.min.js"
-            ],
+            "scripts": [],
             "webWorkerTsConfig": "tsconfig.worker.json"
           },
           "configurations": {
             "fr": {
               "baseHref": "/",
-              "localize": ["fr"],
               "optimization": {
                   "scripts": true,
-                  "styles": true,
+                  "styles": {
+                      "minify": true,
+                      "inlineCritical": false
+                  },
                   "fonts": false
               }
             },
             "en": {
               "baseHref": "/",
-              "localize": ["en"],
               "optimization": {
                   "scripts": true,
-                  "styles": true,
+                  "styles": {
+                      "minify": true,
+                      "inlineCritical": false
+                  },
                   "fonts": false
               }
             },
             "production": {
-              "localize": ["fr"],
               "baseHref": "/",
               "extractLicenses": false,
               "sourceMap": true,
               "optimization": {
                   "scripts": true,
-                  "styles": true,
+                  "styles": {
+                      "minify": true,
+                      "inlineCritical": false
+                  },
                   "fonts": false
               },
               "budgets": [
@@ -126,6 +116,20 @@
                 {
                   "replace": "src/environments/environment.ts",
                   "with": "src/environments/environment.development.ts"
+                },
+                {
+                  "replace": "src/app/dev-routes.ts",
+                  "with": "src/app/dev-routes.development.ts"
+                }
+              ],
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "public"
+                },
+                {
+                  "glob": "**/*",
+                  "input": "dev-assets"
                 }
               ]
             },
@@ -141,7 +145,8 @@
             "headers": {
               "Cross-Origin-Opener-Policy": "same-origin",
               "Cross-Origin-Embedder-Policy": "require-corp"
-            }
+            },
+            "middlewares": ["./dev-mock/oidc-middleware.mjs"]
           },
           "configurations": {
             "production": {
@@ -155,18 +160,6 @@
             }
           },
           "defaultConfiguration": "development"
-        },
-        "extract-i18n": {
-          "builder": "ng-extract-i18n-merge:ng-extract-i18n-merge",
-          "options": {
-            "buildTarget": "phlowers-stellar-app:build",
-            "format": "xlf2",
-            "outputPath": "src/translations",
-            "targetFiles": [
-              "messages.fr.xlf",
-              "messages.xlf"
-            ]
-          }
         },
         "lint": {
           "builder": "@angular-eslint/builder:lint",
@@ -185,5 +178,31 @@
     "schematicCollections": [
       "angular-eslint"
     ]
+  },
+  "schematics": {
+    "@schematics/angular:component": {
+      "type": "component"
+    },
+    "@schematics/angular:directive": {
+      "type": "directive"
+    },
+    "@schematics/angular:service": {
+      "type": "service"
+    },
+    "@schematics/angular:guard": {
+      "typeSeparator": "."
+    },
+    "@schematics/angular:interceptor": {
+      "typeSeparator": "."
+    },
+    "@schematics/angular:module": {
+      "typeSeparator": "."
+    },
+    "@schematics/angular:pipe": {
+      "typeSeparator": "."
+    },
+    "@schematics/angular:resolver": {
+      "typeSeparator": "."
+    }
   }
 }

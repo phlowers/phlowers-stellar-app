@@ -8,7 +8,8 @@ export const environment = {
   production: false,
   apiUrl: 'http://localhost:8080',
   version: '0.0.0',
-  buildTime: '2025-05-14T02:20:46.200198',
+  gitHash: 'dev',
   appName: 'STELLAR',
+  timeZone: 'Europe/Paris',
   changelogUrl: 'https://api.github.com/repos/phlowers/mechaphlowers/releases'
 };
