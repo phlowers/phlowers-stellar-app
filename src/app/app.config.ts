@@ -35,8 +35,11 @@ import { firstValueFrom } from 'rxjs';
  * Application initializer factory.
  *
  * Enforces the V2 startup sequence:
- * 1. StorageService.setPersistentStorage()
- * 2. StorageService.createDatabase()
+ * 1. StorageService.createDatabase() — called before any await: the blocking
+ *    initial navigation starts alongside this initializer, and its guards
+ *    (authGuard) read `StorageService.db`.
+ * 2. StorageService.setPersistentStorage() — not awaited: the browser's answer
+ *    gates nothing at startup, and a failure must not stop the app from booting.
  * 3. AuthService.initialize() — cache-first: resolves instantly when a
  *    previously-authenticated OIDC user is cached, running the network
  *    resync in the background (does not block this initializer).
@@ -79,8 +82,11 @@ export async function initializeApp(): Promise<void> {
 
   await Promise.all([
     (async () => {
-      await storageService.setPersistentStorage();
+      // Must stay before the first await, otherwise authGuard can run with an undefined db.
       await storageService.createDatabase();
+      storageService.setPersistentStorage().catch((err) => {
+        logger.warn('StorageService: persistent storage request failed', err);
+      });
       await authService.initialize();
     })(),
     (async () => {

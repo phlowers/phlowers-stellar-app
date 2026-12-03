@@ -78,6 +78,34 @@ describe('initializeApp', () => {
     expect(mockAuthService.initialize).toHaveBeenCalled();
   });
 
+  it('should create the database before its first await, so the initial navigation guards can read it', async () => {
+    const promise = TestBed.runInInjectionContext(() => initializeApp());
+
+    // Checked before awaiting anything: the router starts the initial
+    // navigation one microtask after the initializers are called.
+    expect(mockStorageService.createDatabase).toHaveBeenCalled();
+    await promise;
+  });
+
+  it('should not wait for the persistent storage request', async () => {
+    mockStorageService.setPersistentStorage.mockReturnValue(new Promise(() => undefined));
+
+    await TestBed.runInInjectionContext(() => initializeApp());
+
+    expect(mockAuthService.initialize).toHaveBeenCalled();
+  });
+
+  it('should log a warning if the persistent storage request fails, without rejecting', async () => {
+    mockStorageService.setPersistentStorage.mockRejectedValue(new Error('persist failed'));
+
+    await TestBed.runInInjectionContext(() => initializeApp());
+
+    expect(mockLoggerService.warn).toHaveBeenCalledWith(
+      'StorageService: persistent storage request failed',
+      expect.any(Error)
+    );
+  });
+
   it('should set the <html> lang attribute to the runtime language', async () => {
     mockAppConfigService.loadDefaultLang.mockResolvedValue('fr');
 
