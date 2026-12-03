@@ -83,6 +83,7 @@ export class LoadFormsService {
    * restoration that follows a failure redraws the plot, which clears `PlotService.error`.
    */
   readonly calculationError = signal<TaskError | DataError | null>(null);
+
   /** Engine study the charge case was last pushed to — a rebuilt study (studio reopened) needs it again. */
   private readonly lastLoadedEngineStudyId = signal(0);
   // Load case switches in flight, counted because a quick switch overlaps the previous one. The engine outputs

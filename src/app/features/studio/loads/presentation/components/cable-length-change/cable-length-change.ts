@@ -60,7 +60,7 @@ export class CableLengthChangeComponent {
 
   readonly isLoading = signal(false);
   readonly error = signal<string | null>(null);
-  /** Whether the form has been modified since the last save (RG.LON-CAB.ENR-BTN.1). */
+  /** Whether the form has been modified since the last save (a successful Calculate saves; RG.LON-CAB.ENR-BTN.1). */
   readonly isDirtySinceLastSave = signal(false);
 
   readonly form = this.fb.group<CableLengthChangeFormControls>({

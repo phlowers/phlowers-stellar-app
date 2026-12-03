@@ -212,14 +212,14 @@ export class CableSupportManipComponent {
 
   private _previousChargeUuid: string | null | undefined = undefined;
 
-  // Re-populate the form when the active load case changes so that each
-  // (support, charge) pair shows its own saved manipulation.
   // Back to the saved values once a failed calculation restored the load case
   private readonly _reloadOnRestore = effect(() => {
     if (!this.loadFormsService.restoredLoadCase()) return;
     untracked(() => this.onSupportChange(this.form.controls.support.value));
   });
 
+  // Re-populate the form when the active load case changes so that each
+  // (support, charge) pair shows its own saved manipulation.
   private readonly _reloadOnChargeChange = effect(() => {
     const chargeUuid = this.spanService.section()?.selected_charge_uuid ?? null;
     if (chargeUuid === this._previousChargeUuid) return;

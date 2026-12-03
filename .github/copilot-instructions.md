@@ -184,9 +184,29 @@ whose behavior, parameters, defaults, or contract changed.
   after adding a second one).
 - Public API TSDoc (services, helpers, components) must describe the current behavior, including new methods and
   new obligations for callers.
-- Scope: only the code touched by the change — do not rewrite unrelated comments.
+- Scope: the code touched by the change **and every comment that describes it, wherever it lives** — do not rewrite
+  comments that are unrelated to the change.
 - Do not add comments that merely restate the code or a constant's name.
 - Update the related developer documentation (`docs-sphinx`, both `en` and `fr`) when the documented behavior changes.
+
+### Mandatory comment pass before finishing (not optional, not "if time allows")
+
+A comment is stale as soon as it names something that no longer exists or no longer behaves that way. Editing the
+lines around it is **not** enough: before reporting the task as done, run this pass on the whole change.
+
+1. **Read every comment of the diff** (`git diff`, TSDoc, inline, header, spec `describe`/`it` text, `deadcode.md`
+   entries), including comments on lines that were not edited but sit in a touched block. Check each one against the
+   final code, not against the code as it was when you wrote it (a comment written early in the task drifts).
+2. **Search the repo for what the change removed, renamed or re-purposed**: method / signal / constant names, button
+   or UI labels ("Save", "Calculate"…), user-flow wording ("saved or only calculated"), requirement IDs, task or
+   file names. `rg` each one in `src/`, `stellar-engine/`, `docs-sphinx/` (both `en` and `fr`) and fix the comments and
+   docs that still describe the old behavior, **even in files that are not in the diff**.
+3. **Check placement**: a comment must sit directly above the member it describes (do not stack the comments of two
+   members above the first one when inserting a new member between them).
+4. **Check ripple effects**: when a method changes its return value, side effects, error handling or obligations for
+   callers, update its TSDoc and the TSDoc/comments of its callers that describe that contract.
+5. **Report it**: end the task with one line listing the comments / docs updated (or "no comment impacted" with the
+   terms that were searched). A task whose final report omits this line is incomplete.
 
 ---
 

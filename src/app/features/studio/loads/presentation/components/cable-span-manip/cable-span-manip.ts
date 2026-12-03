@@ -86,9 +86,9 @@ export class CableSpanManipComponent implements OnInit {
   private readonly notificationService = inject(NotificationService);
 
   readonly isLoading = signal(false);
-  /** Whether the form has been modified since the last save. */
+  /** Whether the form has been modified since the last save (a successful Calculate saves). */
   readonly isDirtySinceLastSave = signal(false);
-  // Whether the selected span has a manipulation to delete, saved or only calculated
+  // Whether the selected span has a manipulation to delete, saved in the section or only in the load case
   readonly canDelete = signal(false);
 
   readonly form = this.fb.group<CableSpanManipFormControls>({
@@ -203,14 +203,14 @@ export class CableSpanManipComponent implements OnInit {
 
   private _previousChargeUuid: string | null | undefined = undefined;
 
-  // Re-populate the form when the active load case changes so that each
-  // (span, charge) pair shows its own saved manipulation.
   // Back to the saved values once a failed calculation restored the load case
   private readonly _reloadOnRestore = effect(() => {
     if (!this.loadFormsService.restoredLoadCase()) return;
     untracked(() => this.onScopeChange(this.form.controls.spanUuid.value));
   });
 
+  // Re-populate the form when the active load case changes so that each
+  // (span, charge) pair shows its own saved manipulation.
   private readonly _reloadOnChargeChange = effect(() => {
     const chargeUuid = this.spanService.section()?.selected_charge_uuid ?? null;
     if (chargeUuid === this._previousChargeUuid) return;
