@@ -11,10 +11,35 @@ import pytest
 from mechaphlowers.config import options
 
 from stellar_engine.core.config import engine as engine_config
+from stellar_engine.tools.papoto import calculate_papoto
+from stellar_engine.tools.tangent_aiming import calculate_tangent_aiming
 
 BANDED_JACOBIAN = "solver.acceleration.banded_jacobian.active"
 RELAX_RATIO = "solver.balance_solver_load_params.relax_ratio"
 RELAX_POWER = "solver.balance_solver_load_params.relax_power"
+
+PAPOTO_INPUTS = {
+    "spanLength": 498.565922913587,
+    "HL": 0.0,
+    "VL": 97.4327311161033,
+    "HR": 162.614599621714,
+    "VR": 88.6907631859419,
+    "H1": 5.1134354937127,
+    "V1": 98.4518011880176,
+    "H2": 19.6314054626454,
+    "V2": 97.6289296721015,
+    "H3": 97.1475339907774,
+    "V3": 87.9335010245142,
+}
+
+TANGENT_AIMING_INPUTS = {
+    "spanLength": 400.0,
+    "angleToCableTangent": 100.003,
+    "angleToLeftSupport": 0.0,
+    "angleToRightSupport": 98.409,
+    "inputHeight": 10.0,
+    "distance": 0.0,
+}
 
 
 @pytest.fixture(autouse=True)
@@ -103,6 +128,35 @@ def test_valid_entry_is_applied_and_warns(key, value, caplog):
     assert result == {key: value}
     assert engine_config.get_engine_config()[key] == value
     assert f"Engine configuration overloaded: {key}" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("tool", "inputs", "prefix"),
+    [
+        (calculate_papoto, PAPOTO_INPUTS, "measure_uncertainty.papoto"),
+        (
+            calculate_tangent_aiming,
+            TANGENT_AIMING_INPUTS,
+            "measure_uncertainty.tangential_sighting",
+        ),
+    ],
+)
+def test_threshold_overload_drives_the_measure_uncertainty(
+    tool, inputs, prefix
+):
+    with pytest.warns(engine_config.EngineConfigWarning):
+        engine_config.set_engine_config(
+            {
+                f"{prefix}.threshold_active": True,
+                f"{prefix}.threshold_value": 0.03,
+            }
+        )
+
+    result = tool(inputs)
+
+    assert result["uncertainty"] == pytest.approx(
+        0.03 * result["parameter"], abs=0.1
+    )
 
 
 @pytest.mark.parametrize(

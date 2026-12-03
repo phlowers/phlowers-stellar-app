@@ -50,14 +50,37 @@ def test_papoto():
     assert isinstance(result["uncertainty"], float)
 
 
-def test_papoto_with_threshold_uncertainty_active(papoto_threshold):
+@pytest.mark.parametrize("threshold_value", [0.01, 0.05])
+def test_papoto_with_threshold_uncertainty_active(
+    papoto_threshold, threshold_value
+):
     papoto_threshold.threshold_active = True
-    papoto_threshold.threshold_value = 0.01
+    papoto_threshold.threshold_value = threshold_value
 
     result = calculate_papoto(INPUTS)
 
     assert isinstance(result["uncertainty"], float)
     # Static uncertainty: threshold_value * parameter
     np.testing.assert_allclose(
-        result["uncertainty"], 0.01 * result["parameter"], atol=0.1
+        result["uncertainty"], threshold_value * result["parameter"], atol=0.1
     )
+
+
+def test_papoto_threshold_inactive_ignores_threshold_value(papoto_threshold):
+    papoto_threshold.threshold_active = False
+    papoto_threshold.threshold_value = 0.05
+
+    result = calculate_papoto(INPUTS)
+
+    # Monte Carlo uncertainty, far below the static 0.05 * parameter
+    assert result["uncertainty"] < 0.05 * result["parameter"] / 2
+
+
+def test_papoto_threshold_does_not_change_parameter(papoto_threshold):
+    reference = calculate_papoto(INPUTS)
+    papoto_threshold.threshold_active = True
+
+    result = calculate_papoto(INPUTS)
+
+    assert result["parameter"] == reference["parameter"]
+    assert result["checkValidity"] == reference["checkValidity"]
