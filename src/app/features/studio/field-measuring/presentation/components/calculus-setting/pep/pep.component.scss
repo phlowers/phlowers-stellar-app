@@ -167,22 +167,22 @@
       grid-template-columns: var(--pep-grid-columns);
       grid-template-areas:
         'param incertainParam . .'
-        'param12 param23 param13 crit';
+        'param1 param2 param3 crit';
 
       @include app.max-bp(xl) {
         grid-template-areas:
           'param incertainParam'
-          'param12 param23'
-          'param13 crit';
+          'param1 param2'
+          'param3 crit';
       }
 
       @include app.max-bp(sm) {
         grid-template-areas:
           'param'
           'incertainParam'
-          'param12'
-          'param23'
-          'param13'
+          'param1'
+          'param2'
+          'param3'
           'crit';
       }
 
@@ -194,16 +194,16 @@
         grid-area: incertainParam;
       }
 
-      .param12 {
-        grid-area: param12;
+      .param1 {
+        grid-area: param1;
       }
 
-      .param23 {
-        grid-area: param23;
+      .param2 {
+        grid-area: param2;
       }
 
-      .param13 {
-        grid-area: param13;
+      .param3 {
+        grid-area: param3;
       }
 
       .crit {
