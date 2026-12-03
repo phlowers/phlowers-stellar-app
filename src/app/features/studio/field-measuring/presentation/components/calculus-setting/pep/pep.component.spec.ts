@@ -205,9 +205,9 @@ describe('Pep component', () => {
     expect(component.measureData().outputs.pep).toEqual(PEP_MOCK_RESULT);
     expect(getByTestId('pep-parameter')?.textContent?.trim()).toContain('2,000');
     expect(getByTestId('pep-uncertainty')?.textContent?.trim()).toContain('5.0');
-    expect(getByTestId('pep-parameter-1-2')?.textContent?.trim()).toContain('1,990');
-    expect(getByTestId('pep-parameter-2-3')?.textContent?.trim()).toContain('2,010');
-    expect(getByTestId('pep-parameter-1-3')?.textContent?.trim()).toContain('2,000');
+    expect(getByTestId('pep-parameter-1')?.textContent?.trim()).toContain('1,990');
+    expect(getByTestId('pep-parameter-2')?.textContent?.trim()).toContain('2,010');
+    expect(getByTestId('pep-parameter-3')?.textContent?.trim()).toContain('2,000');
     expect((getByTestId('pep-x-sight-1-input') as HTMLInputElement).disabled).toBe(false);
   });
 
