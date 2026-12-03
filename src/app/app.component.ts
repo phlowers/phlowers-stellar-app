@@ -12,7 +12,6 @@ import type { ToastCloseEvent } from 'primeng/types/toast';
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 import { AuthService } from '@services/auth/auth.service';
-import { StorageService } from '@services/storage/storage.service';
 import { NotificationService } from '@services/notification/notification.service';
 import { BOTTOM_RIGHT_TOAST_KEY } from '@services/notification/notification.constantes';
 import { CatalogUpdateService } from '@shared/catalog/services/catalog-update.service';
@@ -39,7 +38,6 @@ export class AppComponent implements OnInit {
   title = 'phlowers-stellar-app';
   protected readonly bottomRightToastKey = BOTTOM_RIGHT_TOAST_KEY;
 
-  private readonly storageService = inject(StorageService);
   private readonly notificationService = inject(NotificationService);
   private readonly workerService = inject(WorkerPythonService);
   private readonly authService = inject(AuthService);
@@ -66,16 +64,6 @@ export class AppComponent implements OnInit {
 
   protected onBottomRightToastClose(event: ToastCloseEvent): void {
     this.notificationService.release(event.message);
-  }
-
-  async setupWorker() {
-    try {
-      this.workerService.setup();
-      await this.storageService.setPersistentStorage();
-      await this.storageService.createDatabase();
-    } catch (err) {
-      this.logger.error('Error creating database', err);
-    }
   }
 
   ngOnInit() {
