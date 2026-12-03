@@ -145,7 +145,9 @@ export class WorkerPythonService {
         this.times.set({ ...this.times(), importTime: data.importTime });
         this._ready.next(true);
         const activateDebugLogs = localStorage.getItem('activateDebugLogs') === 'true';
-        this.runTask(Task.setLogLevel, { activateDebugLogs });
+        this.runTask(Task.setLogLevel, { activateDebugLogs }).catch((error: unknown) => {
+          this.logger.error('Python log level could not be applied', error);
+        });
         void this.applyEngineConfig();
       } else if (data.id) {
         const handler = this.handlerMap[data.id];
