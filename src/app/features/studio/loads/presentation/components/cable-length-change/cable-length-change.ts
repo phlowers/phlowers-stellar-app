@@ -11,6 +11,7 @@ import { InputText } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { MessageModule } from 'primeng/message';
 import { CableModification } from '@shared/domain';
+import { ChargeData } from '@shared/domain/models/charge.model';
 import { PlotService } from '@services/plot/plot.service';
 import { PlotSpanService } from '@services/plot/plot-span.service';
 import { PlotOptionsService } from '@services/plot/plot-options.service';
@@ -202,6 +203,12 @@ export class CableLengthChangeComponent {
       });
     });
 
+    // Back to the saved values once a failed calculation restored the load case
+    effect(() => {
+      if (!this.loadFormsService.restoredLoadCase()) return;
+      untracked(() => this.onScopeChange(this.form.controls.spanUuid.value));
+    });
+
     // Re-populate the form for the current span when the active load case changes
     effect(() => {
       const chargeUuid = this.spanService.section()?.selected_charge_uuid ?? null;
@@ -319,17 +326,23 @@ export class CableLengthChangeComponent {
     }
   }
 
-  /** Saves the load case in the study (which recalculates the state), then reloads the section. */
+  /**
+   * Saves the load case in the study once its calculation succeeds, then reloads the section. On failure nothing is
+   * saved, the error is shown, and the form goes back to the saved values (restored by the load forms service).
+   */
   async calculateCableLength(): Promise<void> {
     if (this.form.invalid) return;
     this.isLoading.set(true);
     this.error.set(null);
     try {
-      await this.loadFormsService.saveTemporaryLoadDataInSection();
-      this.hasSavedModification.set(false);
-      await this.reloadSectionFromDb();
-      this.isDirtySinceLastSave.set(false);
-      const workerError = this.plotService.error();
+      const saved = await this.loadFormsService.saveTemporaryLoadDataInSection();
+      if (saved) {
+        this.hasSavedModification.set(false);
+        await this.reloadSectionFromDb();
+        this.isDirtySinceLastSave.set(false);
+      }
+      // After a failure, the restored plot no longer holds the error
+      const workerError = saved ? this.plotService.error() : this.loadFormsService.calculationError();
       this.error.set(workerError ? String(workerError) : null);
     } finally {
       this.isLoading.set(false);
@@ -337,37 +350,40 @@ export class CableLengthChangeComponent {
   }
 
   /**
-   * Deletes the modification of the selected span, then saves the load case without it, which recalculates the
-   * state: the engine and the saved load case still hold the modification until then.
+   * Recalculates the load case without the modification of the selected span, then deletes its record and saves the
+   * load case. If the recalculation fails, nothing is deleted and the form goes back to the saved values.
    */
   async deleteForm(): Promise<void> {
     const spanUuid = this.form.controls.spanUuid.value;
     const uuid = spanUuid ? (this.findCableModification(spanUuid)?.uuid ?? null) : null;
-    this.form.patchValue(
-      {
-        supportRef: 'LEFT',
-        modificationType: 'lengthening',
-        modifiedLengthCable: CABLE_LENGTH_CHANGE_FORM_DEFAULTS.modifiedLengthCable,
-        distanceSupportRef: CABLE_LENGTH_CHANGE_FORM_DEFAULTS.distanceSupportRef
-      },
-      { emitEvent: false }
-    );
-    if (spanUuid) {
-      this.deleteSelectedCableModification(spanUuid);
-    }
-    this.cableModificationsService.clearPreview();
-    this.hasSavedModification.set(true);
 
     this.isLoading.set(true);
     try {
-      if (uuid) {
-        await this.cableModificationsService.delete(uuid);
-        await this.reloadSectionFromDb();
-      }
+      const deleted = await this.loadFormsService.saveTemporaryLoadDataInSection({
+        mutate: (data) => {
+          if (spanUuid) this.removeCableModification(data, spanUuid);
+        },
+        persistSectionChanges: async () => {
+          if (!uuid) return;
+          await this.cableModificationsService.delete(uuid);
+          await this.reloadSectionFromDb();
+        }
+      });
+      if (!deleted) return;
+      this.form.patchValue(
+        {
+          supportRef: 'LEFT',
+          modificationType: 'lengthening',
+          modifiedLengthCable: CABLE_LENGTH_CHANGE_FORM_DEFAULTS.modifiedLengthCable,
+          distanceSupportRef: CABLE_LENGTH_CHANGE_FORM_DEFAULTS.distanceSupportRef
+        },
+        { emitEvent: false }
+      );
+      this.cableModificationsService.clearPreview();
+      this.hasSavedModification.set(true);
       if (spanUuid) {
         this.cableModificationsService.clearPersistedFormData(spanUuid);
       }
-      await this.loadFormsService.saveTemporaryLoadDataInSection();
     } catch (error: unknown) {
       this.logger.error('Failed to delete cable modification', error);
       this.notificationService.error(this.translocoService.translate('shared.global-error-handler.unexpected-error'));
@@ -434,13 +450,8 @@ export class CableLengthChangeComponent {
     return nextCableModification;
   }
 
-  private deleteSelectedCableModification(spanUuid: string): void {
-    const temporaryLoadData = this.plotService.temporaryLoadData;
-    if (!temporaryLoadData) {
-      return;
-    }
-
-    temporaryLoadData.cableModifParams = (temporaryLoadData.cableModifParams ?? []).filter(
+  private removeCableModification(data: ChargeData, spanUuid: string): void {
+    data.cableModifParams = (data.cableModifParams ?? []).filter(
       (cableModification) => cableModification.spanUuid !== spanUuid
     );
   }

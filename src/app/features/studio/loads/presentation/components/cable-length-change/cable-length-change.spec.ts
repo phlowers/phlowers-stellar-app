@@ -13,6 +13,10 @@ import { PlotSpanService } from '@services/plot/plot-span.service';
 import { PlotOptionsService } from '@services/plot/plot-options.service';
 import { CableModificationsService } from '../../services/cableModifications.service';
 import { LoadFormsService } from '../../services/loadForms.service';
+import { fakeFailedSaveLoadCase, fakeSaveLoadCase } from '@features/studio/loads/presentation/services/load-forms.mock';
+import { SaveLoadCaseOptions } from '@features/studio/loads/presentation/services/load-forms.interfaces';
+import { ChargeData } from '@shared/domain/models/charge.model';
+import { TaskError } from '@services/worker_python/tasks/types';
 import { Section } from '@shared/domain';
 import { Study } from '@shared/domain/models/study.model';
 
@@ -54,6 +58,8 @@ describe('CableLengthChangeComponent', () => {
   const getByTestId = (testId: string): HTMLElement | null =>
     fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
 
+  const temporaryLoadData = () => (mockPlotService as unknown as { temporaryLoadData?: ChargeData }).temporaryLoadData;
+
   beforeEach(async () => {
     mockPlotService = {
       study: createSignalMock(null),
@@ -92,7 +98,11 @@ describe('CableLengthChangeComponent', () => {
 
     mockLoadFormsService = {
       calculateLoad: vi.fn().mockResolvedValue(undefined),
-      saveTemporaryLoadDataInSection: vi.fn().mockResolvedValue(undefined)
+      restoredLoadCase: signal(0),
+      calculationError: signal(null),
+      saveTemporaryLoadDataInSection: vi.fn(
+        fakeSaveLoadCase(mockPlotService as unknown as { temporaryLoadData?: ChargeData })
+      )
     } as unknown as vi.Mocked<LoadFormsService>;
 
     await TestBed.configureTestingModule({
@@ -323,6 +333,7 @@ describe('CableLengthChangeComponent', () => {
       mockPlotService.study.mockReturnValue({ uuid: 'study-uuid-1' } as unknown as Study);
       mockLoadFormsService.saveTemporaryLoadDataInSection.mockImplementation(async () => {
         callOrder.push('save');
+        return true;
       });
       mockCableModificationsService.getStudy.mockImplementation(async () => {
         callOrder.push('reload');
@@ -358,19 +369,47 @@ describe('CableLengthChangeComponent', () => {
       expect(component.error()).toBe('CALCULATION_ERROR');
     });
 
+    it('AC1: should show the error and go back to the saved values when the calculation fails', async () => {
+      fillValidForm();
+      mockPlotService.study.mockReturnValue({ uuid: 'study-uuid-1' } as unknown as Study);
+      mockLoadFormsService.calculationError.set(TaskError.CALCULATION_ERROR);
+      mockLoadFormsService.saveTemporaryLoadDataInSection.mockImplementation(
+        fakeFailedSaveLoadCase(mockPlotService as unknown as { temporaryLoadData?: ChargeData }, mockLoadFormsService, {
+          cableModifParams: [
+            {
+              uuid: 'mod-uuid',
+              spanUuid: 'support-uuid-1',
+              supportRef: 'LEFT',
+              modificationType: 'lengthening',
+              modifiedLengthCable: 1,
+              distanceSupportRef: 5
+            }
+          ]
+        } as unknown as ChargeData)
+      );
+
+      await component.calculateCableLength();
+      TestBed.flushEffects();
+
+      expect(mockCableModificationsService.getStudy).not.toHaveBeenCalled();
+      expect(component.form.controls.modifiedLengthCable.value).toBe(1);
+      expect(component.error()).toBe(TaskError.CALCULATION_ERROR);
+      expect(component.isLoading()).toBe(false);
+    });
+
     it('AC3: should set isLoading to true during the save then false after', async () => {
       fillValidForm();
-      let resolveTask!: () => void;
+      let resolveTask!: (saved: boolean) => void;
       mockLoadFormsService.saveTemporaryLoadDataInSection.mockImplementation(
         () =>
-          new Promise<void>((res) => {
+          new Promise<boolean>((res) => {
             resolveTask = res;
           })
       );
 
       const promise = component.calculateCableLength();
       expect(component.isLoading()).toBe(true);
-      resolveTask();
+      resolveTask(true);
       await promise;
       expect(component.isLoading()).toBe(false);
     });
@@ -402,7 +441,7 @@ describe('CableLengthChangeComponent', () => {
   // deleteForm()
   // ---------------------------------------------------------------------------
   describe('deleteForm()', () => {
-    it('AC3: should drop the modification from the load case, delete it, then save the load case once', async () => {
+    it('AC2: should drop the modification from the load case, calculate, then delete the record', async () => {
       component.form.controls.spanUuid.setValue('support-uuid-1');
       mockSpanService.section.set({
         ...mockSection,
@@ -414,23 +453,55 @@ describe('CableLengthChangeComponent', () => {
           { uuid: 'other', spanUuid: 'other-span' }
         ]
       };
-      const callOrder: string[] = [];
-      mockCableModificationsService.delete.mockImplementation(async () => {
-        callOrder.push('delete');
-      });
-      mockLoadFormsService.saveTemporaryLoadDataInSection.mockImplementation(async () => {
-        const params = (mockPlotService as unknown as { temporaryLoadData: { cableModifParams: { uuid: string }[] } })
-          .temporaryLoadData.cableModifParams;
-        callOrder.push(`save:${params.map((m) => m.uuid).join()}`);
-      });
 
       await component.deleteForm();
 
-      expect(callOrder).toEqual(['delete', 'save:other']);
+      expect(temporaryLoadData()?.cableModifParams.map((m) => m.uuid)).toEqual(['other']);
+      expect(mockCableModificationsService.delete).toHaveBeenCalledWith('mod-uuid');
+      expect(mockLoadFormsService.saveTemporaryLoadDataInSection).toHaveBeenCalledOnce();
+      expect(mockLoadFormsService.saveTemporaryLoadDataInSection.mock.invocationCallOrder[0]).toBeLessThan(
+        mockCableModificationsService.delete.mock.invocationCallOrder[0]
+      );
+      expect(component.hasSavedModification()).toBe(true);
       expect(component.isLoading()).toBe(false);
     });
 
-    it('should call cableModificationsService.delete when a modification exists for the selected span', () => {
+    it('AC3: should delete nothing and go back to the saved values when the recalculation fails', async () => {
+      component.form.patchValue({ spanUuid: 'support-uuid-1', modifiedLengthCable: 3 }, { emitEvent: false });
+      mockSpanService.section.set({
+        ...mockSection,
+        cable_modifications: [{ uuid: 'mod-uuid', spanUuid: 'support-uuid-1' }]
+      } as unknown as Section);
+      mockLoadFormsService.saveTemporaryLoadDataInSection.mockImplementation(
+        fakeFailedSaveLoadCase(mockPlotService as unknown as { temporaryLoadData?: ChargeData }, mockLoadFormsService, {
+          cableModifParams: [
+            {
+              uuid: 'mod-uuid',
+              spanUuid: 'support-uuid-1',
+              supportRef: 'LEFT',
+              modificationType: 'lengthening',
+              modifiedLengthCable: 1,
+              distanceSupportRef: 5
+            }
+          ]
+        } as unknown as ChargeData)
+      );
+
+      await component.deleteForm();
+      TestBed.flushEffects();
+
+      const [options] = mockLoadFormsService.saveTemporaryLoadDataInSection.mock.calls[0] as [SaveLoadCaseOptions];
+      expect(options.mutate).toEqual(expect.any(Function));
+      expect(options.persistSectionChanges).toEqual(expect.any(Function));
+      expect(mockCableModificationsService.delete).not.toHaveBeenCalled();
+      expect(mockCableModificationsService.clearPersistedFormData).not.toHaveBeenCalled();
+      expect(component.form.controls.modifiedLengthCable.value).toBe(1);
+      // A saved modification can still be deleted
+      expect(component.hasSavedModification()).toBe(false);
+      expect(component.isLoading()).toBe(false);
+    });
+
+    it('should call cableModificationsService.delete when a modification exists for the selected span', async () => {
       component.form.controls.spanUuid.setValue('support-uuid-1');
       mockSpanService.section.set({
         ...mockSection,
@@ -446,7 +517,7 @@ describe('CableLengthChangeComponent', () => {
         ]
       } as unknown as Section);
 
-      component.deleteForm();
+      await component.deleteForm();
 
       expect(mockCableModificationsService.delete).toHaveBeenCalledWith('mod-uuid');
     });
@@ -475,7 +546,7 @@ describe('CableLengthChangeComponent', () => {
       expect(component.isLoading()).toBe(false);
     });
 
-    it('should log, notify and clear isLoading without saving the load case when delete rejects', async () => {
+    it('should log, notify and clear isLoading without clearing the form data when delete rejects', async () => {
       const logger = TestBed.inject(LoggerService);
       const notificationService = TestBed.inject(NotificationService);
       const loggerSpy = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
@@ -492,7 +563,7 @@ describe('CableLengthChangeComponent', () => {
 
       expect(loggerSpy).toHaveBeenCalledWith('Failed to delete cable modification', failure);
       expect(notifySpy).toHaveBeenCalledOnce();
-      expect(mockLoadFormsService.saveTemporaryLoadDataInSection).not.toHaveBeenCalled();
+      expect(mockCableModificationsService.clearPersistedFormData).not.toHaveBeenCalled();
       expect(component.isLoading()).toBe(false);
     });
 
@@ -737,10 +808,10 @@ describe('CableLengthChangeComponent', () => {
   // deleteForm() — null scope branch (line 247)
   // ---------------------------------------------------------------------------
   describe('deleteForm() — null scope', () => {
-    it('should not call delete or clearPersistedFormData when scope is null', () => {
+    it('should not call delete or clearPersistedFormData when scope is null', async () => {
       component.form.controls.spanUuid.setValue(null);
 
-      component.deleteForm();
+      await component.deleteForm();
 
       expect(mockCableModificationsService.delete).not.toHaveBeenCalled();
       expect(mockCableModificationsService.clearPersistedFormData).not.toHaveBeenCalled();

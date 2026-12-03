@@ -15,7 +15,10 @@ import { CableSupportManipService } from '../../services/cableSupportManip.servi
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { NotificationService } from '@services/notification/notification.service';
 import { Section } from '@shared/domain';
+import { ChargeData } from '@shared/domain/models/charge.model';
 import { LoadFormsService } from '../../services/loadForms.service';
+import { fakeFailedSaveLoadCase, fakeSaveLoadCase } from '@features/studio/loads/presentation/services/load-forms.mock';
+import { SaveLoadCaseOptions } from '@features/studio/loads/presentation/services/load-forms.interfaces';
 
 const mockSection: Partial<Section> = {
   uuid: 'section-uuid-1',
@@ -68,7 +71,9 @@ describe('CableSupportManipComponent', () => {
 
     mockLoadFormsService = {
       calculateLoad: vi.fn().mockResolvedValue(undefined),
-      saveTemporaryLoadDataInSection: vi.fn().mockResolvedValue(undefined)
+      restoredLoadCase: signal(0),
+      calculationError: signal(null),
+      saveTemporaryLoadDataInSection: vi.fn(fakeSaveLoadCase(mockPlotService))
     } as unknown as vi.Mocked<LoadFormsService>;
 
     await TestBed.configureTestingModule({
@@ -956,7 +961,7 @@ describe('CableSupportManipComponent', () => {
       expect(mockNotificationService.success).toHaveBeenCalled();
     });
 
-    it('AC2: should save the manipulation, reload the section, then save the load case, once each', async () => {
+    it('AC2: should calculate, then save the manipulation and reload the section, then save the load case', async () => {
       const callOrder: string[] = [];
       mockCableSupportManipService.save.mockImplementation(async () => {
         callOrder.push('manip-save');
@@ -964,13 +969,16 @@ describe('CableSupportManipComponent', () => {
       mockCableSupportManipService.reloadSection.mockImplementation(async () => {
         callOrder.push('reload');
       });
-      mockLoadFormsService.saveTemporaryLoadDataInSection.mockImplementation(async () => {
+      mockLoadFormsService.saveTemporaryLoadDataInSection.mockImplementation(async (options?: SaveLoadCaseOptions) => {
+        callOrder.push('calculate');
+        await options?.persistSectionChanges?.();
         callOrder.push('load-case-save');
+        return true;
       });
 
       await component.calculateSupportManip();
 
-      expect(callOrder).toEqual(['manip-save', 'reload', 'load-case-save']);
+      expect(callOrder).toEqual(['calculate', 'manip-save', 'reload', 'load-case-save']);
       expect(mockLoadFormsService.calculateLoad).not.toHaveBeenCalled();
     });
 
@@ -983,12 +991,40 @@ describe('CableSupportManipComponent', () => {
       expect(mockLoadFormsService.saveTemporaryLoadDataInSection).toHaveBeenCalledOnce();
     });
 
-    it('AC3: should notify the error, skip the load-case save and clear isLoading when save rejects', async () => {
+    it('AC1: should save nothing, not notify and go back to the saved values when the calculation fails', async () => {
+      component.form.controls.shiftingClampLength.setValue(2);
+      mockLoadFormsService.saveTemporaryLoadDataInSection.mockImplementation(
+        fakeFailedSaveLoadCase(mockPlotService, mockLoadFormsService, {
+          supportManipParams: [
+            {
+              uuid: 'manip-uuid-1',
+              supportUuid: 'support-uuid-1',
+              chargeUuid: 'charge-uuid-1',
+              manip1: { type: 'crane', vertDisplacement: 5, anchoring: 'without_chain', lateralDistance: 0 },
+              manip2: null
+            }
+          ]
+        } as unknown as ChargeData)
+      );
+
+      await component.calculateSupportManip();
+      TestBed.flushEffects();
+
+      expect(mockCableSupportManipService.save).not.toHaveBeenCalled();
+      expect(mockCableSupportManipService.reloadSection).not.toHaveBeenCalled();
+      expect(mockNotificationService.success).not.toHaveBeenCalled();
+      expect(component.form.controls.manip1Type.value).toBe('crane');
+      expect(component.form.controls.vertDisplacement.value).toBe(5);
+      expect(component.canDelete()).toBe(true);
+      expect(component.isLoading()).toBe(false);
+    });
+
+    it('AC3: should notify the error, skip the reload and clear isLoading when save rejects', async () => {
       mockCableSupportManipService.save.mockRejectedValue(new Error('fail'));
       await component.calculateSupportManip();
       expect(mockNotificationService.error).toHaveBeenCalled();
       expect(mockNotificationService.success).not.toHaveBeenCalled();
-      expect(mockLoadFormsService.saveTemporaryLoadDataInSection).not.toHaveBeenCalled();
+      expect(mockCableSupportManipService.reloadSection).not.toHaveBeenCalled();
       expect(component.isLoading()).toBe(false);
     });
 
@@ -1004,7 +1040,7 @@ describe('CableSupportManipComponent', () => {
   // deleteForm()
   // ---------------------------------------------------------------------------
   describe('deleteForm()', () => {
-    it('AC3: should drop the manipulation from the load case before saving it, which recalculates the state', async () => {
+    it('AC2: should drop the manipulation from the load case, calculate, then delete the record', async () => {
       mockPlotSpanService.section.set({
         ...mockSection,
         selected_charge_uuid: 'charge-uuid-1',
@@ -1019,18 +1055,55 @@ describe('CableSupportManipComponent', () => {
           { uuid: 'other', supportUuid: 'other-support', chargeUuid: 'charge-uuid-1' }
         ]
       } as unknown as PlotService['temporaryLoadData'];
-      const callOrder: string[] = [];
-      mockCableSupportManipService.delete.mockImplementation(async () => {
-        callOrder.push('delete');
-      });
-      mockLoadFormsService.saveTemporaryLoadDataInSection.mockImplementation(async () => {
-        callOrder.push(`save:${mockPlotService.temporaryLoadData!.supportManipParams.map((m) => m.uuid).join()}`);
-      });
 
       await component.deleteForm();
 
-      expect(callOrder).toEqual(['delete', 'save:other']);
+      expect(mockPlotService.temporaryLoadData!.supportManipParams.map((m) => m.uuid)).toEqual(['other']);
+      expect(mockCableSupportManipService.delete).toHaveBeenCalledWith('manip-uuid-1');
+      expect(mockLoadFormsService.saveTemporaryLoadDataInSection.mock.invocationCallOrder[0]).toBeLessThan(
+        mockCableSupportManipService.delete.mock.invocationCallOrder[0]
+      );
+      expect(mockNotificationService.success).toHaveBeenCalled();
     });
+
+    it.each([
+      ['a section record', [{ uuid: 'manip-uuid-1', supportUuid: 'support-uuid-1', chargeUuid: 'charge-uuid-1' }]],
+      ['a copy saved with the load case only', []]
+    ])(
+      'AC3: should delete nothing and go back to the saved values when the recalculation fails, for %s',
+      async (_, records) => {
+        mockPlotSpanService.section.set({ ...mockSection, cable_support_manipulations: records } as unknown as Section);
+        component.form.controls.support.setValue('support-uuid-1');
+        component.form.controls.manip1Type.setValue('crane');
+        component.form.controls.vertDisplacement.setValue(50);
+        mockLoadFormsService.saveTemporaryLoadDataInSection.mockImplementation(
+          fakeFailedSaveLoadCase(mockPlotService, mockLoadFormsService, {
+            supportManipParams: [
+              {
+                uuid: 'manip-uuid-1',
+                supportUuid: 'support-uuid-1',
+                chargeUuid: 'charge-uuid-1',
+                manip1: { type: 'crane', vertDisplacement: 5, anchoring: 'without_chain', lateralDistance: 0 },
+                manip2: null
+              }
+            ]
+          } as unknown as ChargeData)
+        );
+
+        await component.deleteForm();
+        TestBed.flushEffects();
+
+        const [options] = mockLoadFormsService.saveTemporaryLoadDataInSection.mock.calls[0] as [SaveLoadCaseOptions];
+        expect(options.mutate).toEqual(expect.any(Function));
+        expect(options.persistSectionChanges).toEqual(expect.any(Function));
+        expect(mockCableSupportManipService.delete).not.toHaveBeenCalled();
+        expect(mockCableSupportManipService.deleteFromCharge).not.toHaveBeenCalled();
+        expect(mockNotificationService.success).not.toHaveBeenCalled();
+        expect(component.form.controls.vertDisplacement.value).toBe(5);
+        expect(component.canDelete()).toBe(true);
+        expect(component.isLoading()).toBe(false);
+      }
+    );
 
     it('should call delete service with the uuid of the saved manipulation', async () => {
       const manipUuid = 'manip-uuid-1';
@@ -1114,8 +1187,10 @@ describe('CableSupportManipComponent', () => {
       } as unknown as PlotService['temporaryLoadData'];
       // Read at the time of the call: what saving the load case would send to the engine
       let calculatedWith: unknown;
-      mockLoadFormsService.saveTemporaryLoadDataInSection.mockImplementation(async () => {
+      mockLoadFormsService.saveTemporaryLoadDataInSection.mockImplementation(async (options?: SaveLoadCaseOptions) => {
+        options?.mutate?.(mockPlotService.temporaryLoadData!);
         calculatedWith = mockPlotService.temporaryLoadData?.supportManipParams;
+        return true;
       });
       component.form.controls.support.setValue('support-uuid-1');
 
@@ -1290,7 +1365,6 @@ describe('CableSupportManipComponent', () => {
         expect(component.form.controls.ropeLength.value).toBe(7);
         expect(component.canDelete()).toBe(true);
         expect(inputUuids()).toEqual([otherCase.uuid]);
-        expect(mockLoadFormsService.saveTemporaryLoadDataInSection).not.toHaveBeenCalled();
         expect(component.isLoading()).toBe(false);
       });
     });

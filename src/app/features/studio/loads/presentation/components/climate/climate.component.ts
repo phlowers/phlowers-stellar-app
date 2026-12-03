@@ -174,6 +174,8 @@ export class ClimateComponent {
     });
     effect((onCleanup) => {
       const currentChargeUuid = this.chargeUuid();
+      // Also back to the saved values once a failed calculation restored the load case
+      this.loadFormsService.restoredLoadCase();
       let isCancelled = false;
       onCleanup(() => {
         isCancelled = true;
@@ -203,7 +205,7 @@ export class ClimateComponent {
     await this.chargesService.deleteCharge(studyUuid, sectionUuid, this.chargeUuid());
   }
 
-  /** Saves the load case in the study, then recalculates the state (done by the shared save). */
+  /** Calculates the load case, then saves it in the study once the calculation succeeds (done by the shared save). */
   async calculateForm() {
     const studyUuid = this.plotService.study()?.uuid;
     const sectionUuid = this.spanService.section()?.uuid;

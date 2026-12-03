@@ -6,7 +6,7 @@ import { cloneDeep, omit } from 'lodash';
 import { ChargesService } from '@services/charges/charges.service';
 import { recheckSpanLoads } from '@shared/domain/helpers/span-loads.helpers';
 import { mergeCableSupportManips } from '@shared/domain/helpers/cable-support-manip.helpers';
-import { emptySpanLoad } from '../helpers';
+import { resetSpanLoad } from '../helpers';
 import { getBaseClimate } from '@shared/domain/helpers/climate.helpers';
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 import {
@@ -14,13 +14,15 @@ import {
   SpanManipInputs,
   SupportManipInputs,
   Task,
-  TaskError
+  TaskError,
+  DataError
 } from '@services/worker_python/tasks/types';
 import { LoggerService } from '@core/services/logger/logger.service';
 import { Section } from '@shared/domain';
 import { ObstacleStateService } from '@services/obstacle-state/obstacle-state.service';
 import { mapFloorToObstacle } from '@shared/domain/floor/floor-form.helpers';
 import { ChargeData } from '@src/app/shared/domain/models/charge.model';
+import { SaveLoadCaseOptions } from './load-forms.interfaces';
 
 @Injectable({
   providedIn: 'root'
@@ -69,6 +71,18 @@ export class LoadFormsService {
 
   /** UUID of the charge case last pushed to the Python engine — prevents redundant setLoads on section updates. */
   private readonly lastLoadedChargeUuid = signal<string | null>(null);
+
+  /**
+   * Bumped each time `saveTemporaryLoadDataInSection` restored the load case from storage after a failure: the forms
+   * re-populate from `PlotService.temporaryLoadData` (or storage) when it changes.
+   */
+  readonly restoredLoadCase = signal(0);
+
+  /**
+   * Error of the last calculation of `saveTemporaryLoadDataInSection`, null once one succeeds. Kept because the
+   * restoration that follows a failure redraws the plot, which clears `PlotService.error`.
+   */
+  readonly calculationError = signal<TaskError | DataError | null>(null);
   /** Engine study the charge case was last pushed to — a rebuilt study (studio reopened) needs it again. */
   private readonly lastLoadedEngineStudyId = signal(0);
   // Load case switches in flight, counted because a quick switch overlaps the previous one. The engine outputs
@@ -238,25 +252,57 @@ export class LoadFormsService {
   }
 
   /**
-   * Persist the temporary load data (inputs only), then calculate to refresh the graph.
+   * Calculates the load case, then persists it: `options.persistSectionChanges` first (section records), then the
+   * load case itself, with the data captured before the calculation.
+   * Nothing is persisted when the calculation fails (engine error, rejected input, time-out): the load case is then
+   * restored from storage (data, engine and plot back to the last saved values, see `restoredLoadCase`), and the error
+   * is kept in `calculationError`. The same restoration follows a rejected `options.persistSectionChanges`. A time-out
+   * or a rejected write rejects. A calculation replaced by a newer request persists and restores nothing.
+   * `options.mutate` is applied to the load case data before the calculation.
+   * @returns whether the load case was calculated and persisted
    */
-  saveTemporaryLoadDataInSection = async () => {
+  saveTemporaryLoadDataInSection = async (options: SaveLoadCaseOptions = {}): Promise<boolean> => {
     const temporaryLoadData = this.plotService.temporaryLoadData;
     const studyUuid = this.plotService.study()?.uuid;
     const sectionUuid = this.spanService.section()?.uuid;
     if (!studyUuid || !sectionUuid || !temporaryLoadData) {
-      return;
+      return false;
     }
     const currentCharge = await this.chargesService.getSelectedChargeCase(studyUuid, sectionUuid);
     if (!currentCharge) {
-      return;
+      return false;
+    }
+    this.calculationError.set(null);
+    options.mutate?.(temporaryLoadData);
+    const isSuperseded = this.startRequest();
+    let applied: boolean;
+    try {
+      applied = await this.calculate(isSuperseded);
+      if (applied) await options.persistSectionChanges?.();
+    } catch (error) {
+      if (!isSuperseded()) await this.restoreSavedLoadCase();
+      throw error;
+    }
+    if (!applied) {
+      if (!isSuperseded()) {
+        this.calculationError.set(this.plotService.error());
+        await this.restoreSavedLoadCase();
+      }
+      return false;
     }
     await this.chargesService.createOrUpdateCharge(studyUuid, sectionUuid, {
       ...currentCharge,
       data: temporaryLoadData
     });
-    await this.calculateLoad();
+    return true;
   };
+
+  /** Rebuilds the load case data from storage, pushes it to the engine and redraws, then notifies the forms. */
+  private async restoreSavedLoadCase(): Promise<void> {
+    this.lastLoadedChargeUuid.set(null);
+    await this.initTemporaryLoadData();
+    this.restoredLoadCase.update((revision) => revision + 1);
+  }
 
   private async setManipulations(temporaryLoadData: ChargeData) {
     // Manipulations stay saved when their support is deleted, and the engine rejects an unknown index: they are
@@ -309,14 +355,22 @@ export class LoadFormsService {
 
   /**
    * Calculate the load by running the changeState task, then re-sync all saved obstacles on top.
+   * @returns whether the load case was applied to the engine and projected; false on an engine error, an
+   * unsuccessful state change, missing load case data, or once a newer request replaced it. A time-out rejects.
    */
-  calculateLoad = async () => {
+  calculateLoad = async (): Promise<boolean> => {
+    if (!this.plotService.temporaryLoadData) {
+      return false;
+    }
+    return this.calculate(this.startRequest());
+  };
+
+  private async calculate(isSuperseded: () => boolean): Promise<boolean> {
     const temporaryLoadData = this.plotService.temporaryLoadData;
     if (!temporaryLoadData) {
-      return;
+      return false;
     }
     const chargeUuid = this.spanService.section()?.selected_charge_uuid ?? null;
-    const isSuperseded = this.startRequest();
     let applied = false;
     this.plotOptionsService.refreshCamera();
     this.plotService.loading.set(true);
@@ -330,21 +384,21 @@ export class LoadFormsService {
       };
 
       const manipulations = await this.setManipulations(this.plotService.temporaryLoadData);
-      if (isSuperseded()) return;
+      if (isSuperseded()) return false;
       if (manipulations.error) {
         this.plotService.error.set(manipulations.error);
         this.plotService.diagnostics.set(manipulations.diagnostics);
-        return;
+        return false;
       }
 
       const loads = await this.workerPythonService.runTask(Task.setLoads, {
         spanLoads: checkedSpanLoads
       });
-      if (isSuperseded()) return;
+      if (isSuperseded()) return false;
       if (loads.error) {
         this.plotService.error.set(loads.error);
         this.plotService.diagnostics.set(loads.diagnostics);
-        return;
+        return false;
       }
 
       const {
@@ -354,26 +408,27 @@ export class LoadFormsService {
       } = await this.workerPythonService.runTask(Task.changeState, {
         climate: temporaryLoadData.climate
       });
-      if (isSuperseded()) return;
+      if (isSuperseded()) return false;
 
       if (error) {
         this.plotService.error.set(error);
         this.plotService.diagnostics.set(diagnostics);
-        return;
+        return false;
       }
 
       if (!changeResult?.success) {
-        return;
+        return false;
       }
 
       await this.resyncObstacles(currentSection);
-      if (isSuperseded()) return;
+      if (isSuperseded()) return false;
 
       // refreshProjection gets all data (litData, baseLitData, obstacles, distances)
       await this.plotService.refreshProjection();
-      if (isSuperseded()) return;
+      if (isSuperseded()) return false;
       applied = true;
       this.pendingLoadAlongSpan.set(null);
+      return true;
     } finally {
       if (!isSuperseded()) {
         this.lastLoadedChargeUuid.set(applied ? chargeUuid : null);
@@ -382,16 +437,16 @@ export class LoadFormsService {
       }
       this.endLoadCaseChange();
     }
-  };
+  }
 
   /**
-   * Reset the span load for the given support UUID in the temporary load data. The engine is not touched: the caller
-   * saves the load case, whose calculation pushes every span load again.
+   * Reset the span load for the given support UUID in the temporary load data. The engine is not touched.
+   * No longer used by the forms, which pass `resetSpanLoad` as the `mutate` option of `saveTemporaryLoadDataInSection`
+   * (see `deadcode.md`).
    */
   deleteSpanLoad(supportUuid: string): void {
-    const spanLoad = this.plotService.temporaryLoadData?.spanLoads.find((s) => s.supportUuid === supportUuid);
-    if (!spanLoad) return;
-    Object.assign(spanLoad, { ...emptySpanLoad, supportUuid });
+    const temporaryLoadData = this.plotService.temporaryLoadData;
+    if (temporaryLoadData) resetSpanLoad(temporaryLoadData, supportUuid);
   }
 
   /**

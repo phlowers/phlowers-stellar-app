@@ -306,7 +306,9 @@ describe('ClimateComponent', () => {
 
     const loadFormsServiceMock = {
       calculateLoad: vi.fn().mockResolvedValue(undefined),
-      saveTemporaryLoadDataInSection: vi.fn().mockResolvedValue(undefined),
+      restoredLoadCase: signal(0),
+      calculationError: signal(null),
+      saveTemporaryLoadDataInSection: vi.fn().mockResolvedValue(true),
       initTemporaryLoadData: vi.fn(),
       deleteLoad: vi.fn()
     } as unknown as LoadFormsService;
@@ -411,7 +413,7 @@ describe('ClimateComponent', () => {
 
     it('AC2: should save the load case once without a direct calculation when calculate is clicked', async () => {
       const loadFormsService = TestBed.inject(LoadFormsService);
-      const saveSpy = vi.spyOn(loadFormsService, 'saveTemporaryLoadDataInSection').mockResolvedValue(undefined);
+      const saveSpy = vi.spyOn(loadFormsService, 'saveTemporaryLoadDataInSection').mockResolvedValue(true);
       const calculateSpy = vi.spyOn(loadFormsService, 'calculateLoad');
 
       getByTestId('calculate-btn')!.click();
@@ -590,7 +592,7 @@ describe('ClimateComponent', () => {
   describe('calculateForm', () => {
     it('AC2: should save the load case when study and section exist', async () => {
       const loadFormsService = TestBed.inject(LoadFormsService);
-      vi.spyOn(loadFormsService, 'saveTemporaryLoadDataInSection').mockResolvedValue(undefined);
+      vi.spyOn(loadFormsService, 'saveTemporaryLoadDataInSection').mockResolvedValue(true);
 
       await component.calculateForm();
 
@@ -622,10 +624,10 @@ describe('ClimateComponent', () => {
 
     it('AC3: should be loading during the save then not after', async () => {
       const loadFormsService = TestBed.inject(LoadFormsService);
-      let resolveTask!: () => void;
+      let resolveTask!: (saved: boolean) => void;
       vi.spyOn(loadFormsService, 'saveTemporaryLoadDataInSection').mockImplementation(
         () =>
-          new Promise<void>((res) => {
+          new Promise<boolean>((res) => {
             resolveTask = res;
           })
       );
@@ -633,8 +635,25 @@ describe('ClimateComponent', () => {
       expect(component.isCalculatingLoad()).toBe(false);
       const promise = component.calculateForm();
       expect(component.isCalculatingLoad()).toBe(true);
-      resolveTask();
+      resolveTask(true);
       await promise;
+      expect(component.isCalculatingLoad()).toBe(false);
+    });
+
+    it('AC1: should go back to the saved climate and reset loading when the calculation fails', async () => {
+      const loadFormsService = TestBed.inject(LoadFormsService);
+      await new Promise<void>((resolve) => setTimeout(resolve));
+      component.form.controls.cableTemperature.setValue(80);
+      vi.spyOn(loadFormsService, 'saveTemporaryLoadDataInSection').mockImplementation(async () => {
+        loadFormsService.restoredLoadCase.update((revision) => revision + 1);
+        return false;
+      });
+
+      await component.calculateForm();
+      TestBed.flushEffects();
+      await new Promise<void>((resolve) => setTimeout(resolve));
+
+      expect(component.form.controls.cableTemperature.value).toBe(mockCharge.data.climate.cableTemperature);
       expect(component.isCalculatingLoad()).toBe(false);
     });
 

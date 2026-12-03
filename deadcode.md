@@ -4,6 +4,14 @@
 
 ## Pending review
 
+### Unused `LoadFormsService.deleteSpanLoad`
+
+- **Sources**: `src/app/features/studio/loads/presentation/services/loadForms.service.ts` (`deleteSpanLoad`) and its `describe('deleteSpanLoad')` block in `loadForms.service.spec.ts`.
+- **Evidence**: the load marking deletion now passes the pure helper `resetSpanLoad` (`../helpers`) as the `mutate` option of `saveTemporaryLoadDataInSection`, so that the reset is reverted when the recalculation fails; no caller is left. The method now only delegates to `resetSpanLoad`.
+- **Removal impact**: Remove the method, its spec block and the unused `deleteSpanLoad` mock in `load-marking.component.spec.ts`.
+- **Detected on**: 2026-12-03.
+- **Status**: PENDING REVIEW; deletion requires user validation.
+
 ### Write-only `isDirtySinceLastSave` signals (CHARGES forms)
 
 - **Sources**: `src/app/features/studio/loads/presentation/components/cable-length-change/cable-length-change.ts`, `src/app/features/studio/loads/presentation/components/cable-span-manip/cable-span-manip.ts` (`isDirtySinceLastSave`).

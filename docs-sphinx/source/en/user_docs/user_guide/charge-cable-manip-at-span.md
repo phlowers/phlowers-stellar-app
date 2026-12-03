@@ -51,7 +51,7 @@ Enter the distance in metres from the reference support where the modification i
 |---|---|
 | **Reset** | Resets the form to default values or to the last saved modification for this span. |
 | **Delete** | Removes the saved modification for the selected span, saves the load case without it and updates the chart. This button is only available when a modification has already been saved. |
-| **Calculate** | Saves the entered modification in the load case, runs the calculation and updates the chart to reflect the modification applied to the span. |
+| **Calculate** | Runs the calculation, updates the chart to reflect the modification applied to the span and, if the calculation succeeds, saves the entered modification in the load case. |
 
 ---
 
@@ -70,4 +70,8 @@ When you switch to a different span, the form automatically reloads with any mod
 
 :::{note}
 Only one modification can be saved per span. Calculating a new modification on a span replaces the previous one.
+:::
+
+:::{note}
+If the calculation fails, the error is shown and nothing is saved: the form and the chart go back to the last valid values of the load case. The same applies to **Delete**.
 :::

@@ -51,7 +51,7 @@ Saisissez la distance en mètres à partir du support de référence à laquelle
 |---|---|
 | **Réinitialiser** | Réinitialise le formulaire aux valeurs par défaut ou à la dernière modification enregistrée pour cette travée. |
 | **Supprimer** | Supprime la modification enregistrée pour la travée sélectionnée, l'enregistre dans le cas de charge et met à jour le graphique. Ce bouton n'est disponible que si une modification a déjà été enregistrée. |
-| **Calculer** | Enregistre la modification saisie dans le cas de charge, lance le calcul et met à jour le graphique pour refléter la modification appliquée à la travée. |
+| **Calculer** | Lance le calcul, met à jour le graphique pour refléter la modification appliquée à la travée et, si le calcul réussit, enregistre la modification saisie dans le cas de charge. |
 
 ---
 
@@ -70,4 +70,8 @@ Lorsque vous changez de travée, le formulaire se recharge automatiquement avec 
 
 :::{note}
 Une seule modification peut être enregistrée par travée. Calculer une nouvelle modification sur une travée remplace la précédente.
+:::
+
+:::{note}
+Si le calcul échoue, l'erreur est affichée et rien n'est enregistré : le formulaire et le graphique reviennent aux dernières valeurs valides du cas de charge. Il en va de même pour **Supprimer**.
 :::

@@ -1,10 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { signal, WritableSignal } from '@angular/core';
 import { LoadMarkingComponent } from './load-marking.component';
 import { PlotService } from '@services/plot/plot.service';
 import { PlotSpanService } from '@services/plot/plot-span.service';
 import { PlotOptionsService } from '@services/plot/plot-options.service';
 import { LoadFormsService } from '../../services/loadForms.service';
+import { fakeFailedSaveLoadCase, fakeSaveLoadCase } from '@features/studio/loads/presentation/services/load-forms.mock';
+import { SaveLoadCaseOptions } from '@features/studio/loads/presentation/services/load-forms.interfaces';
 import { ChargeData, LoadType, SpanLoad, SymmetryType } from '@shared/domain/models/charge.model';
 import { SpanOption } from '@src/app/shared/types/plot.types';
 
@@ -73,7 +75,11 @@ describe('LoadMarkingComponent', () => {
       initTemporaryLoadData: vi.fn(),
       deleteLoad: vi.fn(),
       deleteSpanLoad: vi.fn(),
-      saveTemporaryLoadDataInSection: vi.fn().mockResolvedValue(undefined),
+      restoredLoadCase: signal(0),
+      calculationError: signal(null),
+      saveTemporaryLoadDataInSection: vi.fn(
+        fakeSaveLoadCase(mockPlotService as { temporaryLoadData: ChargeData | null })
+      ),
       calculateLoad: vi.fn().mockResolvedValue(undefined),
       activeLoadTab: signal('0'),
       selectedSpanSupportUuid: signal<string | null>(null),
@@ -228,25 +234,40 @@ describe('LoadMarkingComponent', () => {
       expect(mockLoadFormsService['saveTemporaryLoadDataInSection']).not.toHaveBeenCalled();
     });
 
-    it('calls deleteSpanLoad then saveTemporaryLoadDataInSection in order then resets form controls', async () => {
+    it('AC2: resets the span load through the save, then resets the form controls', async () => {
+      mockPlotService['temporaryLoadData'] = createTemporaryLoadData();
       component.form.controls.spanSelect.setValue('support-1');
       fixture.detectChanges();
-
-      const callOrder: string[] = [];
-      (mockLoadFormsService['deleteSpanLoad'] as ReturnType<typeof vi.fn>).mockImplementation(() => {
-        callOrder.push('deleteSpanLoad');
-      });
-      (mockLoadFormsService['saveTemporaryLoadDataInSection'] as ReturnType<typeof vi.fn>).mockImplementation(() => {
-        callOrder.push('save');
-        return Promise.resolve();
-      });
 
       await component.deleteCharge();
       fixture.detectChanges();
 
-      expect(callOrder).toEqual(['deleteSpanLoad', 'save']);
-      expect(mockLoadFormsService['deleteSpanLoad']).toHaveBeenCalledWith('support-1');
+      const [options] = (mockLoadFormsService['saveTemporaryLoadDataInSection'] as ReturnType<typeof vi.fn>).mock
+        .calls[0] as [SaveLoadCaseOptions];
+      expect(options.mutate).toEqual(expect.any(Function));
+      expect(mockLoadFormsService['deleteSpanLoad']).not.toHaveBeenCalled();
+      expect((mockPlotService['temporaryLoadData'] as ChargeData).spanLoads[0].loadWeight).toBe(0);
       expect(component.form.controls.spanSelect.value).toBeNull();
+      expect(component.form.controls.referenceSupport.disabled).toBe(true);
+    });
+
+    it('AC3: goes back to the saved load when the recalculation fails', async () => {
+      component.form.controls.spanSelect.setValue('support-1');
+      fixture.detectChanges();
+      (mockLoadFormsService['saveTemporaryLoadDataInSection'] as ReturnType<typeof vi.fn>).mockImplementation(
+        fakeFailedSaveLoadCase(
+          mockPlotService as { temporaryLoadData: ChargeData | null },
+          mockLoadFormsService as unknown as { restoredLoadCase: WritableSignal<number> },
+          createTemporaryLoadData()
+        )
+      );
+
+      await component.deleteCharge();
+      TestBed.flushEffects();
+
+      expect(component.form.controls.spanSelect.value).toBe('support-1');
+      expect(component.form.controls.referenceSupport.enabled).toBe(true);
+      expect(component.form.controls.loadWeight.value).toBe(10);
     });
   });
 
@@ -285,6 +306,24 @@ describe('LoadMarkingComponent', () => {
       await component.calculateLoadCase();
 
       expect(calculatingDuring).toBe(true);
+      expect(component.isCalculatingLoad()).toBe(false);
+    });
+
+    it('AC1: goes back to the saved load and resets isCalculatingLoad when the calculation fails', async () => {
+      fillValidForm();
+      component.form.controls.loadWeight.setValue(25);
+      (mockLoadFormsService['saveTemporaryLoadDataInSection'] as ReturnType<typeof vi.fn>).mockImplementation(
+        fakeFailedSaveLoadCase(
+          mockPlotService as { temporaryLoadData: ChargeData | null },
+          mockLoadFormsService as unknown as { restoredLoadCase: WritableSignal<number> },
+          createTemporaryLoadData()
+        )
+      );
+
+      await component.calculateLoadCase();
+      TestBed.flushEffects();
+
+      expect(component.form.controls.loadWeight.value).toBe(10);
       expect(component.isCalculatingLoad()).toBe(false);
     });
 
