@@ -167,13 +167,15 @@
       grid-template-columns: var(--pep-grid-columns);
       grid-template-areas:
         'param incertainParam . .'
-        'param12 param23 param13 crit';
+        'param12 param23 param13 .'
+        'crit . . .';
 
       @include app.max-bp(xl) {
         grid-template-areas:
           'param incertainParam'
           'param12 param23'
-          'param13 crit';
+          'param13 .'
+          'crit .';
       }
 
       @include app.max-bp(sm) {
