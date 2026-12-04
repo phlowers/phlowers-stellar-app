@@ -17,7 +17,7 @@ flowchart TD
     D -- no --> E[Skip this catalog]
     D -- yes --> P{Versioned file in cache,<br/>never imported,<br/>or no service worker?}
     P -- no --> Q[Ask the service worker to prefetch it<br/>import at the next start]
-    P -- yes --> F[Web Worker: downloadAndHash]
+    P -- yes --> F[Web Worker: downloadAndHash<br/>aborted after 30 s without data]
     F --> G{SHA-256 matches<br/>expected hash?}
     G -- no --> H[Reject import, keep old data + old hash]
     G -- yes --> I[Import into staging_&lt;table&gt;]
@@ -26,7 +26,13 @@ flowchart TD
 
 Fichiers sources :
 
-- `stellar/src/app/shared/catalog/services/catalog-update.service.ts` — orchestrateur.
+- `stellar/src/app/shared/catalog/services/catalog-update.service.ts` — orchestrateur, et progression de l'import.
+- `stellar/src/app/core/guards/catalog-ready.guard.ts` — retient les routes connectées jusqu'à la fin des imports du
+  démarrage.
+- `stellar/src/app/shared/catalog/services/catalog-lock.service.ts` — Web Locks coordonnant les imports de plusieurs
+  fenêtres.
+- `stellar/src/app/shared/components/catalog-import-progress/` — écran de progression affiché pendant les imports du
+  démarrage.
 - `stellar/src/app/shared/catalog/csv-import/internal/verified-download.helpers.ts` — téléchargement + hachage SHA-256.
 - `stellar/src/app/shared/catalog/csv-import/internal/run-worker-import.helpers.ts` — import en staging + promotion atomique.
 - `stellar/src/app/infrastructure/database/app-database.versions.ts` — schéma de la table de staging (`STAGING_TABLE_PREFIX`).
@@ -49,6 +55,12 @@ toujours lu sur le réseau (`cache: 'no-store'`, délai de 10 s).
 (aucun appel réseau, aucun import) tant que l'utilisateur n'est pas authentifié, et quand
 `catalog-manifest.json` est injoignable (les catalogues déjà importés restent utilisables hors
 ligne).
+
+Le même passage est attendu par `catalogReadyGuard` (`canActivateChild` sur les routes
+connectées), si bien qu'une page ne s'ouvre jamais avec des catalogues sur le point de changer.
+La navigation initiale du routeur n'est pas bloquante : le composant racine est affiché
+d'abord, donc pendant que le guard attend, l'utilisateur voit les toasts et, quand des
+catalogues sont en cours d'import, l'écran de progression (voir la section 7).
 
 ### 2. Comparaison de hash — seuls les catalogues modifiés sont téléchargés
 
@@ -86,6 +98,9 @@ hexadécimal résultant. Si `expectedHash` est fourni et ne correspond pas, l'im
 **avant** que quoi que ce soit ne soit écrit dans Dexie — les données de catalogue précédentes
 et leur hash enregistré restent intacts.
 
+Le téléchargement est interrompu quand rien n'est reçu pendant 30 s, et il signale les octets
+reçus après chaque morceau (voir la section 7).
+
 ### 5. Import en staging, puis promotion atomique
 
 Le contenu vérifié est analysé (PapaParse pour le CSV, `JSON.parse` pour la configuration des
@@ -98,9 +113,46 @@ laisse les données de catalogue précédentes pleinement utilisables hors ligne
 
 ### 6. Isolation par catalogue
 
-Un échec sur un catalogue (erreur réseau, hash non concordant, erreur de parsing) est
-journalisé via `LoggerService` et signalé à l'utilisateur via `NotificationService`, mais ne
-bloque jamais la mise à jour des autres catalogues.
+Un échec sur un catalogue (erreur réseau, téléchargement bloqué, hash non concordant, erreur
+de parsing) est journalisé via `LoggerService` et signalé à l'utilisateur via
+`NotificationService` (un toast d'avertissement nommant les catalogues), mais ne bloque jamais
+la mise à jour des autres catalogues. Le toast s'affiche aussi quand l'échec survient au
+démarrage : le composant racine, avec ses toasts, est affiché avant l'exécution des route
+guards.
+
+### 7. Progression et limite de temps au démarrage
+
+**Progression.** `CatalogUpdateService.importProgress` est un signal qui contient les octets
+reçus et le total attendu pendant l'import des catalogues, et `null` sinon. `AppComponent`
+affiche `CatalogImportProgressComponent` par-dessus la page tant qu'il est défini : un titre,
+un élément natif `<progress>` et les mégaoctets reçus.
+
+- Les octets viennent du worker : après chaque morceau, il poste un message
+  `download-progress`, transmis par `onDownloadProgress` (`CsvImportClientService.importCsv()`,
+  puis `importFromFile()` de chaque service).
+- Le total est la somme des `data_sizes` des catalogues importés à ce démarrage. Tous les
+  catalogues sont planifiés avant le premier import, donc le total est connu dès le début.
+  Quand le manifeste ne donne pas toutes les tailles (celui du serveur de développement n'en
+  donne aucune), le total vaut `null` et la barre est indéterminée.
+- Les octets sont comptés par catalogue, si bien qu'un catalogue téléchargé à nouveau après un
+  contrôle d'intégrité échoué n'est pas compté deux fois. Le signal est remis à `null` à la fin
+  du passage, quelle qu'en soit l'issue.
+- La barre ne mesure que le téléchargement : elle marque une pause pendant l'écriture de chaque
+  catalogue dans IndexedDB.
+
+**Limite de temps.** `downloadAndHash()` interrompt le téléchargement quand rien n'est reçu
+pendant `DOWNLOAD_STALL_TIMEOUT_MS` (30 s) : d'abord en attendant les en-têtes de la réponse,
+puis entre deux morceaux du corps. Elle limite le silence, pas la durée totale : le
+téléchargement lent mais régulier d'un gros catalogue n'est jamais coupé. Un téléchargement
+interrompu échoue comme tout autre import : le hash enregistré reste intact, le toast
+d'avertissement nomme le catalogue, et il est retenté au démarrage suivant.
+
+**Plusieurs fenêtres.** Les imports sont sérialisés entre fenêtres par le verrou d'import
+(`CatalogLockService`). Une fenêtre qui démarre pendant qu'une autre importe attend la fin de
+cet import avant de faire quoi que ce soit : elle affiche une page blanche, sans l'écran de
+progression, car elle ne sait pas encore ce qu'elle va importer. Si l'autre fenêtre a abandonné
+un téléchargement bloqué, la fenêtre en attente tente elle-même ce téléchargement, donc chaque
+fenêtre en attente peut attendre jusqu'à 30 s de plus.
 
 ## Documentation associée
 

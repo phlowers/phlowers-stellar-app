@@ -17,7 +17,7 @@ flowchart TD
     D -- no --> E[Skip this catalog]
     D -- yes --> P{Versioned file in cache,<br/>never imported,<br/>or no service worker?}
     P -- no --> Q[Ask the service worker to prefetch it<br/>import at the next start]
-    P -- yes --> F[Web Worker: downloadAndHash]
+    P -- yes --> F[Web Worker: downloadAndHash<br/>aborted after 30 s without data]
     F --> G{SHA-256 matches<br/>expected hash?}
     G -- no --> H[Reject import, keep old data + old hash]
     G -- yes --> I[Import into staging_&lt;table&gt;]
@@ -26,7 +26,11 @@ flowchart TD
 
 Source files:
 
-- `stellar/src/app/shared/catalog/services/catalog-update.service.ts` — orchestrator.
+- `stellar/src/app/shared/catalog/services/catalog-update.service.ts` — orchestrator, and the import progress.
+- `stellar/src/app/core/guards/catalog-ready.guard.ts` — holds the logged-in routes until the startup imports settle.
+- `stellar/src/app/shared/catalog/services/catalog-lock.service.ts` — Web Locks coordinating the imports of several
+  windows.
+- `stellar/src/app/shared/components/catalog-import-progress/` — progress screen shown during the startup imports.
 - `stellar/src/app/shared/catalog/csv-import/internal/verified-download.helpers.ts` — download + SHA-256 hashing.
 - `stellar/src/app/shared/catalog/csv-import/internal/run-worker-import.helpers.ts` — staging import + atomic promotion.
 - `stellar/src/app/infrastructure/database/app-database.versions.ts` — staging table schema (`STAGING_TABLE_PREFIX`).
@@ -50,6 +54,12 @@ and instead get a per-file SHA-256 entry under `data_hashes` in
 strict no-op (no network call, no import) while the user is not authenticated,
 and when `catalog-manifest.json` is unreachable (the catalogs already imported
 keep working offline).
+
+The same run is awaited by `catalogReadyGuard` (`canActivateChild` on the
+logged-in routes), so a page never opens with catalogs that are about to change.
+The router's initial navigation is not blocking: the root component is drawn
+first, so while the guard waits the user sees the toasts and, when catalogs are
+being imported, the progress screen (see section 7).
 
 ### 2. Hash comparison — only changed catalogs are downloaded
 
@@ -86,6 +96,9 @@ both the raw `Blob` and the resulting hex digest. If `expectedHash` is provided
 and does not match, the import is rejected **before** anything is written to
 Dexie — the previous catalog data and its recorded hash are left untouched.
 
+The download is aborted when nothing is received for 30 s, and reports the bytes
+received after each chunk (see section 7).
+
 ### 5. Staging import, then atomic promotion
 
 The verified content is parsed (PapaParse for CSV, `JSON.parse` for the
@@ -99,9 +112,49 @@ previous catalog data fully usable offline.
 
 ### 6. Per-catalog isolation
 
-A failure on one catalog (network error, hash mismatch, parse error) is logged
-via `LoggerService` and surfaced to the user via `NotificationService`, but
-never blocks the other catalogs from updating.
+A failure on one catalog (network error, stalled download, hash mismatch, parse
+error) is logged via `LoggerService` and surfaced to the user via
+`NotificationService` (a warning toast naming the catalogs), but never blocks
+the other catalogs from updating. The toast is also shown when the failure
+happens at startup: the root component, with its toasts, is drawn before the
+route guards run.
+
+### 7. Startup progress and time limit
+
+**Progress.** `CatalogUpdateService.importProgress` is a signal holding the
+bytes received and the expected total while catalogs are imported, and `null`
+otherwise. `AppComponent` draws `CatalogImportProgressComponent` over the page
+while it is set: a title, a native `<progress>` element and the megabytes
+received.
+
+- The bytes come from the worker: after each chunk it posts a
+  `download-progress` message, passed on through `onDownloadProgress`
+  (`CsvImportClientService.importCsv()`, then each service's `importFromFile()`).
+- The total is the sum of the `data_sizes` of the catalogs imported at this
+  start. Every catalog is planned before the first import starts, so the total
+  is known from the beginning. When the manifest does not give every size (the
+  dev server's manifest gives none), the total is `null` and the bar is
+  indeterminate.
+- Bytes are counted per catalog, so a catalog downloaded again after a failed
+  integrity check is not counted twice. The signal is cleared when the run ends,
+  whatever its outcome.
+- The bar only measures the download: it pauses while each catalog is written
+  to IndexedDB.
+
+**Time limit.** `downloadAndHash()` aborts the download when nothing is
+received for `DOWNLOAD_STALL_TIMEOUT_MS` (30 s): first while waiting for the
+response headers, then between two chunks of the body. It limits silence, not
+the total time, so a slow but steady download of a large catalog is never cut
+off. An aborted download fails like any other import: the stored hash is left
+untouched, the warning toast names the catalog, and it is tried again at the
+next start.
+
+**Several windows.** Imports are serialized across windows by the import lock
+(`CatalogLockService`). A window that starts while another one is importing
+waits for that import before doing anything: it shows a blank page, without the
+progress screen, because it does not know yet what it will import. If the other
+window gave up on a stalled download, the waiting window tries that download
+itself, so each waiting window can wait up to 30 s more.
 
 ## Related documentation
 
