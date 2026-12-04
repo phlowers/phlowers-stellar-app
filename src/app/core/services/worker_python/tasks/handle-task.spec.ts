@@ -5,7 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 import { handleTask, PyodideAPI } from './handle-task';
-// import functions from './python-scripts/functions.py';
+// import bootstrap from './python-scripts/bootstrap.py';
 import { Task } from './types';
 
 // Mock the pyodide module
@@ -14,7 +14,7 @@ vi.mock('pyodide', () => ({
 }));
 
 // Mock the python script bundle
-vi.mock('./python-scripts/functions.py', () => 'mock functions script');
+vi.mock('./python-scripts/bootstrap.py', () => 'mock bootstrap script');
 
 describe('Task handlers', () => {
   let mockPyodide: vi.Mocked<PyodideAPI>;

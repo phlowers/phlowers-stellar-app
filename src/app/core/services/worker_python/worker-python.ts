@@ -7,14 +7,14 @@
 /// <reference lib="webworker" />
 
 import { loadPyodide } from 'pyodide';
-import functions from './tasks/python-scripts/functions.py';
+import bootstrap from './tasks/python-scripts/bootstrap.py';
 import api from './tasks/python-scripts/api.py';
 import pythonPackages from './python-packages.json';
 import { handleTask } from './tasks/handle-task';
 import { Task, TaskError, TaskInputs } from './tasks/types';
 
 const pythonFiles = [
-  { name: 'functions', content: functions },
+  { name: 'bootstrap', content: bootstrap },
   { name: 'api', content: api }
 ];
 
@@ -39,7 +39,7 @@ try {
     indexURL: self.name + 'pyodide/',
     packages: allPythonPackages,
     // Explicitly forward Python's stdout/stderr (used by the `logging` module
-    // in functions.py/api.py) through the worker's log bridge. Pyodide's
+    // in bootstrap.py/api.py) through the worker's log bridge. Pyodide's
     // implicit default stdout wiring is version-dependent and is not
     // guaranteed to reach the browser console from inside a Web Worker.
     stdout: (msg) => log('debug', msg),
