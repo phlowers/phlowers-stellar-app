@@ -24,6 +24,7 @@
   (visibleChange)="onVisibleChange($event)"
   [header]="tool ? (tool.titleKey | transloco) : ''"
   [modal]="true"
+  [closeAriaLabel]="'common.close' | transloco"
   dismissableMask="false"
   [style]="{ width: '60rem', maxWidth: '95vw' }"
 >

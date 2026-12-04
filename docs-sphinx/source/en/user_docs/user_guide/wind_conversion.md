@@ -22,8 +22,8 @@ placeholder values (8.1 m/s and 90 Pa), whatever the values typed in the form.
 1. Open the **Tools** page from the main menu.
 2. On the **Wind speed / pressure conversion** card, click **Open**.
 
-The tool opens in a window over the page. Close it with the cross of the window, the **Escape** key
-or a click outside the window, to resume your work.
+The tool opens in a window over the page. Close it with the cross of the window or the **Escape** key to resume your work. A click outside the
+window does not close it.
 
 ---
 
@@ -75,7 +75,8 @@ cable. Its texts follow the language of the application.
 
 ## Calculate
 
-The **Calculate** button stays unavailable until all the fields are filled with valid values. A
+The **Calculate** button stays unavailable until all the fields are filled with valid values and the
+calculation engine is loaded (a few seconds after the application starts). A
 message under a field tells which bound is not respected.
 
 Click **Calculate**: the form is locked during the calculation, then the results appear in the same
@@ -104,7 +105,7 @@ results.
 
 ### Report
 
-The **Report** button is not available yet.
+The **Report** button, at the bottom right of the **Results** frame, is not available yet.
 
 ---
 

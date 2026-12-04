@@ -7,21 +7,22 @@
 >
   <div class="wind-pressure__layout">
     <div class="wind-pressure__fields">
+      <a
+        class="wind-pressure__link"
+        [href]="meteoFranceUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        data-testid="meteo-france-link"
+      >
+        {{ 'tools.wind-pressure.meteo-france-link' | transloco }}
+        <app-icon icon="open_in_new" aria-hidden="true" />
+      </a>
+
       @let gustErr = gustError();
       <div class="wind-pressure__field">
-        <div class="wind-pressure__label wind-pressure__label--with-link">
-          <label for="wind-pressure-gust">{{ 'tools.wind-pressure.gust-label' | transloco }}</label>
-          <a
-            class="wind-pressure__link"
-            [href]="meteoFranceUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="meteo-france-link"
-          >
-            {{ 'tools.wind-pressure.meteo-france-link' | transloco }}
-            <app-icon icon="open_in_new" aria-hidden="true" />
-          </a>
-        </div>
+        <label class="wind-pressure__label" for="wind-pressure-gust"
+          >{{ 'tools.wind-pressure.gust-label' | transloco }}<span aria-hidden="true"> *</span></label
+        >
         <p-inputgroup>
           <input
             id="wind-pressure-gust"
@@ -47,9 +48,9 @@
 
       @let incidenceErr = incidenceError();
       <div class="wind-pressure__field">
-        <label class="wind-pressure__label" for="wind-pressure-incidence">{{
-          'tools.wind-pressure.incidence-label' | transloco
-        }}</label>
+        <label class="wind-pressure__label" for="wind-pressure-incidence"
+          >{{ 'tools.wind-pressure.incidence-label' | transloco }}<span aria-hidden="true"> *</span></label
+        >
         <p-inputgroup>
           <input
             id="wind-pressure-incidence"
@@ -74,9 +75,9 @@
       </div>
 
       <div class="wind-pressure__field">
-        <label class="wind-pressure__label" for="wind-pressure-roughness">{{
-          'tools.wind-pressure.roughness-label' | transloco
-        }}</label>
+        <label class="wind-pressure__label" for="wind-pressure-roughness"
+          >{{ 'tools.wind-pressure.roughness-label' | transloco }}<span aria-hidden="true"> *</span></label
+        >
         <p-select
           inputId="wind-pressure-roughness"
           [options]="roughnessOptions"
@@ -93,9 +94,9 @@
 
       @let heightErr = heightError();
       <div class="wind-pressure__field">
-        <label class="wind-pressure__label" for="wind-pressure-height">{{
-          'tools.wind-pressure.support-height-label' | transloco
-        }}</label>
+        <label class="wind-pressure__label" for="wind-pressure-height"
+          >{{ 'tools.wind-pressure.support-height-label' | transloco }}<span aria-hidden="true"> *</span></label
+        >
         <p-inputgroup>
           <input
             id="wind-pressure-height"
@@ -120,9 +121,9 @@
       </div>
 
       <div class="wind-pressure__field">
-        <span class="wind-pressure__label" id="wind-pressure-voltage-label">{{
-          'tools.wind-pressure.construction-voltage-label' | transloco
-        }}</span>
+        <span class="wind-pressure__label" id="wind-pressure-voltage-label"
+          >{{ 'tools.wind-pressure.construction-voltage-label' | transloco }}<span aria-hidden="true"> *</span></span
+        >
         <p-selectbutton
           [options]="voltageOptions"
           optionValue="value"
@@ -138,9 +139,9 @@
       </div>
 
       <div class="wind-pressure__field">
-        <span class="wind-pressure__label" id="wind-pressure-force-coefficient-label">{{
-          'tools.wind-pressure.force-coefficient-label' | transloco
-        }}</span>
+        <span class="wind-pressure__label" id="wind-pressure-force-coefficient-label"
+          >{{ 'tools.wind-pressure.force-coefficient-label' | transloco }}<span aria-hidden="true"> *</span></span
+        >
         <p-selectbutton
           [options]="forceCoefficientOptions"
           optionValue="value"
@@ -171,9 +172,6 @@
   </div>
 
   <div class="wind-pressure__actions">
-    <button type="button" app-btn btnStyle="outlined" disabled data-testid="report-btn">
-      {{ 'common.report' | transloco }}
-    </button>
     <button
       type="submit"
       app-btn
@@ -205,37 +203,44 @@
 @if (resultValues) {
   <section class="wind-pressure__results" animate.enter="anim-expand-height" data-testid="results-frame">
     <h2>{{ 'common.results' | transloco }}</h2>
-    <dl class="wind-pressure__result-list">
-      <div class="wind-pressure__result">
-        <dt>{{ 'tools.wind-pressure.engineering-speed-label' | transloco }}</dt>
-        <dd data-testid="engineering-speed-value">
-          {{ resultValues.engineeringSpeed | number: engineeringSpeedFormat }}&nbsp;{{
-            'common.speed-ms-unit' | transloco
-          }}
-        </dd>
+    <div class="wind-pressure__results-layout">
+      <dl class="wind-pressure__result-list">
+        <div class="wind-pressure__result">
+          <dt>{{ 'tools.wind-pressure.engineering-speed-label' | transloco }}</dt>
+          <dd data-testid="engineering-speed-value">
+            {{ resultValues.engineeringSpeed | number: engineeringSpeedFormat }}&nbsp;{{
+              'common.speed-ms-unit' | transloco
+            }}
+          </dd>
+        </div>
+        <div class="wind-pressure__result">
+          <dt>{{ 'tools.wind-pressure.cable-pressure-label' | transloco }}</dt>
+          <dd data-testid="cable-pressure-value">
+            {{ resultValues.cablePressure | number: cablePressureFormat }}&nbsp;{{ 'common.pascal-unit' | transloco }}
+          </dd>
+        </div>
+      </dl>
+      <div class="wind-pressure__comment">
+        <label for="wind-pressure-comment">{{ 'common.comment-label' | transloco }}</label>
+        <textarea
+          pTextarea
+          id="wind-pressure-comment"
+          [formControl]="commentControl"
+          [maxlength]="commentMaxLength"
+          [rows]="3"
+          [placeholder]="'tools.wind-pressure.comment-placeholder' | transloco"
+          class="w-full"
+          data-testid="comment-textarea"
+        ></textarea>
+        <small class="wind-pressure__comment-counter" data-testid="comment-counter">
+          {{ 'tools.wind-pressure.comment-counter' | transloco: { count: commentLength(), max: commentMaxLength } }}
+        </small>
       </div>
-      <div class="wind-pressure__result">
-        <dt>{{ 'tools.wind-pressure.cable-pressure-label' | transloco }}</dt>
-        <dd data-testid="cable-pressure-value">
-          {{ resultValues.cablePressure | number: cablePressureFormat }}&nbsp;{{ 'common.pascal-unit' | transloco }}
-        </dd>
-      </div>
-    </dl>
-    <div class="wind-pressure__comment">
-      <label for="wind-pressure-comment">{{ 'common.comment-label' | transloco }}</label>
-      <textarea
-        pTextarea
-        id="wind-pressure-comment"
-        [formControl]="commentControl"
-        [maxlength]="commentMaxLength"
-        [rows]="3"
-        [placeholder]="'tools.wind-pressure.comment-placeholder' | transloco"
-        class="w-full"
-        data-testid="comment-textarea"
-      ></textarea>
-      <small class="wind-pressure__comment-counter" data-testid="comment-counter">
-        {{ 'tools.wind-pressure.comment-counter' | transloco: { count: commentLength(), max: commentMaxLength } }}
-      </small>
+    </div>
+    <div class="wind-pressure__actions">
+      <button type="button" app-btn btnStyle="outlined" disabled data-testid="report-btn">
+        {{ 'common.report' | transloco }}
+      </button>
     </div>
   </section>
 }

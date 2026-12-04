@@ -67,5 +67,5 @@ export const WIND_DIAGRAM_SRC_BY_LANG: Readonly<Record<string, string>> = {
 /** Language of the diagram used when the active language has no dedicated diagram. */
 export const WIND_DIAGRAM_FALLBACK_LANG = 'en';
 
-// TODO: placeholder, the "Météo France" page to link is still to be provided.
-export const METEO_FRANCE_URL = 'https://meteofrance.fr';
+/** Official "Météo France" website, linked above the gust field. */
+export const METEO_FRANCE_URL = 'https://meteofrance.com/';
