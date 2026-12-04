@@ -40,7 +40,11 @@ import {
   SUPPORT_HEIGHT_LIMITS,
   WIND_INCIDENCE_LIMITS
 } from './wind-pressure-conversion.constantes';
-import { getWindDiagramSrc, toWindPressureInputs } from './wind-pressure-conversion.helpers';
+import {
+  getWindDiagramSrc,
+  toWindPressureInputs,
+  translateWindPressureOptions
+} from './wind-pressure-conversion.helpers';
 import { WindPressureForm, WindPressureFormValue, WindPressureResult } from './wind-pressure-conversion.interfaces';
 
 /**
@@ -78,7 +82,6 @@ export class WindPressureConversionComponent {
   readonly incidenceLimits = WIND_INCIDENCE_LIMITS;
   readonly heightLimits = SUPPORT_HEIGHT_LIMITS;
   // PrimeNG options inputs are mutable arrays
-  readonly roughnessOptions = [...ROUGHNESS_OPTIONS];
   readonly voltageOptions = [...CONSTRUCTION_VOLTAGE_OPTIONS];
   readonly forceCoefficientOptions = [...FORCE_COEFFICIENT_OPTIONS];
   readonly commentMaxLength = COMMENT_MAX_LENGTH;
@@ -141,6 +144,12 @@ export class WindPressureConversionComponent {
   readonly heightError = toNumberInputErrorSignal(this.form.controls.supportHeight);
 
   readonly diagramSrc = computed(() => getWindDiagramSrc(this.activeLang()));
+
+  /** Roughness options with translated labels, recomputed on language change (type-to-select, accessible names). */
+  readonly roughnessOptions = computed(() => {
+    this.activeLang();
+    return translateWindPressureOptions(ROUGHNESS_OPTIONS, (key) => this.translocoService.translate(key));
+  });
   readonly commentLength = toSignal(this.commentControl.valueChanges.pipe(map((comment) => comment.length)), {
     initialValue: 0
   });

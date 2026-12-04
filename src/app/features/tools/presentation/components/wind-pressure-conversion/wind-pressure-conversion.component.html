@@ -80,16 +80,14 @@
         >
         <p-select
           inputId="wind-pressure-roughness"
-          [options]="roughnessOptions"
+          [options]="roughnessOptions()"
+          optionLabel="label"
           optionValue="value"
           formControlName="terrainRoughness"
           appendTo="body"
           fluid
           data-testid="roughness-select"
-        >
-          <ng-template #selectedItem let-option>{{ option.labelKey | transloco }}</ng-template>
-          <ng-template #item let-option>{{ option.labelKey | transloco }}</ng-template>
-        </p-select>
+        />
       </div>
 
       @let heightErr = heightError();

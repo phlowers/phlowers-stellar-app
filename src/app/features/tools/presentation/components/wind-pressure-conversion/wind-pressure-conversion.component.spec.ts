@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { Select } from 'primeng/select';
 import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { LoggerService } from '@core/services/logger/logger.service';
@@ -36,7 +38,18 @@ const EN_LANG = {
   'tools.wind-pressure.comment-placeholder': 'Add a comment',
   'tools.wind-pressure.comment-counter': '{{ count }} / {{ max }} characters',
   'tools.wind-pressure.calculation-failed': 'Conversion failed',
-  'tools.wind-pressure.results-announcement': 'Speed {{ speed }}, pressure {{ pressure }}'
+  'tools.wind-pressure.results-announcement': 'Speed {{ speed }}, pressure {{ pressure }}',
+  'tools.wind-pressure.roughness-options.sea': '0 - Sea',
+  'tools.wind-pressure.roughness-options.open-country': 'II - Open country',
+  'tools.wind-pressure.roughness-options.hedged-country': 'IIIa - Hedged country',
+  'tools.wind-pressure.roughness-options.urban-or-dense-bocage': 'IIIb - Urban area',
+  'tools.wind-pressure.roughness-options.city-or-forest': 'IV - City or forest'
+};
+
+const FR_LANG = {
+  ...EN_LANG,
+  'tools.wind-pressure.roughness-options.sea': '0 - Mer',
+  'tools.wind-pressure.roughness-options.open-country': 'II - Campagne ouverte'
 };
 
 describe('WindPressureConversionComponent', () => {
@@ -46,6 +59,26 @@ describe('WindPressureConversionComponent', () => {
   let notificationServiceMock: { error: ReturnType<typeof vi.fn> };
   let loggerMock: { error: ReturnType<typeof vi.fn> };
   let workerReady: BehaviorSubject<boolean>;
+
+  let originalMatchMedia: typeof globalThis.matchMedia;
+
+  beforeAll(() => {
+    originalMatchMedia = globalThis.matchMedia;
+    // PrimeNG overlay rendering needs matchMedia
+    Object.defineProperty(globalThis, 'matchMedia', {
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn()
+      }))
+    });
+  });
+
+  afterAll(() => {
+    Object.defineProperty(globalThis, 'matchMedia', { writable: true, value: originalMatchMedia });
+  });
 
   const getByTestId = (id: string): HTMLElement | null => fixture.nativeElement.querySelector(`[data-testid="${id}"]`);
   const calculateButton = (): HTMLButtonElement => getByTestId('calculate-btn') as HTMLButtonElement;
@@ -82,7 +115,7 @@ describe('WindPressureConversionComponent', () => {
     await TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
-          langs: { en: EN_LANG, fr: EN_LANG },
+          langs: { en: EN_LANG, fr: FR_LANG },
           translocoConfig: { availableLangs: ['en', 'fr'], defaultLang: 'en' },
           preloadLangs: true
         }),
@@ -115,7 +148,28 @@ describe('WindPressureConversionComponent', () => {
     });
 
     it('AC4: offers the 5 roughness categories', () => {
-      expect(component.roughnessOptions.map((option) => option.value)).toEqual(['0', 'II', 'IIIa', 'IIIb', 'IV']);
+      expect(component.roughnessOptions().map((option) => option.value)).toEqual(['0', 'II', 'IIIa', 'IIIb', 'IV']);
+    });
+
+    it('AC4: gives the roughness options a translated label, updated on language change', () => {
+      const labels = (): string[] => component.roughnessOptions().map((option) => option.label);
+      expect(labels()[0]).toBe('0 - Sea');
+
+      TestBed.inject(TranslocoService).setActiveLang('fr');
+
+      expect(labels().slice(0, 2)).toEqual(['0 - Mer', 'II - Campagne ouverte']);
+    });
+
+    it('AC4: exposes the translated labels as the accessible names of the roughness options', async () => {
+      fixture.debugElement.query(By.directive(Select)).componentInstance.show();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const names = Array.from(document.body.querySelectorAll('[role="option"]')).map((option) =>
+        option.getAttribute('aria-label')
+      );
+      document.body.querySelectorAll('.p-select-overlay').forEach((overlay) => overlay.remove());
+      expect(names).toEqual(component.roughnessOptions().map((option) => option.label));
     });
 
     it('AC7-AC8: defaults to the 225 / 400 KV voltage and the weak winds coefficient', () => {
