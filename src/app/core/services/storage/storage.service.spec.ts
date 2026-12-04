@@ -63,6 +63,14 @@ describe('StorageService', () => {
     });
   });
 
+  it('should assign db before createDatabase awaits anything', async () => {
+    const promise = service.createDatabase();
+
+    // initializeApp relies on this: the db must exist before any other startup code runs.
+    expect(service.db).toBeDefined();
+    await promise;
+  });
+
   // it('should try to enable persistent storage if available', async () => {
   //   // Mock navigator.storage
   //   const persistMock = vi.fn().mockResolvedValue(true);

@@ -279,10 +279,11 @@ export class AttachmentService {
    *
    * @param expectedHash - SHA-256 hex digest the downloaded file must match
    * (see `CatalogUpdateService`). Verified by the worker before any Dexie mutation.
+   * @param onDownloadProgress - Called after each downloaded chunk with the total bytes received so far.
    * @returns Promise that resolves when import is complete
    */
-  async importFromFile(expectedHash?: string): Promise<void> {
-    await this.csvImportClient.importCsv('attachments', { expectedHash });
+  async importFromFile(expectedHash?: string, onDownloadProgress?: (receivedBytes: number) => void): Promise<void> {
+    await this.csvImportClient.importCsv('attachments', { expectedHash, onDownloadProgress });
     this._refresh$.next();
   }
 

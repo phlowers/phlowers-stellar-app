@@ -113,7 +113,9 @@ export async function runWorkerImport(
   request: CsvImportWorkerRequest,
   post: (msg: CsvImportWorkerResponse) => void
 ): Promise<void> {
-  const { blob, hash } = await downloadAndHash(request.url);
+  const { blob, hash } = await downloadAndHash(request.url, {
+    onProgress: (receivedBytes) => post({ type: 'download-progress', csvKey: request.csvKey, receivedBytes })
+  });
   if (request.expectedHash && request.expectedHash !== hash) {
     throw new CatalogIntegrityError(
       `Catalog hash mismatch for ${request.url}: expected ${request.expectedHash}, got ${hash} — refusing to import`

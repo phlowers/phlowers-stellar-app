@@ -4,7 +4,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { AuthService } from '@services/auth/auth.service';
 import { StorageService } from '@services/storage/storage.service';
 import { LoggerService } from '@core/services/logger/logger.service';
@@ -23,7 +23,13 @@ import { CatalogIntegrityError } from '@shared/catalog/csv-import/csv-import.err
 import { CATALOG_MANIFEST_TIMEOUT_MS, CATALOG_MANIFEST_URL } from './catalog-update.constantes';
 import { fetchCatalogManifest, planStaleCatalog } from './catalog-update.helpers';
 import { CatalogLockService } from './catalog-lock.service';
-import { CatalogImporter, StaleCatalog, StaleCatalogsOutcome } from './catalog-update.interfaces';
+import {
+  CatalogImporter,
+  CatalogImportProgress,
+  PlannedStaleCatalog,
+  StaleCatalog,
+  StaleCatalogsOutcome
+} from './catalog-update.interfaces';
 
 /**
  * Orchestrates catalog CSV/JSON updates independently of the application
@@ -67,17 +73,31 @@ export class CatalogUpdateService {
 
   constructor() {
     this.importers = {
-      'maintenance-teams.csv': (expectedHash) => this.maintenanceService.importFromFile(expectedHash),
-      'lines.csv': (expectedHash) => this.linesService.importFromFile(expectedHash),
-      'cables.csv': (expectedHash) => this.cablesService.importFromFile(expectedHash),
-      'chains.csv': (expectedHash) => this.chainsService.importFromFile(expectedHash),
-      'attachments.csv': (expectedHash) => this.attachmentService.importFromFile(expectedHash),
-      'obstacle_configuration.json': (expectedHash) => this.obstaclesService.importFromFile(expectedHash)
+      'maintenance-teams.csv': (expectedHash, onDownloadProgress) =>
+        this.maintenanceService.importFromFile(expectedHash, onDownloadProgress),
+      'lines.csv': (expectedHash, onDownloadProgress) =>
+        this.linesService.importFromFile(expectedHash, onDownloadProgress),
+      'cables.csv': (expectedHash, onDownloadProgress) =>
+        this.cablesService.importFromFile(expectedHash, onDownloadProgress),
+      'chains.csv': (expectedHash, onDownloadProgress) =>
+        this.chainsService.importFromFile(expectedHash, onDownloadProgress),
+      'attachments.csv': (expectedHash, onDownloadProgress) =>
+        this.attachmentService.importFromFile(expectedHash, onDownloadProgress),
+      'obstacle_configuration.json': (expectedHash, onDownloadProgress) =>
+        this.obstaclesService.importFromFile(expectedHash, onDownloadProgress)
     };
   }
 
   /** Shared in-flight/settled startup run: every caller (app component, route guard) awaits the same imports. */
   private startupUpdate: Promise<void> | null = null;
+
+  private readonly _importProgress = signal<CatalogImportProgress | null>(null);
+  // Download progress of the catalogs imported at this start; null when none is being imported.
+  readonly importProgress = this._importProgress.asReadonly();
+
+  private readonly _fetchingManifest = signal(false);
+  // True while the startup run fetches the catalog manifest, before it knows whether anything must be imported.
+  readonly fetchingManifest = this._fetchingManifest.asReadonly();
 
   /**
    * Updates every catalog whose hash differs from what is currently stored, once per start.
@@ -110,7 +130,7 @@ export class CatalogUpdateService {
   }
 
   private async updateCatalogs(): Promise<void> {
-    const manifest = await fetchCatalogManifest(CATALOG_MANIFEST_URL, CATALOG_MANIFEST_TIMEOUT_MS);
+    const manifest = await this.fetchManifest();
     if (!manifest) {
       this.logger.warn('Catalog manifest unavailable: catalogs are left as they are');
       return;
@@ -125,9 +145,9 @@ export class CatalogUpdateService {
         return null;
       }
       const promotion = await this.catalogLocks.runIfNoWorkingSession(() =>
-        this.processStaleCatalogs(staleCatalogs, true)
+        this.processStaleCatalogs(staleCatalogs, true, manifest.sizes)
       );
-      return promotion.granted ? promotion.value : this.processStaleCatalogs(staleCatalogs, false);
+      return promotion.granted ? promotion.value : this.processStaleCatalogs(staleCatalogs, false, manifest.sizes);
     });
     if (!outcome) {
       return;
@@ -138,36 +158,92 @@ export class CatalogUpdateService {
     }
   }
 
+  // Fetches the catalog manifest, flagged in `fetchingManifest` for the startup screen while it runs.
+  private async fetchManifest(): ReturnType<typeof fetchCatalogManifest> {
+    this._fetchingManifest.set(true);
+    try {
+      return await fetchCatalogManifest(CATALOG_MANIFEST_URL, CATALOG_MANIFEST_TIMEOUT_MS);
+    } finally {
+      // Cleared whatever happens: the startup screen covers the whole page.
+      this._fetchingManifest.set(false);
+    }
+  }
+
   /**
    * Imports what can be imported right now and lists the catalogs to prefetch in the background.
    *
    * @param mayReplaceLive - false when another window works: a catalog already imported is then left untouched.
+   * @param sizes - Manifest sizes by file name, for the import progress.
    */
   private async processStaleCatalogs(
     staleCatalogs: StaleCatalog[],
-    mayReplaceLive: boolean
+    mayReplaceLive: boolean,
+    sizes: Record<string, number>
   ): Promise<StaleCatalogsOutcome> {
     const cache = await this.openCatalogCache();
     const prefetchAvailable = Boolean(navigator.serviceWorker?.controller);
-    const failedCatalogs: string[] = [];
-    const toPrefetch: string[] = [];
+    // Every catalog is planned first, so that the progress total is known before the first import starts.
+    const planned: PlannedStaleCatalog[] = [];
     for (const catalog of staleCatalogs) {
       const url = catalogDataUrl(globalThis.location.origin, catalog.fileName, catalog.latestHash);
       const cached = await this.isCached(cache, url); //NOSONAR — one catalog at a time
-      const plan = planStaleCatalog(catalog, { cached, mayReplaceLive, prefetchAvailable });
-      if (plan.deferred) {
-        this.logger.info(`Catalog '${catalog.fileName}' update deferred: another window is working`);
-      }
-      if (plan.importNow) {
-        const imported = await this.importCatalog(catalog, cached ? cache : null, url); //NOSONAR — one at a time
-        if (!imported) {
-          failedCatalogs.push(catalog.fileName);
+      planned.push({
+        catalog,
+        url,
+        cached,
+        plan: planStaleCatalog(catalog, { cached, mayReplaceLive, prefetchAvailable })
+      });
+    }
+
+    const reportProgress = this.startImportProgress(
+      planned.filter(({ plan }) => plan.importNow).map(({ catalog }) => catalog.fileName),
+      sizes
+    );
+    const failedCatalogs: string[] = [];
+    const toPrefetch: string[] = [];
+    try {
+      for (const { catalog, url, cached, plan } of planned) {
+        if (plan.deferred) {
+          this.logger.info(`Catalog '${catalog.fileName}' update deferred: another window is working`);
         }
-      } else if (plan.prefetch) {
-        toPrefetch.push(url);
+        if (plan.importNow) {
+          const onDownloadProgress = (receivedBytes: number) => reportProgress(catalog.fileName, receivedBytes);
+          const imported = await this.importCatalog(catalog, cached ? cache : null, url, onDownloadProgress); //NOSONAR — one at a time
+          if (!imported) {
+            failedCatalogs.push(catalog.fileName);
+          }
+        } else if (plan.prefetch) {
+          toPrefetch.push(url);
+        }
       }
+    } finally {
+      this._importProgress.set(null);
     }
     return { failedCatalogs, toPrefetch };
+  }
+
+  /**
+   * Shows the import progress of `fileNames` (nothing when it is empty) and returns the callback recording the bytes
+   * received for one of them.
+   */
+  private startImportProgress(
+    fileNames: string[],
+    sizes: Record<string, number>
+  ): (fileName: string, receivedBytes: number) => void {
+    if (fileNames.length === 0) {
+      return () => undefined;
+    }
+    const totalBytes = fileNames.every((fileName) => fileName in sizes)
+      ? fileNames.reduce((sum, fileName) => sum + sizes[fileName], 0)
+      : null;
+    // Kept per catalog, so that a catalog downloaded again after a failed integrity check is not counted twice.
+    const receivedByCatalog = new Map<string, number>();
+    this._importProgress.set({ receivedBytes: 0, totalBytes });
+    return (fileName, receivedBytes) => {
+      receivedByCatalog.set(fileName, receivedBytes);
+      const received = [...receivedByCatalog.values()].reduce((sum, bytes) => sum + bytes, 0);
+      this._importProgress.set({ receivedBytes: received, totalBytes });
+    };
   }
 
   /** Catalogs listed in the manifest whose stored hash is missing or differs from the latest one. */
@@ -192,9 +268,14 @@ export class CatalogUpdateService {
    * Any other failure (worker, parsing, IndexedDB quota, ...) is not fixed by a new download, so the cached
    * response is kept for a later start.
    */
-  private async importCatalog(catalog: StaleCatalog, cache: Cache | null, url: string): Promise<boolean> {
+  private async importCatalog(
+    catalog: StaleCatalog,
+    cache: Cache | null,
+    url: string,
+    onDownloadProgress: (receivedBytes: number) => void
+  ): Promise<boolean> {
     try {
-      await catalog.importFn(catalog.latestHash);
+      await catalog.importFn(catalog.latestHash, onDownloadProgress);
       return true;
     } catch (error) {
       if (!cache || !(error instanceof CatalogIntegrityError)) {
@@ -205,7 +286,7 @@ export class CatalogUpdateService {
     }
     try {
       await cache.delete(url);
-      await catalog.importFn(catalog.latestHash);
+      await catalog.importFn(catalog.latestHash, onDownloadProgress);
       return true;
     } catch (error) {
       this.logger.error(`Error updating catalog '${catalog.fileName}'`, error);

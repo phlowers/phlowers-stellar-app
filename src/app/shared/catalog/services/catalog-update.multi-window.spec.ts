@@ -167,7 +167,7 @@ describe('CatalogUpdateService — two windows sharing the same IndexedDB', () =
     await openWindow('C').service.updateCatalogsIfNeeded();
 
     expect(cablesImport).toHaveBeenCalledTimes(1);
-    expect(cablesImport).toHaveBeenCalledWith('NEW');
+    expect(cablesImport).toHaveBeenCalledWith('NEW', expect.any(Function));
     expect(liveCables).toBe('NEW');
   });
 
@@ -204,7 +204,7 @@ describe('CatalogUpdateService — two windows sharing the same IndexedDB', () =
 
     await openWindow('B').service.updateCatalogsIfNeeded();
 
-    expect(cablesImport).toHaveBeenCalledWith('OLD');
+    expect(cablesImport).toHaveBeenCalledWith('OLD', expect.any(Function));
   });
 
   it('makes a window opened during a promotion wait for it, so it never reads a half-replaced catalog', async () => {

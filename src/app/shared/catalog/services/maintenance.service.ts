@@ -46,8 +46,9 @@ export class MaintenanceService {
    * (see `CatalogUpdateService`). Verified by the worker before any Dexie
    * mutation; errors are propagated (never swallowed) so a caller can decide
    * whether to continue with other catalogs.
+   * @param onDownloadProgress - Called after each downloaded chunk with the total bytes received so far.
    */
-  async importFromFile(expectedHash?: string): Promise<void> {
-    await this.csvImportClient.importCsv('maintenance', { expectedHash });
+  async importFromFile(expectedHash?: string, onDownloadProgress?: (receivedBytes: number) => void): Promise<void> {
+    await this.csvImportClient.importCsv('maintenance', { expectedHash, onDownloadProgress });
   }
 }

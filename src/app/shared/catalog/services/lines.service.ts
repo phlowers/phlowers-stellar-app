@@ -52,8 +52,8 @@ export class LinesService {
   /**
    * Import line catalog data from `lines.csv` via the generic Web Worker.
    */
-  async importFromFile(expectedHash?: string): Promise<void> {
-    await this.csvImportClient.importCsv('lines', { expectedHash });
+  async importFromFile(expectedHash?: string, onDownloadProgress?: (receivedBytes: number) => void): Promise<void> {
+    await this.csvImportClient.importCsv('lines', { expectedHash, onDownloadProgress });
     this._imported$.next();
   }
 }

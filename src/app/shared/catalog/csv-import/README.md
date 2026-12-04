@@ -31,9 +31,15 @@ Generic streaming CSV → IndexedDB pipeline shared by all 6 catalog datasets
   `progress` and `done` messages. No globals, fully unit-testable.
 - **`csv-import.worker.ts`** — Worker entrypoint. Opens its own Dexie instance
   (`csv-import.worker-db.ts`), looks up a config via
-  `resolveCsvImportConfig(csvKey)`, runs the engine, closes the DB.
+  `resolveCsvImportConfig(csvKey)`, runs the engine, closes the DB. The file is
+  downloaded once by `internal/verified-download.helpers.ts` (incremental
+  SHA-256, aborted after `DOWNLOAD_STALL_TIMEOUT_MS` without data), and the
+  worker posts a `download-progress` message (bytes received so far) after each
+  chunk.
 - **`csv-import.client.ts`** — `CsvImportClientService.importCsv(csvKey,
   options?)`. Spawns the worker, listens for messages, returns a Promise.
+  `options`: `expectedHash`, `chunkSize`, `onProgress` (rows parsed) and
+  `onDownloadProgress` (bytes downloaded, used by the startup progress screen).
 - **`configs/`** — One `*.config.ts` per CSV plus a `index.ts` registry. Each
   config is a *factory* (not a singleton) so configs with per-import state
   (e.g. `lines` accumulator) stay isolated.
@@ -66,5 +72,7 @@ async importFromFile(): Promise<void> {
   message protocol.
 - `csv-import.worker.spec.ts` — drives `runWorkerImport` with a mocked Dexie
   module and verifies dispatch + cleanup.
+- `internal/verified-download.helpers.spec.ts` — hashing, stall limit and
+  download progress, with a fake `fetch` (jsdom has no `ReadableStream`).
 - `configs/*.config.spec.ts` — pure tests of each `mapRow` + `processChunk`.
 - Fixtures live in `e2e/fixtures/csv/` (anonymized — never use real RTE data).
