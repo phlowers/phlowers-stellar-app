@@ -528,6 +528,7 @@ describe('StudioTopToolbarComponent', () => {
 
   describe('shortcutsModal signal', () => {
     it('should not close the shortcuts dialog on mask click', () => {
+      fixture.detectChanges();
       expect(fixture.debugElement.query(By.directive(Dialog)).componentInstance.dismissableMask).toBe(false);
     });
 
