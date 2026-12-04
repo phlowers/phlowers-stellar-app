@@ -98,8 +98,14 @@ def get_coordinates(
         study.balance_engine.balance_model.vhl_under_console().vhl
     )
 
-    loads_coords: dict = study.position_engine.get_loads_coords_group_points(
-        project=project, frame_index=middle_span
+    loads_coords = _key_loads_by_span(
+        study,
+        study.position_engine.get_loads_coords_group_points(
+            project=project, frame_index=middle_span
+        ),
+        n_spans=study.supports_number()
+        - 1
+        - len(virtual_supports_span_indices or []),
     )
 
     line_angle_rad = (
@@ -137,6 +143,24 @@ def get_coordinates(
         additional_points
     )
     return result
+
+
+def _key_loads_by_span(
+    study: SectionStudy, engine_loads_coords: dict, n_spans: int
+) -> dict:
+    """Key the load coordinates by span index before manipulation, as the studio reads them.
+
+    The position engine keys them by balance engine span, shifted by every virtual support inserted before. A span
+    split by a virtual support has no load: mechaphlowers drops it.
+    """
+    loads_coords = {}
+    for span_index in range(n_spans):
+        engine_span_index = (
+            study.manipulation.span_index_after_virtual_support(span_index)
+        )
+        if engine_span_index in engine_loads_coords:
+            loads_coords[span_index] = engine_loads_coords[engine_span_index]
+    return loads_coords
 
 
 def format_sparse_points_for_plot(sparse_points):

@@ -44,6 +44,8 @@
       optionLabel="label"
       optionValue="value"
       data-testid="reference-support"
+      [emptyFilterMessage]="'common.support-empty-filter' | transloco"
+      [emptyMessage]="'common.support-empty' | transloco"
     />
   </div>
 
@@ -125,19 +127,6 @@
       data-testid="delete-load"
     >
       <app-icon icon="delete" aria-hidden="true" />
-    </button>
-
-    <button
-      app-btn
-      type="submit"
-      btnStyle="outlined"
-      (click)="saveLoadCase()"
-      [disabled]="isFormInvalid() || isSaving()"
-      [btnLoading]="isSaving()"
-      data-testid="save-load"
-    >
-      <app-icon icon="save" aria-hidden="true" />
-      <ng-container>{{ 'common.save' | transloco }}</ng-container>
     </button>
 
     <button

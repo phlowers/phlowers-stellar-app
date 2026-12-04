@@ -13,7 +13,10 @@ import { SectionService } from '@services/section/section.service';
 import { SectionUpdateResult } from '@services/section/section-geometry.interfaces';
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 import { Task, TaskInputs, TaskOutputs } from '@services/worker_python/tasks/types';
-import { SectionImportCoordinates } from '@shared/import/section-adapter/section-import-adapter.interfaces';
+import {
+  SectionImportCoordinates,
+  SectionImportLineAngles
+} from '@shared/import/section-adapter/section-import-adapter.interfaces';
 import { CRS } from '@shared/domain/helpers/geopositioning.constantes';
 import { FootLocalization, GpsPoint, ProjectedPoint } from '@shared/domain/helpers/geopositioning.interfaces';
 import {
@@ -24,6 +27,7 @@ import {
   buildLocalizationInputs,
   buildReprojectionAngles,
   clearDerivedLocalization,
+  deriveLineAnglesFromAzimuths,
   getFootGps,
   getStartGps,
   hasCompleteFootGps,
@@ -166,12 +170,71 @@ export class GeopositioningService {
    *
    * Incomplete coordinates are skipped (section returned unchanged).
    *
+   * With `lineAngles = 'from-coordinates'`, the line angles are rebuilt from the positions (see
+   * `deriveLineAnglesFromAzimuths`), then `start_azimuth` and the position errors are recomputed with them.
+   * When the positions cannot be resolved, the supplied line angles are kept as is (possibly missing).
+   *
    * @throws `GeopositioningError` when the Lambert93 reprojection fails.
    */
-  async applyImportedCoordinates(section: Section, coordinates: SectionImportCoordinates): Promise<Section> {
+  async applyImportedCoordinates(
+    section: Section,
+    coordinates: SectionImportCoordinates,
+    lineAngles: SectionImportLineAngles = 'provided'
+  ): Promise<Section> {
+    if (lineAngles === 'provided') return this.reproject(section, coordinates);
+
+    // Azimuths are cleared so that only the ones computed from the positions can feed the derivation.
+    const withPlaceholderAngles = {
+      ...section,
+      supports: section.supports.map((support) => ({
+        ...support,
+        spanAngle: support.spanAngle ?? 0,
+        spanAzimut: null
+      }))
+    };
+    const located = await this.reproject(withPlaceholderAngles, coordinates);
+    return this.rebuildLineAngles(section, located);
+  }
+
+  private reproject(section: Section, coordinates: SectionImportCoordinates): Promise<Section> {
     return coordinates.crs === 'WGS84'
       ? this.applyWgs84(section, coordinates)
       : this.applyLambert93(section, coordinates);
+  }
+
+  /**
+   * Derives the line angles of `located` from its span azimuths and validates the positions again with them.
+   * The supplied angles of `original` are restored when the localization is incomplete.
+   */
+  private async rebuildLineAngles(original: Section, located: Section): Promise<Section> {
+    const suppliedAngles = located.supports.map((support, i) => ({
+      ...support,
+      spanAngle: original.supports[i]?.spanAngle ?? null
+    }));
+    const localization = this.readStoredLocalization(located);
+    if (!localization) {
+      this.logger.warn('Line angles not rebuilt: the imported positions could not be resolved');
+      return { ...located, supports: suppliedAngles };
+    }
+
+    const supports = deriveLineAnglesFromAzimuths(suppliedAngles, localization.azimuth);
+    const { spanLength, lineAngle } = buildReprojectionAngles(supports);
+    const validated = await this.runTask(Task.validateGpsPositions, {
+      latitude: localization.latitude,
+      longitude: localization.longitude,
+      spanLength,
+      lineAngle
+    });
+    if (!validated) {
+      this.logger.warn('Position errors not recomputed with the rebuilt line angles: GPS validation failed');
+      return { ...located, supports, position_error_meters: null };
+    }
+    return {
+      ...located,
+      supports,
+      start_azimuth: validated.startAzimuth ?? located.start_azimuth,
+      position_error_meters: toPositionErrorMeters(validated.positionErrorMeter)
+    };
   }
 
   private async applyWgs84(section: Section, coordinates: SectionImportCoordinates): Promise<Section> {

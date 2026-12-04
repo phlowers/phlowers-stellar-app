@@ -43,8 +43,8 @@ export class CableModificationsService {
 
   /**
    * Transient cable modification used to position the section plot icon while
-   * the user is previewing a calculation (Calculate button) but has not yet
-   * persisted it (Save button).
+   * the user is previewing a calculation that is not persisted yet (a successful
+   * Calculate persists it together with the load case).
    *
    * @remarks
    * The section plot overlays this preview on top of `section.cable_modifications`

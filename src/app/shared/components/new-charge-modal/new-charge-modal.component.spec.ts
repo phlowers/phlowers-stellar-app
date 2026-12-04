@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NewChargeModalComponent } from './new-charge-modal.component';
 import { Charge, Section, Study, SymmetryType } from '@shared/domain';
 import { By } from '@angular/platform-browser';
+import { Dialog } from 'primeng/dialog';
 import { ChargesService } from '@services/charges/charges.service';
 import { PlotService } from '@services/plot/plot.service';
 import { PlotSpanService } from '@services/plot/plot-span.service';
@@ -138,7 +139,7 @@ describe('NewChargeModalComponent (Jest)', () => {
               'common.close': 'Close',
               'shared.new-load-modal.create-title': 'Create a load case',
               'shared.new-load-modal.default-name': 'CC',
-              'common.description-label': 'Description',
+              'common.load-description-label': 'Load case description',
               'shared.new-load-modal.description-placeholder': 'Add a description to the load case',
               'shared.new-load-modal.generalities': 'Generalities',
               'common.personnel-presence-label': 'Personnel presence'
@@ -405,6 +406,10 @@ describe('NewChargeModalComponent (Jest)', () => {
     it('UC-NC2: should render personnel toggle switch', () => {
       const toggle = getByTestId('personnel-toggle');
       expect(toggle).toBeTruthy();
+    });
+
+    it('UC-NC5: should not close the dialog on mask click', () => {
+      expect(fixture.debugElement.query(By.directive(Dialog)).componentInstance.dismissableMask).toBe(false);
     });
 
     it('UC-NC3: should render validate and close buttons', () => {

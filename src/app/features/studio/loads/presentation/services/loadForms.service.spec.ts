@@ -1,3 +1,5 @@
+import { cloneDeep } from 'lodash';
+import type { Mock } from 'vitest';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { LoadFormsService } from './loadForms.service';
@@ -423,6 +425,56 @@ describe('LoadFormsService', () => {
       });
     });
 
+    describe('span manipulations', () => {
+      const buildSpanManip = (uuid: string, chargeUuid?: string, spanUuid = 'support-uuid-1') => ({
+        uuid,
+        spanUuid,
+        chargeUuid
+      });
+      const initWith = async (
+        chargeManips: ReturnType<typeof buildSpanManip>[],
+        sectionManips: typeof chargeManips
+      ) => {
+        mockSpanService.section.mockReturnValue({
+          ...mockSection,
+          selected_charge_uuid: 'charge-uuid-1',
+          charges: [{ ...mockCharge, data: { ...mockChargeData, spanManipParams: chargeManips } }],
+          cable_span_manipulations: sectionManips
+        } as unknown as Section);
+        await service.initTemporaryLoadData();
+        return mockPlotService.temporaryLoadData?.spanManipParams.map((m) => m.uuid);
+      };
+
+      it('should complete the saved parameters with the section manipulations of the selected load case', async () => {
+        const uuids = await initWith(
+          [buildSpanManip('charge-copy', 'charge-uuid-1')],
+          [buildSpanManip('section-only', 'charge-uuid-1', 'support-uuid-2')]
+        );
+
+        expect(uuids).toEqual(['charge-copy', 'section-only']);
+      });
+
+      it('should not take the section manipulations of the other load cases', async () => {
+        expect(await initWith([], [buildSpanManip('other-case', 'charge-uuid-2')])).toEqual([]);
+      });
+
+      it('should take a section manipulation saved without a load case', async () => {
+        expect(await initWith([], [buildSpanManip('legacy')])).toEqual(['legacy']);
+      });
+
+      it.each(['charge-uuid-1', undefined])(
+        'should keep the manipulation saved with the load case over the section one of load case %s',
+        async (sectionChargeUuid) => {
+          const uuids = await initWith(
+            [buildSpanManip('charge-copy', 'charge-uuid-1')],
+            [buildSpanManip('section-copy', sectionChargeUuid)]
+          );
+
+          expect(uuids).toEqual(['charge-copy']);
+        }
+      );
+    });
+
     it('should use empty array as fallback when charge spanLoads is null', () => {
       const chargeWithNullSpanLoads = {
         ...mockCharge,
@@ -713,6 +765,168 @@ describe('LoadFormsService', () => {
 
       expect(new Set(revisions).size).toBe(revisions.length);
     });
+
+    const success = { result: { success: true }, error: null, diagnostics: [] };
+    const failure = { result: null, error: TaskError.CALCULATION_ERROR, diagnostics: [] };
+    const sectionOn = (chargeUuid: string) =>
+      ({
+        ...mockSection,
+        selected_charge_uuid: chargeUuid,
+        charges: [mockCharge, { ...mockCharge, uuid: 'charge-uuid-2' }]
+      }) as Section;
+
+    describe('after a calculation', () => {
+      beforeEach(() => {
+        mockSpanService.section.mockReturnValue(sectionOn('charge-uuid-1'));
+        setEngineStudy(1);
+        mockWorkerPythonService.runTask.mockResolvedValue(success);
+      });
+
+      it.each([
+        ['the manipulations are rejected', Task.applyManipulations, () => Promise.resolve(failure)],
+        ['the loads are rejected', Task.setLoads, () => Promise.resolve(failure)],
+        ['the climate is rejected', Task.changeState, () => Promise.resolve(failure)],
+        [
+          'the state change is unsuccessful',
+          Task.changeState,
+          () => Promise.resolve({ ...success, result: { success: false } })
+        ],
+        ['a task times out', Task.changeState, () => Promise.reject(new Error('Task changeState timed out'))]
+      ])('should not be synchronized anymore when %s', async (_, failingTask, outcome) => {
+        await service.initTemporaryLoadData();
+        expect(service.isEngineSynchronized()).toBe(true);
+        mockWorkerPythonService.runTask.mockImplementation((task: Task) =>
+          task === failingTask ? outcome() : Promise.resolve(success)
+        );
+
+        // A timed out task rejects the calculation itself
+        await service.calculateLoad().catch(() => undefined);
+
+        expect(service.isEngineSynchronized()).toBe(false);
+      });
+
+      it('should be synchronized again once it succeeds after a failed load case initialization', async () => {
+        mockWorkerPythonService.runTask.mockResolvedValueOnce(failure);
+        await service.initTemporaryLoadData();
+        expect(service.isEngineSynchronized()).toBe(false);
+
+        await service.calculateLoad();
+
+        expect(service.isEngineSynchronized()).toBe(true);
+      });
+
+      it.each([
+        ['succeeds', success],
+        ['fails', failure]
+      ])('should leave a load case selected meanwhile synchronized when it %s', async (_, outcome) => {
+        await service.initTemporaryLoadData();
+        let endCalculation: ((value: unknown) => void) | undefined;
+        // Holds the first state change only, which is the one of the calculation
+        mockWorkerPythonService.runTask.mockImplementation((task: Task) =>
+          task === Task.changeState && !endCalculation
+            ? new Promise((resolve) => (endCalculation = resolve))
+            : Promise.resolve(success)
+        );
+        const calculation = service.calculateLoad();
+        await vi.waitFor(() => expect(endCalculation).toBeDefined());
+
+        mockSpanService.section.mockReturnValue(sectionOn('charge-uuid-2'));
+        await service.initTemporaryLoadData();
+        endCalculation?.(outcome);
+        await calculation;
+
+        expect(service.isEngineSynchronized()).toBe(true);
+      });
+    });
+
+    describe('replaced by a newer request', () => {
+      // The manipulations of each request stay pending until the test answers them, in the order they were sent
+      const holdManipulations = () => {
+        const pending: ((outcome: unknown) => void)[] = [];
+        mockWorkerPythonService.runTask.mockImplementation((task: Task) =>
+          task === Task.applyManipulations ? new Promise((resolve) => pending.push(resolve)) : Promise.resolve(success)
+        );
+        return pending;
+      };
+      const select = (chargeUuid: string) => mockSpanService.section.mockReturnValue(sectionOn(chargeUuid));
+
+      beforeEach(() => {
+        select('charge-uuid-1');
+        setEngineStudy(1);
+      });
+
+      it.each([
+        ['an engine error', () => Promise.resolve(failure)],
+        ['a time-out', () => Promise.reject(new Error('Task applyManipulations timed out'))]
+      ])('should ignore %s of a load case once another one is being applied', async (_, outcome) => {
+        const pending = holdManipulations();
+        const first = service.initTemporaryLoadData();
+        select('charge-uuid-2');
+        const second = service.initTemporaryLoadData();
+        mockPlotService.loading.set(true);
+
+        pending[0](outcome());
+        await first;
+
+        expect(mockPlotService.error()).toBeNull();
+        expect(mockPlotService.loading()).toBe(true);
+
+        pending[1](success);
+        await second;
+
+        expect(service.isEngineSynchronized()).toBe(true);
+      });
+
+      it.each(['initTemporaryLoadData', 'calculateLoad'] as const)(
+        'should ignore a failed %s once its load case was left and selected again',
+        async (firstRequest) => {
+          mockPlotService.temporaryLoadData = mockChargeData;
+          const pending = holdManipulations();
+          const requests = [service[firstRequest]()];
+          for (const chargeUuid of ['charge-uuid-2', 'charge-uuid-1']) {
+            select(chargeUuid);
+            requests.push(service.initTemporaryLoadData());
+          }
+
+          [failure, success, success].forEach((outcome, index) => pending[index](outcome));
+          await Promise.all(requests);
+
+          expect(mockPlotService.error()).toBeNull();
+          expect(service.isEngineSynchronized()).toBe(true);
+        }
+      );
+
+      it.each([
+        ['succeeds', success],
+        ['fails', failure]
+      ])('should drop a calculation that %s while its load case is being deleted', async (_, outcome) => {
+        await service.initTemporaryLoadData();
+        mockWorkerPythonService.runTask.mockClear();
+        const pending = holdManipulations();
+        const calculation = service.calculateLoad();
+        const deletion = service.deleteLoad();
+
+        pending[0](outcome);
+        await Promise.all([calculation, deletion]);
+
+        // Sending the rest of the calculation would put the deleted loads back in the engine
+        expect(mockWorkerPythonService.runTask).not.toHaveBeenCalledWith(Task.setLoads, expect.anything());
+        expect(mockPlotService.error()).toBeNull();
+        expect(mockPlotService.loading()).toBe(false);
+        expect(service.isEngineSynchronized()).toBe(false);
+      });
+
+      it('should keep the load case selected while another one was being deleted', async () => {
+        const deletion = service.deleteLoad();
+        select('charge-uuid-2');
+        const switching = service.initTemporaryLoadData();
+
+        await Promise.all([deletion, switching]);
+
+        expect(mockPlotService.temporaryLoadData).not.toBeNull();
+        expect(service.isEngineSynchronized()).toBe(true);
+      });
+    });
   });
 
   describe('saveTemporaryLoadDataInSection', () => {
@@ -761,6 +975,7 @@ describe('LoadFormsService', () => {
       mockSpanService.section.mockReturnValue(mockSection);
       mockChargesService.getSelectedChargeCase.mockResolvedValue(mockCharge);
       mockChargesService.createOrUpdateCharge.mockResolvedValue(undefined);
+      mockWorkerPythonService.runTask.mockResolvedValue({ result: { success: true }, error: null, diagnostics: [] });
 
       await service.saveTemporaryLoadDataInSection();
 
@@ -770,9 +985,229 @@ describe('LoadFormsService', () => {
         expect.objectContaining({ uuid: mockCharge.uuid, data: mockChargeData })
       );
     });
+
+    describe('persisting only after a successful calculation', () => {
+      const success = { result: { success: true }, error: null, diagnostics: [] };
+      const failure = { result: null, error: TaskError.CALCULATION_ERROR, diagnostics: [] };
+      let persistSectionChanges: Mock<() => Promise<void>>;
+
+      beforeEach(() => {
+        mockPlotService.temporaryLoadData = cloneDeep(mockChargeData);
+        mockPlotService.study.mockReturnValue({ uuid: 'study-uuid' } as Partial<Study> as Study);
+        mockSpanService.section.mockReturnValue({
+          ...mockSection,
+          selected_charge_uuid: mockCharge.uuid,
+          charges: [mockCharge]
+        });
+        mockChargesService.getSelectedChargeCase.mockResolvedValue(mockCharge);
+        mockChargesService.createOrUpdateCharge.mockResolvedValue(undefined);
+        mockWorkerPythonService.runTask.mockResolvedValue(success);
+        persistSectionChanges = vi.fn().mockResolvedValue(undefined);
+      });
+
+      it('AC2: should calculate, then write the section changes, then the load case', async () => {
+        const saved = await service.saveTemporaryLoadDataInSection({ persistSectionChanges });
+
+        expect(saved).toBe(true);
+        const lastCalculationStep = Math.max(
+          ...mockWorkerPythonService.runTask.mock.invocationCallOrder,
+          ...mockPlotService.refreshProjection.mock.invocationCallOrder
+        );
+        const [sectionWrite] = persistSectionChanges.mock.invocationCallOrder;
+        const [chargeWrite] = mockChargesService.createOrUpdateCharge.mock.invocationCallOrder;
+        expect(lastCalculationStep).toBeLessThan(sectionWrite);
+        expect(sectionWrite).toBeLessThan(chargeWrite);
+      });
+
+      it('AC2: should save the load case data captured before the calculation', async () => {
+        const dataBeforeCalculation = mockPlotService.temporaryLoadData;
+
+        await service.saveTemporaryLoadDataInSection();
+
+        expect(mockChargesService.createOrUpdateCharge.mock.calls[0][2].data).toBe(dataBeforeCalculation);
+      });
+
+      // The unsaved edit (999) fails; the saved load case (100) must come back
+      const editedData = () => {
+        const data = cloneDeep(mockChargeData);
+        data.spanLoads[0].loadWeight = 999;
+        return data;
+      };
+      const failOnceOn = (failingTask: Task, outcome: () => Promise<unknown>) => {
+        let failed = false;
+        mockWorkerPythonService.runTask.mockImplementation((task: Task) => {
+          if (task !== failingTask || failed) return Promise.resolve(success);
+          failed = true;
+          return outcome();
+        });
+      };
+      const expectSavedLoadCaseRestored = () => {
+        expect(mockPlotService.temporaryLoadData?.spanLoads[0].loadWeight).toBe(100);
+        expect(mockPlotService.refreshProjection).toHaveBeenCalled();
+        expect(service.restoredLoadCase()).toBe(1);
+      };
+
+      it.each([
+        ['the manipulations are rejected', Task.applyManipulations],
+        ['the loads are rejected', Task.setLoads],
+        ['the climate is rejected', Task.changeState]
+      ])(
+        'AC1: should write nothing, keep the error and restore the saved load case when %s',
+        async (_, failingTask) => {
+          mockPlotService.temporaryLoadData = editedData();
+          failOnceOn(failingTask, () => Promise.resolve(failure));
+
+          const saved = await service.saveTemporaryLoadDataInSection({ persistSectionChanges });
+
+          expect(saved).toBe(false);
+          expect(service.calculationError()).toBe(TaskError.CALCULATION_ERROR);
+          expect(persistSectionChanges).not.toHaveBeenCalled();
+          expect(mockChargesService.createOrUpdateCharge).not.toHaveBeenCalled();
+          expectSavedLoadCaseRestored();
+        }
+      );
+
+      it('AC1: should write nothing and restore the saved load case when the state change is unsuccessful', async () => {
+        mockPlotService.temporaryLoadData = editedData();
+        failOnceOn(Task.changeState, () => Promise.resolve({ ...success, result: { success: false } }));
+
+        const saved = await service.saveTemporaryLoadDataInSection({ persistSectionChanges });
+
+        expect(saved).toBe(false);
+        expect(persistSectionChanges).not.toHaveBeenCalled();
+        expect(mockChargesService.createOrUpdateCharge).not.toHaveBeenCalled();
+        expectSavedLoadCaseRestored();
+      });
+
+      it('AC1: should reject, write nothing and restore the saved load case when a task times out', async () => {
+        mockPlotService.temporaryLoadData = editedData();
+        failOnceOn(Task.changeState, () => Promise.reject(new Error('Task changeState timed out')));
+
+        await expect(service.saveTemporaryLoadDataInSection({ persistSectionChanges })).rejects.toThrow('timed out');
+
+        expect(persistSectionChanges).not.toHaveBeenCalled();
+        expect(mockChargesService.createOrUpdateCharge).not.toHaveBeenCalled();
+        expectSavedLoadCaseRestored();
+      });
+
+      it('AC1: should neither write nor restore anything when a newer calculation replaced it', async () => {
+        const pending: ((outcome: unknown) => void)[] = [];
+        mockWorkerPythonService.runTask.mockImplementation((task: Task) =>
+          task === Task.applyManipulations && pending.length === 0
+            ? new Promise((resolve) => pending.push(resolve))
+            : Promise.resolve(success)
+        );
+        const first = service.saveTemporaryLoadDataInSection({ persistSectionChanges });
+        await vi.waitFor(() => expect(pending).toHaveLength(1));
+
+        await service.calculateLoad();
+        pending[0](success);
+
+        expect(await first).toBe(false);
+        expect(persistSectionChanges).not.toHaveBeenCalled();
+        expect(mockChargesService.createOrUpdateCharge).not.toHaveBeenCalled();
+        expect(service.restoredLoadCase()).toBe(0);
+      });
+
+      it('AC2: should clear the error of a previous failure once a calculation succeeds', async () => {
+        failOnceOn(Task.changeState, () => Promise.resolve(failure));
+        await service.saveTemporaryLoadDataInSection();
+
+        expect(await service.saveTemporaryLoadDataInSection()).toBe(true);
+        expect(service.calculationError()).toBeNull();
+      });
+
+      it('AC3: should calculate the mutated data and save it on success', async () => {
+        const mutate = vi.fn((data: ChargeData) => {
+          data.spanLoads = [];
+        });
+
+        const saved = await service.saveTemporaryLoadDataInSection({ mutate });
+
+        expect(saved).toBe(true);
+        expect(mutate.mock.invocationCallOrder[0]).toBeLessThan(
+          mockWorkerPythonService.runTask.mock.invocationCallOrder[0]
+        );
+        expect(mockChargesService.createOrUpdateCharge.mock.calls[0][2].data.spanLoads).toEqual([]);
+      });
+
+      it.each([
+        ['an engine error', () => failOnceOn(Task.changeState, () => Promise.resolve(failure))],
+        [
+          'a time-out',
+          () => failOnceOn(Task.changeState, () => Promise.reject(new Error('Task changeState timed out')))
+        ],
+        ['a rejected section write', () => persistSectionChanges.mockRejectedValue(new Error('write failed'))]
+      ])('AC3: should undo the mutation by restoring the saved load case after %s', async (_, arrange) => {
+        arrange();
+
+        await service
+          .saveTemporaryLoadDataInSection({
+            mutate: (data) => {
+              data.spanLoads = [];
+            },
+            persistSectionChanges
+          })
+          .catch(() => undefined);
+
+        expect(mockChargesService.createOrUpdateCharge).not.toHaveBeenCalled();
+        expectSavedLoadCaseRestored();
+      });
+
+      it('should not calculate when no load case is selected', async () => {
+        mockChargesService.getSelectedChargeCase.mockResolvedValue(null);
+
+        expect(await service.saveTemporaryLoadDataInSection({ persistSectionChanges })).toBe(false);
+        expect(mockWorkerPythonService.runTask).not.toHaveBeenCalled();
+        expect(persistSectionChanges).not.toHaveBeenCalled();
+      });
+    });
   });
 
   describe('calculateLoad', () => {
+    describe('outcome', () => {
+      const success = { result: { success: true }, error: null, diagnostics: [] };
+
+      beforeEach(() => {
+        mockPlotService.temporaryLoadData = cloneDeep(mockChargeData);
+        mockSpanService.section.mockReturnValue(mockSection);
+        mockWorkerPythonService.runTask.mockResolvedValue(success);
+      });
+
+      it('should resolve true once the load case is applied', async () => {
+        expect(await service.calculateLoad()).toBe(true);
+      });
+
+      it.each([
+        ['an engine error', { result: null, error: TaskError.CALCULATION_ERROR, diagnostics: [] }],
+        ['an unsuccessful state change', { ...success, result: { success: false } }]
+      ])('should resolve false on %s', async (_, outcome) => {
+        mockWorkerPythonService.runTask.mockResolvedValue(outcome);
+
+        expect(await service.calculateLoad()).toBe(false);
+      });
+
+      it('should resolve false without load case data', async () => {
+        mockPlotService.temporaryLoadData = null;
+
+        expect(await service.calculateLoad()).toBe(false);
+      });
+
+      it('should resolve false once a newer calculation replaced it', async () => {
+        let release: ((outcome: unknown) => void) | undefined;
+        mockWorkerPythonService.runTask.mockImplementation((task: Task) =>
+          task === Task.applyManipulations && !release
+            ? new Promise((resolve) => (release = resolve))
+            : Promise.resolve(success)
+        );
+        const first = service.calculateLoad();
+
+        await service.calculateLoad();
+        release?.(success);
+
+        expect(await first).toBe(false);
+      });
+    });
     it('should return early when temporaryLoadData is null', async () => {
       mockPlotService.temporaryLoadData = null;
 
@@ -919,6 +1354,128 @@ describe('LoadFormsService', () => {
       expect(mockPlotService.loading.set).toHaveBeenCalledWith(true);
       expect(mockPlotService.loading.set).toHaveBeenCalledWith(false);
     });
+
+    it('should show the error and stop before changing the state when the loads are rejected', async () => {
+      mockPlotService.temporaryLoadData = mockChargeData;
+      mockSpanService.section.mockReturnValue(mockSection);
+      mockWorkerPythonService.runTask.mockImplementation((task: Task) =>
+        Promise.resolve({
+          result: null,
+          error: task === Task.setLoads ? TaskError.CALCULATION_ERROR : null,
+          diagnostics: []
+        })
+      );
+
+      await service.calculateLoad();
+
+      expect(mockPlotService.error()).toBe(TaskError.CALCULATION_ERROR);
+      expect(mockWorkerPythonService.runTask).not.toHaveBeenCalledWith(Task.changeState, expect.anything());
+    });
+  });
+
+  describe('manipulations', () => {
+    const supports = ['support-uuid-1', 'support-uuid-2', 'support-uuid-3'].map((uuid) => ({
+      ...mockSection.supports[0],
+      uuid
+    }));
+    const section = {
+      ...mockSection,
+      supports,
+      selected_charge_uuid: 'charge-uuid-1',
+      charges: [mockCharge]
+    } as Section;
+
+    beforeEach(() => {
+      mockSpanService.section.mockReturnValue(section);
+      mockSpanService.getSupportIndex.mockImplementation((uuid: string) => supports.findIndex((s) => s.uuid === uuid));
+    });
+
+    describe('rejected by the engine', () => {
+      const diagnostics = [
+        {
+          code: PythonErrorCode.InvalidManipulationRange,
+          severity: 'error' as const,
+          origin: 'exception' as const,
+          rawText: 'mock'
+        }
+      ];
+      const calledTasks = () => mockWorkerPythonService.runTask.mock.calls.map(([task]) => task);
+
+      beforeEach(() => {
+        mockWorkerPythonService.runTask.mockImplementation((task: Task) =>
+          Promise.resolve(
+            task === Task.applyManipulations
+              ? { result: null, error: TaskError.CALCULATION_ERROR, diagnostics }
+              : { result: { success: true }, error: null, diagnostics: [] }
+          )
+        );
+      });
+
+      it('should show the error and stop the calculation before changing the state or redrawing', async () => {
+        mockPlotService.temporaryLoadData = mockChargeData;
+
+        await service.calculateLoad();
+
+        expect(mockPlotService.error()).toBe(TaskError.CALCULATION_ERROR);
+        expect(mockPlotService.diagnostics()).toEqual(diagnostics);
+        expect(calledTasks()).toEqual([Task.applyManipulations]);
+        expect(mockPlotService.refreshProjection).not.toHaveBeenCalled();
+        expect(mockPlotService.loading()).toBe(false);
+      });
+
+      it('should show the error and stop applying the load case', async () => {
+        // A new studio engine study is not projected before its load case is applied
+        mockPlotService.loading.set(true);
+
+        await service.initTemporaryLoadData();
+
+        expect(mockPlotService.error()).toBe(TaskError.CALCULATION_ERROR);
+        expect(mockPlotService.diagnostics()).toEqual(diagnostics);
+        expect(calledTasks()).toEqual([Task.applyManipulations]);
+        expect(mockPlotService.refreshProjection).not.toHaveBeenCalled();
+        expect(mockPlotService.loading()).toBe(false);
+        expect(service.isApplyingLoadCase()).toBe(false);
+      });
+
+      it('should apply the load case again after such a failure', async () => {
+        await service.initTemporaryLoadData();
+        await service.initTemporaryLoadData();
+
+        expect(calledTasks()).toEqual([Task.applyManipulations, Task.applyManipulations]);
+      });
+    });
+
+    describe('left on a deleted support or span', () => {
+      const calculateWith = async (data: Partial<Record<keyof ChargeData, unknown>>) => {
+        mockPlotService.temporaryLoadData = { ...mockChargeData, ...data } as ChargeData;
+        await service.calculateLoad();
+        const call = mockWorkerPythonService.runTask.mock.calls.find(([task]) => task === Task.applyManipulations);
+        return call?.[1];
+      };
+      // The last support is a valid support, but no span starts from it
+      const onSupports = (key: 'spanUuid' | 'supportUuid') =>
+        ['removed-support', 'support-uuid-2', 'support-uuid-3'].map((uuid) => ({
+          uuid,
+          [key]: uuid,
+          chargeUuid: 'charge-uuid-1'
+        }));
+
+      it('should only send the span manipulations and cable modifications of existing spans', async () => {
+        const inputs = await calculateWith({
+          spanManipParams: onSupports('spanUuid'),
+          cableModifParams: onSupports('spanUuid')
+        });
+
+        expect(inputs.spanManipParams).toEqual([{ spanIndex: 1 }]);
+        expect(inputs.cableModifParams).toEqual([{ chargeUuid: 'charge-uuid-1', spanIndex: 1 }]);
+      });
+
+      it('should only send the support manipulations of existing supports', async () => {
+        const inputs = await calculateWith({ supportManipParams: onSupports('supportUuid') });
+
+        expect(inputs.supportManipParams).toEqual([{ supportIndex: 1 }, { supportIndex: 2 }]);
+      });
+    });
   });
 
   describe('deleteLoad', () => {
@@ -1007,6 +1564,15 @@ describe('LoadFormsService', () => {
       expect(spanLoad?.loadWeight).toBe(0);
       expect(spanLoad?.type).toBe(LoadType.PUNCTUAL);
       expect(spanLoad?.referenceSupport).toBe('LEFT');
+    });
+
+    it('should not run any engine task: the following load case save recalculates every span load', () => {
+      mockPlotService.temporaryLoadData = cloneDeep(mockChargeData);
+      mockSpanService.section.mockReturnValue({ supports: [{ uuid: 'support-uuid-1' }] } as unknown as Section);
+
+      service.deleteSpanLoad('support-uuid-1');
+
+      expect(mockWorkerPythonService.runTask).not.toHaveBeenCalled();
     });
   });
 });

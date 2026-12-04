@@ -64,8 +64,7 @@ export class CableSupportManipComponent {
   private readonly translocoService = inject(TranslocoService);
 
   readonly isLoading = signal(false);
-  readonly isCalculating = signal(false);
-  readonly hasSavedManipulation = signal(false);
+  readonly canDelete = signal(false);
   /** Disables manip2 animations for one render cycle during programmatic load-case changes. */
   readonly disableManip2Anim = signal(false);
 
@@ -213,6 +212,12 @@ export class CableSupportManipComponent {
 
   private _previousChargeUuid: string | null | undefined = undefined;
 
+  // Back to the saved values once a failed calculation restored the load case
+  private readonly _reloadOnRestore = effect(() => {
+    if (!this.loadFormsService.restoredLoadCase()) return;
+    untracked(() => this.onSupportChange(this.form.controls.support.value));
+  });
+
   // Re-populate the form when the active load case changes so that each
   // (support, charge) pair shows its own saved manipulation.
   private readonly _reloadOnChargeChange = effect(() => {
@@ -282,7 +287,7 @@ export class CableSupportManipComponent {
 
   onSupportChange(uuid: string | null): void {
     if (!uuid) {
-      this.hasSavedManipulation.set(false);
+      this.canDelete.set(false);
       this.clearManip2();
       this.form.reset({ ...CABLE_SUPPORT_MANIP_DEFAULTS, support: null });
       this.form.controls.manip1Type.updateValueAndValidity();
@@ -290,7 +295,7 @@ export class CableSupportManipComponent {
     }
     const saved = this.findSupportManipulation(uuid);
     if (saved) {
-      this.hasSavedManipulation.set(true);
+      this.canDelete.set(true);
       this.showManip2.set(saved.manip2 != null);
       this.form.reset({
         ...CABLE_SUPPORT_MANIP_DEFAULTS,
@@ -306,7 +311,7 @@ export class CableSupportManipComponent {
       });
       this.form.controls.manip1Type.updateValueAndValidity();
     } else {
-      this.hasSavedManipulation.set(false);
+      this.canDelete.set(false);
       this.clearManip2();
       this.form.reset({ ...CABLE_SUPPORT_MANIP_DEFAULTS, support: uuid });
       this.form.controls.manip1Type.updateValueAndValidity();
@@ -318,18 +323,34 @@ export class CableSupportManipComponent {
     this.form.reset({ ...CABLE_SUPPORT_MANIP_DEFAULTS, support: this.form.controls.support.value });
   }
 
-  async saveForm(): Promise<void> {
+  /**
+   * Calculates the load case, then saves the manipulation and the load case in the study. If the calculation fails,
+   * nothing is saved, no success notification is shown and the form goes back to the saved values.
+   */
+  async calculateSupportManip(): Promise<void> {
     if (this.form.invalid) return;
     const chargeUuid = this.spanService.section()?.selected_charge_uuid;
     if (!chargeUuid) {
       return;
     }
+    const supportUuid = this.form.controls.support.value;
     this.isLoading.set(true);
     const createdSupportManip = this.createSupportManipFromForm(chargeUuid);
     try {
-      await this.cableSupportManipService.save(createdSupportManip);
-      this.hasSavedManipulation.set(true);
-      await this.cableSupportManipService.reloadSection();
+      const saved = await this.loadFormsService.saveTemporaryLoadDataInSection({
+        persistSectionChanges: async () => {
+          await this.cableSupportManipService.save(createdSupportManip);
+          await this.cableSupportManipService.reloadSection();
+        }
+      });
+      if (!saved) return;
+      // Another support or load case may have been selected while saving: its form is left alone
+      if (
+        this.form.controls.support.value === supportUuid &&
+        this.spanService.section()?.selected_charge_uuid === chargeUuid
+      ) {
+        this.canDelete.set(true);
+      }
       this.notificationService.success(this.translocoService.translate('loads.cable-support-manip.saved-notification'));
     } catch {
       this.notificationService.error(
@@ -366,6 +387,11 @@ export class CableSupportManipComponent {
     return createdSupportManip;
   }
 
+  /**
+   * Recalculates the load case without the manipulation of the selected support, then deletes its record (from the
+   * section, or from the load case when only saved there) and saves the load case. If the recalculation fails,
+   * nothing is deleted and the form goes back to the saved values, so that the deletion can be retried.
+   */
   async deleteForm(): Promise<void> {
     const supportUuid = this.form.controls.support.value;
     const chargeUuid = this.spanService.section()?.selected_charge_uuid ?? null;
@@ -379,39 +405,45 @@ export class CableSupportManipComponent {
 
     this.isLoading.set(true);
     try {
-      let deleted = false;
-      if (uuid) {
-        await this.cableSupportManipService.delete(uuid);
-        deleted = true;
-      } else if (supportUuid && chargeUuid) {
-        // Applied then saved with the load case only: no section entry, but the plot still shows it
-        deleted = await this.cableSupportManipService.deleteFromCharge(supportUuid, chargeUuid);
-      }
-      if (deleted) {
-        await this.cableSupportManipService.reloadSection();
+      let removed = false;
+      const deleted = await this.loadFormsService.saveTemporaryLoadDataInSection({
+        // The engine must be calculated without the deleted manipulation
+        mutate: (data) => {
+          data.supportManipParams = (data.supportManipParams ?? []).filter((m) => m.supportUuid !== supportUuid);
+        },
+        persistSectionChanges: async () => {
+          if (uuid) {
+            await this.cableSupportManipService.delete(uuid);
+            removed = true;
+          } else if (supportUuid && chargeUuid) {
+            // Applied then saved with the load case only: no section entry, but the plot still shows it
+            removed = await this.cableSupportManipService.deleteFromCharge(supportUuid, chargeUuid);
+          }
+          if (removed) {
+            await this.cableSupportManipService.reloadSection();
+          }
+        }
+      });
+      if (!deleted) return;
+      if (removed) {
         this.notificationService.success(
           this.translocoService.translate('loads.cable-support-manip.deleted-notification')
         );
       }
-      this.clearManip2();
-      this.form.reset({ ...CABLE_SUPPORT_MANIP_DEFAULTS, support: this.form.controls.support.value });
-      this.hasSavedManipulation.set(false);
+      // Another load case brings its own form and calculation inputs: nothing left to clear
+      if ((this.spanService.section()?.selected_charge_uuid ?? null) !== chargeUuid) return;
+      // Another support may have been selected in the meantime: its form is left alone
+      if (this.form.controls.support.value === supportUuid) {
+        this.clearManip2();
+        this.form.reset({ ...CABLE_SUPPORT_MANIP_DEFAULTS, support: supportUuid });
+        this.canDelete.set(false);
+      }
     } catch {
       this.notificationService.error(
         this.translocoService.translate('loads.cable-support-manip.delete-failed-notification')
       );
     } finally {
       this.isLoading.set(false);
-    }
-  }
-
-  async calculateSupportManip(): Promise<void> {
-    if (this.isFormInvalid()) return;
-    this.isCalculating.set(true);
-    try {
-      await this.loadFormsService.calculateLoad();
-    } finally {
-      this.isCalculating.set(false);
     }
   }
 

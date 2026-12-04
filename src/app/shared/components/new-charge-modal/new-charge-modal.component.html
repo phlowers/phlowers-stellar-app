@@ -1,5 +1,5 @@
 <p-dialog
-  dismissableMask="true"
+  dismissableMask="false"
   [visible]="isOpen()"
   (visibleChange)="isOpenChange.emit(false)"
   [style]="{ width: '31rem' }"
@@ -62,7 +62,7 @@
 
       <div>
         <div class="label-container">
-          <label for="description" class="label">{{ 'common.description-label' | transloco }}</label>
+          <label for="description" class="label">{{ 'common.load-description-label' | transloco }}</label>
           <span class="input-length">{{ descriptionLength() }}/240</span>
         </div>
         <textarea

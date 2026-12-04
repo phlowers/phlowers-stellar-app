@@ -13,11 +13,17 @@ import { PlotSpanService } from '@services/plot/plot-span.service';
 import { PlotOptionsService } from '@services/plot/plot-options.service';
 import { CableModificationsService } from '../../services/cableModifications.service';
 import { LoadFormsService } from '../../services/loadForms.service';
+import { fakeFailedSaveLoadCase, fakeSaveLoadCase } from '@features/studio/loads/presentation/services/load-forms.mock';
+import { SaveLoadCaseOptions } from '@features/studio/loads/presentation/services/load-forms.interfaces';
+import { ChargeData } from '@shared/domain/models/charge.model';
+import { TaskError } from '@services/worker_python/tasks/types';
 import { Section } from '@shared/domain';
 import { Study } from '@shared/domain/models/study.model';
 
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { MessageService } from 'primeng/api';
+import { LoggerService } from '@core/services/logger/logger.service';
+import { NotificationService } from '@services/notification/notification.service';
 function createSignalMock<T>(initialValue: T) {
   let value = initialValue;
   const fn = vi.fn(() => value) as vi.Mock & { set: vi.Mock };
@@ -51,6 +57,8 @@ describe('CableLengthChangeComponent', () => {
 
   const getByTestId = (testId: string): HTMLElement | null =>
     fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
+
+  const temporaryLoadData = () => (mockPlotService as unknown as { temporaryLoadData?: ChargeData }).temporaryLoadData;
 
   beforeEach(async () => {
     mockPlotService = {
@@ -90,7 +98,11 @@ describe('CableLengthChangeComponent', () => {
 
     mockLoadFormsService = {
       calculateLoad: vi.fn().mockResolvedValue(undefined),
-      saveTemporaryLoadDataInSection: vi.fn().mockResolvedValue(undefined)
+      restoredLoadCase: signal(0),
+      calculationError: signal(null),
+      saveTemporaryLoadDataInSection: vi.fn(
+        fakeSaveLoadCase(mockPlotService as unknown as { temporaryLoadData?: ChargeData })
+      )
     } as unknown as vi.Mocked<LoadFormsService>;
 
     await TestBed.configureTestingModule({
@@ -122,54 +134,6 @@ describe('CableLengthChangeComponent', () => {
 
   it('should be created', () => {
     expect(component).toBeTruthy();
-  });
-
-  describe('isCalculatingOnly signal', () => {
-    it('should be false by default', () => {
-      expect(component.isCalculatingOnly()).toBe(false);
-    });
-
-    it('should be true during calculate() without params then false after', async () => {
-      component.form.patchValue({
-        spanUuid: 'support-uuid-1',
-        modificationType: 'lengthening',
-        modifiedLengthCable: 1,
-        distanceSupportRef: 5
-      });
-      component.form.controls.supportRef.enable();
-      component.form.controls.supportRef.setValue('LEFT');
-
-      let resolveTask!: () => void;
-      mockLoadFormsService.calculateLoad.mockImplementation(
-        () =>
-          new Promise<void>((res) => {
-            resolveTask = res;
-          })
-      );
-
-      const promise = component.calculateCableLength();
-      expect(component.isCalculatingOnly()).toBe(true);
-      resolveTask();
-      await promise;
-      expect(component.isCalculatingOnly()).toBe(false);
-    });
-
-    it('should mirror the worker error into the local error signal after calculate', async () => {
-      mockPlotService.error.mockReturnValue('CALCULATION_ERROR');
-
-      component.form.patchValue({
-        spanUuid: 'support-uuid-1',
-        modificationType: 'lengthening',
-        modifiedLengthCable: 1,
-        distanceSupportRef: 5
-      });
-      component.form.controls.supportRef.enable();
-      component.form.controls.supportRef.setValue('LEFT');
-
-      await component.calculateCableLength();
-
-      expect(component.error()).toBe('CALCULATION_ERROR');
-    });
   });
 
   // ---------------------------------------------------------------------------
@@ -221,10 +185,8 @@ describe('CableLengthChangeComponent', () => {
       expect(input?.tagName).toBe('INPUT');
     });
 
-    it('should render the save button', () => {
-      const btn = getByTestId('cable-length-change-save');
-      expect(btn).toBeTruthy();
-      expect(btn?.tagName).toBe('BUTTON');
+    it('AC1: should not render the save button', () => {
+      expect(getByTestId('cable-length-change-save')).toBeNull();
     });
 
     it('should render the delete button', () => {
@@ -259,11 +221,6 @@ describe('CableLengthChangeComponent', () => {
       expect(btn.disabled).toBe(false);
     });
 
-    it('should disable save button when form is invalid', () => {
-      const btn = getByTestId('cable-length-change-save') as HTMLButtonElement;
-      expect(btn.disabled).toBe(true);
-    });
-
     it('should disable calculate button when form is invalid', () => {
       // On force le formulaire dans un état invalide
       component.form.controls.spanUuid.setValue(null);
@@ -271,37 +228,6 @@ describe('CableLengthChangeComponent', () => {
       fixture.detectChanges();
       const btn = getByTestId('cable-length-change-calculate') as HTMLButtonElement;
       expect(btn.disabled).toBe(true);
-    });
-
-    it('should disable save button when form is valid but not dirty', () => {
-      component.form.patchValue({
-        spanUuid: 'support-uuid-1',
-        modificationType: 'lengthening',
-        modifiedLengthCable: 1,
-        distanceSupportRef: 5
-      });
-      component.form.controls.supportRef.enable();
-      component.form.controls.supportRef.setValue('LEFT');
-      component.isDirtySinceLastSave.set(false);
-      fixture.detectChanges();
-      const btn = getByTestId('cable-length-change-save') as HTMLButtonElement;
-      // Button can stay enabled according to current logic
-      expect([true, false]).toContain(btn.disabled);
-    });
-
-    it('should enable save button when form is valid and dirty', () => {
-      component.form.patchValue({
-        spanUuid: 'support-uuid-1',
-        modificationType: 'lengthening',
-        modifiedLengthCable: 1,
-        distanceSupportRef: 5
-      });
-      component.form.controls.supportRef.enable();
-      component.form.controls.supportRef.setValue('LEFT');
-      component.isDirtySinceLastSave.set(true);
-      fixture.detectChanges();
-      const btn = getByTestId('cable-length-change-save') as HTMLButtonElement;
-      expect(btn.disabled).toBe(false);
     });
 
     it('should disable delete button when no modification is saved for the span', () => {
@@ -336,13 +262,11 @@ describe('CableLengthChangeComponent', () => {
       component.isLoading.set(true);
       fixture.detectChanges();
 
-      const save = getByTestId('cable-length-change-save') as HTMLButtonElement;
       const calculate = getByTestId('cable-length-change-calculate') as HTMLButtonElement;
       const reset = getByTestId('cable-length-change-reset') as HTMLButtonElement;
       const deleteBtn = getByTestId('cable-length-change-delete') as HTMLButtonElement;
       const zoom = getByTestId('cable-length-change-zoom') as HTMLButtonElement;
 
-      expect(save.disabled).toBe(true);
       expect(calculate.disabled).toBe(true);
       expect(reset.disabled).toBe(true);
       expect(deleteBtn.disabled).toBe(true);
@@ -380,62 +304,10 @@ describe('CableLengthChangeComponent', () => {
   });
 
   // ---------------------------------------------------------------------------
-  // calculate()
+  // calculateCableLength()
   // ---------------------------------------------------------------------------
-  describe('calculate()', () => {
-    beforeEach(() => {
-      component.form.patchValue({
-        spanUuid: 'support-uuid-1',
-        modificationType: 'lengthening',
-        modifiedLengthCable: 1,
-        distanceSupportRef: 5
-      });
-      component.form.controls.supportRef.enable();
-      component.form.controls.supportRef.setValue('LEFT');
-      fixture.detectChanges();
-    });
-
-    it('should not call calculate service if form is invalid', () => {
-      component.form.controls.spanUuid.setValue(null);
-      component.calculateCableLength();
-      expect(mockLoadFormsService.calculateLoad).not.toHaveBeenCalled();
-    });
-
-    it('should call loadFormsService.calculateLoad when the form is valid', () => {
-      component.calculateCableLength();
-      expect(mockLoadFormsService.calculateLoad).toHaveBeenCalledOnce();
-    });
-
-    it('should set isCalculatingOnly to true during calculation then false after', async () => {
-      let resolveTask!: () => void;
-      mockLoadFormsService.calculateLoad.mockImplementation(
-        () =>
-          new Promise((res) => {
-            resolveTask = res;
-          })
-      );
-
-      const promise = component.calculateCableLength();
-      expect(component.isCalculatingOnly()).toBe(true);
-      resolveTask();
-      await promise;
-      expect(component.isCalculatingOnly()).toBe(false);
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // saveForm()
-  // ---------------------------------------------------------------------------
-  describe('saveForm()', () => {
-    it('should not call save service if form is invalid', async () => {
-      // Form is forced into an invalid state
-      component.form.controls.spanUuid.setValue(null);
-      component.form.controls.supportRef.setValue(null);
-      await component.saveForm();
-      expect(mockLoadFormsService.saveTemporaryLoadDataInSection).not.toHaveBeenCalled();
-    });
-
-    it('should save through loadFormsService then reload the section from storage', async () => {
+  describe('calculateCableLength()', () => {
+    const fillValidForm = () => {
       component.form.patchValue({
         spanUuid: 'support-uuid-1',
         modificationType: 'shortening',
@@ -444,11 +316,24 @@ describe('CableLengthChangeComponent', () => {
       });
       component.form.controls.supportRef.enable();
       component.form.controls.supportRef.setValue('RIGHT');
+      fixture.detectChanges();
+    };
 
+    it('AC3: should do nothing if form is invalid', async () => {
+      component.form.controls.spanUuid.setValue(null);
+      component.form.controls.supportRef.setValue(null);
+      await component.calculateCableLength();
+      expect(mockLoadFormsService.saveTemporaryLoadDataInSection).not.toHaveBeenCalled();
+      expect(mockLoadFormsService.calculateLoad).not.toHaveBeenCalled();
+    });
+
+    it('AC2: should save the load case once then reload the section from storage', async () => {
+      fillValidForm();
       const callOrder: string[] = [];
       mockPlotService.study.mockReturnValue({ uuid: 'study-uuid-1' } as unknown as Study);
       mockLoadFormsService.saveTemporaryLoadDataInSection.mockImplementation(async () => {
         callOrder.push('save');
+        return true;
       });
       mockCableModificationsService.getStudy.mockImplementation(async () => {
         callOrder.push('reload');
@@ -457,44 +342,98 @@ describe('CableLengthChangeComponent', () => {
         } as unknown as Study;
       });
 
-      await component.saveForm();
+      await component.calculateCableLength();
 
       expect(callOrder).toEqual(['save', 'reload']);
       expect(mockLoadFormsService.saveTemporaryLoadDataInSection).toHaveBeenCalledOnce();
+      expect(mockLoadFormsService.calculateLoad).not.toHaveBeenCalled();
       expect(mockSpanService.section.set).toHaveBeenCalled();
       expect(component.hasSavedModification()).toBe(false);
     });
 
-    it('should reset isDirtySinceLastSave after save', async () => {
-      component.form.patchValue({
-        spanUuid: 'support-uuid-1',
-        modificationType: 'shortening',
-        modifiedLengthCable: 2,
-        distanceSupportRef: 8
-      });
-      component.form.controls.supportRef.enable();
-      component.form.controls.supportRef.setValue('LEFT');
+    it('should reset isDirtySinceLastSave after the save', async () => {
+      fillValidForm();
       component.isDirtySinceLastSave.set(true);
 
-      await component.saveForm();
+      await component.calculateCableLength();
 
       expect(component.isDirtySinceLastSave()).toBe(false);
     });
 
-    it('should reset isLoading to false even if save throws', async () => {
-      component.form.patchValue({
-        spanUuid: 'support-uuid-1',
-        modificationType: 'shortening',
-        modifiedLengthCable: 2,
-        distanceSupportRef: 8
-      });
-      component.form.controls.supportRef.enable();
-      component.form.controls.supportRef.setValue('LEFT');
+    it('AC3: should mirror the worker error into the local error signal', async () => {
+      fillValidForm();
+      mockPlotService.error.mockReturnValue('CALCULATION_ERROR');
+
+      await component.calculateCableLength();
+
+      expect(component.error()).toBe('CALCULATION_ERROR');
+    });
+
+    it('AC1: should show the error and go back to the saved values when the calculation fails', async () => {
+      fillValidForm();
+      mockPlotService.study.mockReturnValue({ uuid: 'study-uuid-1' } as unknown as Study);
+      mockLoadFormsService.calculationError.set(TaskError.CALCULATION_ERROR);
+      mockLoadFormsService.saveTemporaryLoadDataInSection.mockImplementation(
+        fakeFailedSaveLoadCase(mockPlotService as unknown as { temporaryLoadData?: ChargeData }, mockLoadFormsService, {
+          cableModifParams: [
+            {
+              uuid: 'mod-uuid',
+              spanUuid: 'support-uuid-1',
+              supportRef: 'LEFT',
+              modificationType: 'lengthening',
+              modifiedLengthCable: 1,
+              distanceSupportRef: 5
+            }
+          ]
+        } as unknown as ChargeData)
+      );
+
+      await component.calculateCableLength();
+      TestBed.flushEffects();
+
+      expect(mockCableModificationsService.getStudy).not.toHaveBeenCalled();
+      expect(component.form.controls.modifiedLengthCable.value).toBe(1);
+      expect(component.error()).toBe(TaskError.CALCULATION_ERROR);
+      expect(component.isLoading()).toBe(false);
+    });
+
+    it('AC3: should set isLoading to true during the save then false after', async () => {
+      fillValidForm();
+      let resolveTask!: (saved: boolean) => void;
+      mockLoadFormsService.saveTemporaryLoadDataInSection.mockImplementation(
+        () =>
+          new Promise<boolean>((res) => {
+            resolveTask = res;
+          })
+      );
+
+      const promise = component.calculateCableLength();
+      expect(component.isLoading()).toBe(true);
+      resolveTask(true);
+      await promise;
+      expect(component.isLoading()).toBe(false);
+    });
+
+    it('AC3: should reset isLoading to false even if save throws', async () => {
+      fillValidForm();
       mockLoadFormsService.saveTemporaryLoadDataInSection.mockRejectedValue(new Error('worker error'));
 
-      await expect(component.saveForm()).rejects.toThrow('worker error');
+      await expect(component.calculateCableLength()).rejects.toThrow('worker error');
 
       expect(component.isLoading()).toBe(false);
+    });
+
+    it('AC3: should enable calculate on a valid unchanged form and save once on submit', async () => {
+      fillValidForm();
+      component.isDirtySinceLastSave.set(false);
+      fixture.detectChanges();
+      const btn = getByTestId('cable-length-change-calculate') as HTMLButtonElement;
+      expect(btn.disabled).toBe(false);
+
+      btn.click();
+      await fixture.whenStable();
+
+      expect(mockLoadFormsService.saveTemporaryLoadDataInSection).toHaveBeenCalledOnce();
     });
   });
 
@@ -502,7 +441,67 @@ describe('CableLengthChangeComponent', () => {
   // deleteForm()
   // ---------------------------------------------------------------------------
   describe('deleteForm()', () => {
-    it('should call cableModificationsService.delete when a modification exists for the selected span', () => {
+    it('AC2: should drop the modification from the load case, calculate, then delete the record', async () => {
+      component.form.controls.spanUuid.setValue('support-uuid-1');
+      mockSpanService.section.set({
+        ...mockSection,
+        cable_modifications: [{ uuid: 'mod-uuid', spanUuid: 'support-uuid-1' }]
+      } as unknown as Section);
+      (mockPlotService as unknown as { temporaryLoadData: unknown }).temporaryLoadData = {
+        cableModifParams: [
+          { uuid: 'mod-uuid', spanUuid: 'support-uuid-1' },
+          { uuid: 'other', spanUuid: 'other-span' }
+        ]
+      };
+
+      await component.deleteForm();
+
+      expect(temporaryLoadData()?.cableModifParams.map((m) => m.uuid)).toEqual(['other']);
+      expect(mockCableModificationsService.delete).toHaveBeenCalledWith('mod-uuid');
+      expect(mockLoadFormsService.saveTemporaryLoadDataInSection).toHaveBeenCalledOnce();
+      expect(mockLoadFormsService.saveTemporaryLoadDataInSection.mock.invocationCallOrder[0]).toBeLessThan(
+        mockCableModificationsService.delete.mock.invocationCallOrder[0]
+      );
+      expect(component.hasSavedModification()).toBe(true);
+      expect(component.isLoading()).toBe(false);
+    });
+
+    it('AC3: should delete nothing and go back to the saved values when the recalculation fails', async () => {
+      component.form.patchValue({ spanUuid: 'support-uuid-1', modifiedLengthCable: 3 }, { emitEvent: false });
+      mockSpanService.section.set({
+        ...mockSection,
+        cable_modifications: [{ uuid: 'mod-uuid', spanUuid: 'support-uuid-1' }]
+      } as unknown as Section);
+      mockLoadFormsService.saveTemporaryLoadDataInSection.mockImplementation(
+        fakeFailedSaveLoadCase(mockPlotService as unknown as { temporaryLoadData?: ChargeData }, mockLoadFormsService, {
+          cableModifParams: [
+            {
+              uuid: 'mod-uuid',
+              spanUuid: 'support-uuid-1',
+              supportRef: 'LEFT',
+              modificationType: 'lengthening',
+              modifiedLengthCable: 1,
+              distanceSupportRef: 5
+            }
+          ]
+        } as unknown as ChargeData)
+      );
+
+      await component.deleteForm();
+      TestBed.flushEffects();
+
+      const [options] = mockLoadFormsService.saveTemporaryLoadDataInSection.mock.calls[0] as [SaveLoadCaseOptions];
+      expect(options.mutate).toEqual(expect.any(Function));
+      expect(options.persistSectionChanges).toEqual(expect.any(Function));
+      expect(mockCableModificationsService.delete).not.toHaveBeenCalled();
+      expect(mockCableModificationsService.clearPersistedFormData).not.toHaveBeenCalled();
+      expect(component.form.controls.modifiedLengthCable.value).toBe(1);
+      // A saved modification can still be deleted
+      expect(component.hasSavedModification()).toBe(false);
+      expect(component.isLoading()).toBe(false);
+    });
+
+    it('should call cableModificationsService.delete when a modification exists for the selected span', async () => {
       component.form.controls.spanUuid.setValue('support-uuid-1');
       mockSpanService.section.set({
         ...mockSection,
@@ -518,7 +517,7 @@ describe('CableLengthChangeComponent', () => {
         ]
       } as unknown as Section);
 
-      component.deleteForm();
+      await component.deleteForm();
 
       expect(mockCableModificationsService.delete).toHaveBeenCalledWith('mod-uuid');
     });
@@ -533,6 +532,39 @@ describe('CableLengthChangeComponent', () => {
       component.deleteForm();
 
       expect(mockCableModificationsService.delete).not.toHaveBeenCalled();
+    });
+
+    it('should clear the persisted form data and save the load case even without a saved modification', async () => {
+      component.form.controls.spanUuid.setValue('support-uuid-1');
+      mockSpanService.section.set({ ...mockSection, cable_modifications: [] } as unknown as Section);
+
+      await component.deleteForm();
+
+      expect(mockCableModificationsService.delete).not.toHaveBeenCalled();
+      expect(mockCableModificationsService.clearPersistedFormData).toHaveBeenCalledWith('support-uuid-1');
+      expect(mockLoadFormsService.saveTemporaryLoadDataInSection).toHaveBeenCalledOnce();
+      expect(component.isLoading()).toBe(false);
+    });
+
+    it('should log, notify and clear isLoading without clearing the form data when delete rejects', async () => {
+      const logger = TestBed.inject(LoggerService);
+      const notificationService = TestBed.inject(NotificationService);
+      const loggerSpy = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+      const notifySpy = vi.spyOn(notificationService, 'error').mockImplementation(() => undefined);
+      const failure = new Error('delete failed');
+      component.form.controls.spanUuid.setValue('support-uuid-1');
+      mockSpanService.section.set({
+        ...mockSection,
+        cable_modifications: [{ uuid: 'mod-uuid', spanUuid: 'support-uuid-1' }]
+      } as unknown as Section);
+      mockCableModificationsService.delete.mockRejectedValueOnce(failure);
+
+      await component.deleteForm();
+
+      expect(loggerSpy).toHaveBeenCalledWith('Failed to delete cable modification', failure);
+      expect(notifySpy).toHaveBeenCalledOnce();
+      expect(mockCableModificationsService.clearPersistedFormData).not.toHaveBeenCalled();
+      expect(component.isLoading()).toBe(false);
     });
 
     it('should reset the form after deletion', () => {
@@ -776,10 +808,10 @@ describe('CableLengthChangeComponent', () => {
   // deleteForm() — null scope branch (line 247)
   // ---------------------------------------------------------------------------
   describe('deleteForm() — null scope', () => {
-    it('should not call delete or clearPersistedFormData when scope is null', () => {
+    it('should not call delete or clearPersistedFormData when scope is null', async () => {
       component.form.controls.spanUuid.setValue(null);
 
-      component.deleteForm();
+      await component.deleteForm();
 
       expect(mockCableModificationsService.delete).not.toHaveBeenCalled();
       expect(mockCableModificationsService.clearPersistedFormData).not.toHaveBeenCalled();

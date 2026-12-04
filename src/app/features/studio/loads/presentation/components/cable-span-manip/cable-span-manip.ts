@@ -86,11 +86,10 @@ export class CableSpanManipComponent implements OnInit {
   private readonly notificationService = inject(NotificationService);
 
   readonly isLoading = signal(false);
-  readonly isCalculating = signal(false);
-  /** Whether the form has been modified since the last save. */
+  /** Whether the form has been modified since the last save (a successful Calculate saves). */
   readonly isDirtySinceLastSave = signal(false);
-  /** Whether a saved manipulation exists for the currently selected span. */
-  readonly hasSavedManipulation = signal(false);
+  // Whether the selected span has a manipulation to delete, saved in the section or only in the load case
+  readonly canDelete = signal(false);
 
   readonly form = this.fb.group<CableSpanManipFormControls>({
     spanUuid: new FormControl<string | null>(null, { validators: [Validators.required] }),
@@ -203,6 +202,12 @@ export class CableSpanManipComponent implements OnInit {
   readonly isWithSling = computed(() => this.anchoringSignal() === 'with_sling');
 
   private _previousChargeUuid: string | null | undefined = undefined;
+
+  // Back to the saved values once a failed calculation restored the load case
+  private readonly _reloadOnRestore = effect(() => {
+    if (!this.loadFormsService.restoredLoadCase()) return;
+    untracked(() => this.onScopeChange(this.form.controls.spanUuid.value));
+  });
 
   // Re-populate the form when the active load case changes so that each
   // (span, charge) pair shows its own saved manipulation.
@@ -330,7 +335,7 @@ export class CableSpanManipComponent implements OnInit {
     const savedManip = this.findSpanManipulation(uuid);
 
     if (savedManip) {
-      this.hasSavedManipulation.set(true);
+      this.canDelete.set(true);
       this.form.reset(
         {
           ...CABLE_SPAN_MANIP_DEFAULTS,
@@ -351,7 +356,7 @@ export class CableSpanManipComponent implements OnInit {
       );
     } else {
       this.form.reset({ ...CABLE_SPAN_MANIP_DEFAULTS, spanUuid: uuid }, { emitEvent: false });
-      this.hasSavedManipulation.set(false);
+      this.canDelete.set(false);
     }
 
     this.form.controls.distanceToRefSupport.updateValueAndValidity({ emitEvent: false });
@@ -376,18 +381,34 @@ export class CableSpanManipComponent implements OnInit {
     this.plotService.plotOptionsChange({ startSupport: index, endSupport: index + 1 });
   }
 
-  async saveForm(): Promise<void> {
+  /**
+   * Calculates the load case, then saves the manipulation and the load case in the study. If the calculation fails,
+   * nothing is saved and the form goes back to the saved values.
+   */
+  async calculateSpanManip(): Promise<void> {
     if (this.form.invalid) return;
     const chargeUuid = this.spanService.section()?.selected_charge_uuid ?? null;
     // form.invalid guard above ensures required fields are non-null;
     // disabled controls (cableManipType, cableManipMethod, anchoring) are always initialised.
     if (!chargeUuid) return;
+    const spanUuid = this.form.controls.spanUuid.value;
     this.isLoading.set(true);
     const createdSupportManip = this.createSpanManipFromForm(chargeUuid);
     try {
-      await this.cableSpanManipService.save(createdSupportManip);
-      this.hasSavedManipulation.set(true);
-      await this.cableSpanManipService.reloadSection();
+      const saved = await this.loadFormsService.saveTemporaryLoadDataInSection({
+        persistSectionChanges: async () => {
+          await this.cableSpanManipService.save(createdSupportManip);
+          await this.cableSpanManipService.reloadSection();
+        }
+      });
+      if (!saved) return;
+      // Another span or load case may have been selected while saving: its form is left alone
+      if (
+        this.form.controls.spanUuid.value === spanUuid &&
+        this.spanService.section()?.selected_charge_uuid === chargeUuid
+      ) {
+        this.canDelete.set(true);
+      }
       this.isDirtySinceLastSave.set(false);
     } finally {
       this.isLoading.set(false);
@@ -417,7 +438,12 @@ export class CableSpanManipComponent implements OnInit {
     return createdSupportManip;
   }
 
-  deleteForm(): void {
+  /**
+   * Recalculates the load case without the manipulation of the selected span, then deletes its record (from the
+   * section, or from the load case when only saved there) and saves the load case. If the recalculation fails,
+   * nothing is deleted and the form goes back to the saved values, so that the deletion can be retried.
+   */
+  async deleteForm(): Promise<void> {
     const spanUuid = this.form.controls.spanUuid.value;
     const chargeUuid = this.spanService.section()?.selected_charge_uuid ?? null;
     // Normalize legacy records (lacking chargeUuid) before filtering.
@@ -429,41 +455,47 @@ export class CableSpanManipComponent implements OnInit {
       spanUuid && chargeUuid
         ? (normalizedManips.find((m) => m.spanUuid === spanUuid && m.chargeUuid === chargeUuid)?.uuid ?? null)
         : null;
-
-    if (uuid) {
-      this.cableSpanManipService
-        .delete(uuid)
-        .then(async () => {
-          await this.cableSpanManipService.reloadSection();
-          if (spanUuid) {
-            this.cableSpanManipService.clearPersistedFormData(spanUuid);
-          }
-        })
-        .catch((error: unknown) => {
-          this.logger.error('Failed to delete cable span manipulation', error);
-          this.notificationService.error(
-            this.translocoService.translate('shared.global-error-handler.unexpected-error')
-          );
-        });
-    } else if (spanUuid) {
-      this.cableSpanManipService.clearPersistedFormData(spanUuid);
+    if (!spanUuid) {
+      this.form.reset({ ...CABLE_SPAN_MANIP_DEFAULTS, spanUuid }, { emitEvent: false });
+      this.canDelete.set(false);
+      return;
     }
 
-    this.form.reset(
-      { ...CABLE_SPAN_MANIP_DEFAULTS, spanUuid: this.form.controls.spanUuid.value },
-      { emitEvent: false }
-    );
-    this.syncTemporaryManipulation();
-    this.hasSavedManipulation.set(false);
-  }
-
-  async calculateSpanManip(): Promise<void> {
-    if (this.form.invalid) return;
-    this.isCalculating.set(true);
+    this.isLoading.set(true);
     try {
-      await this.loadFormsService.calculateLoad();
+      const deleted = await this.loadFormsService.saveTemporaryLoadDataInSection({
+        // The engine must be calculated without the deleted manipulation
+        mutate: (data) => {
+          data.spanManipParams = (data.spanManipParams ?? []).filter((m) => m.spanUuid !== spanUuid);
+        },
+        persistSectionChanges: async () => {
+          let removed = false;
+          if (uuid) {
+            await this.cableSpanManipService.delete(uuid);
+            removed = true;
+          } else if (chargeUuid) {
+            // Applied then saved with the load case only: no section entry, but the plot still shows it
+            removed = await this.cableSpanManipService.deleteFromCharge(spanUuid, chargeUuid);
+          }
+          if (removed) {
+            await this.cableSpanManipService.reloadSection();
+          }
+        }
+      });
+      if (!deleted) return;
+      // Another load case brings its own form and calculation inputs: nothing left to clear
+      if ((this.spanService.section()?.selected_charge_uuid ?? null) !== chargeUuid) return;
+      // Another span may have been selected in the meantime: its form is left alone
+      if (this.form.controls.spanUuid.value === spanUuid) {
+        this.form.reset({ ...CABLE_SPAN_MANIP_DEFAULTS, spanUuid }, { emitEvent: false });
+        this.canDelete.set(false);
+      }
+      this.cableSpanManipService.clearPersistedFormData(spanUuid);
+    } catch (error: unknown) {
+      this.logger.error('Failed to delete cable span manipulation', error);
+      this.notificationService.error(this.translocoService.translate('shared.global-error-handler.unexpected-error'));
     } finally {
-      this.isCalculating.set(false);
+      this.isLoading.set(false);
     }
   }
 

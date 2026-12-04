@@ -1,4 +1,9 @@
-<form [formGroup]="form" [attr.aria-busy]="isLoading()" (ngSubmit)="saveForm()" data-testid="cable-support-manip-form">
+<form
+  [formGroup]="form"
+  [attr.aria-busy]="isLoading()"
+  (ngSubmit)="calculateSupportManip()"
+  data-testid="cable-support-manip-form"
+>
   <div class="header-btns">
     <button
       app-btn
@@ -27,7 +32,7 @@
     </button>
   </div>
 
-  <label for="support">{{ 'common.reference-support-label' | transloco }}</label>
+  <label for="support">{{ 'loads.cable-support-manip.manipulated-support-label' | transloco }}</label>
   <p-select
     inputId="support"
     fluid
@@ -38,6 +43,8 @@
     (onChange)="onSupportChange($event.value)"
     data-testid="cable-support-manip-support"
     appendTo="body"
+    [emptyFilterMessage]="'common.support-empty-filter' | transloco"
+    [emptyMessage]="'common.support-empty' | transloco"
   />
 
   <div class="bypass-anonymous-box">
@@ -336,7 +343,7 @@
       app-btn
       type="button"
       btnStyle="danger"
-      [disabled]="!hasSavedManipulation() || isLoading()"
+      [disabled]="!canDelete() || isLoading()"
       [btnLoading]="isLoading()"
       (click)="deleteForm()"
       data-testid="cable-support-manip-erase"
@@ -348,21 +355,8 @@
     <button
       app-btn
       type="submit"
-      btnStyle="outlined"
       [disabled]="isFormInvalid() || isLoading()"
       [btnLoading]="isLoading()"
-      data-testid="cable-support-manip-save"
-    >
-      <app-icon icon="save" aria-hidden="true" />
-      <ng-container>{{ 'common.save' | transloco }}</ng-container>
-    </button>
-
-    <button
-      app-btn
-      type="button"
-      [disabled]="isFormInvalid() || isLoading()"
-      [btnLoading]="isCalculating()"
-      (click)="calculateSupportManip()"
       data-testid="cable-support-manip-calculate"
     >
       <app-icon icon="rocket_launch" aria-hidden="true" />

@@ -10,6 +10,7 @@ export type {
   SectionImportCrs,
   SectionImportSource,
   SectionImportCoordinates,
+  SectionImportLineAngles,
   SectionImportNotice,
   SectionImportPayload,
   SectionImportAdapter,

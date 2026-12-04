@@ -23,7 +23,6 @@ export const createSectionImportConfig = (
   },
   entityLabel: transloco.translate('importSection.entityLabel'),
   texts: {
-    description: transloco.translate('section-import.from-file.description'),
-    uploadPrompt: transloco.translate('section-import.from-file.upload-prompt')
+    description: transloco.translate('section-import.from-file.description')
   }
 });

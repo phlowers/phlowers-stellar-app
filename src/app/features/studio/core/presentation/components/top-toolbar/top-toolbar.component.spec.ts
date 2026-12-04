@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
 import { StudioTopToolbarComponent } from './top-toolbar.component';
 import { ToolbarDialogService } from '@features/studio/toolbar/presentation/services/toolbar-dialog.service';
@@ -14,7 +15,7 @@ import { DividerModule } from 'primeng/divider';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { SpeedDialModule } from 'primeng/speeddial';
-import { DialogModule } from 'primeng/dialog';
+import { Dialog, DialogModule } from 'primeng/dialog';
 import { CheckboxModule } from 'primeng/checkbox';
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
 import { ButtonComponent } from '@shared/components/atoms/button/button.component';
@@ -604,6 +605,11 @@ describe('StudioTopToolbarComponent', () => {
   });
 
   describe('shortcutsModal signal', () => {
+    it('should not close the shortcuts dialog on mask click', () => {
+      fixture.detectChanges();
+      expect(fixture.debugElement.query(By.directive(Dialog)).componentInstance.dismissableMask).toBe(false);
+    });
+
     it('should toggle shortcutsModal', () => {
       expect(component.shortcutsModal()).toBe(false);
 

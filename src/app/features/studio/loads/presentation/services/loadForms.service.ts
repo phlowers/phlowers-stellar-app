@@ -6,7 +6,7 @@ import { cloneDeep, omit } from 'lodash';
 import { ChargesService } from '@services/charges/charges.service';
 import { recheckSpanLoads } from '@shared/domain/helpers/span-loads.helpers';
 import { mergeCableSupportManips } from '@shared/domain/helpers/cable-support-manip.helpers';
-import { emptySpanLoad } from '../helpers';
+import { resetSpanLoad } from '../helpers';
 import { getBaseClimate } from '@shared/domain/helpers/climate.helpers';
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 import {
@@ -14,13 +14,15 @@ import {
   SpanManipInputs,
   SupportManipInputs,
   Task,
-  TaskError
+  TaskError,
+  DataError
 } from '@services/worker_python/tasks/types';
 import { LoggerService } from '@core/services/logger/logger.service';
 import { Section } from '@shared/domain';
 import { ObstacleStateService } from '@services/obstacle-state/obstacle-state.service';
 import { mapFloorToObstacle } from '@shared/domain/floor/floor-form.helpers';
 import { ChargeData } from '@src/app/shared/domain/models/charge.model';
+import { SaveLoadCaseOptions } from './load-forms.interfaces';
 
 @Injectable({
   providedIn: 'root'
@@ -69,6 +71,19 @@ export class LoadFormsService {
 
   /** UUID of the charge case last pushed to the Python engine — prevents redundant setLoads on section updates. */
   private readonly lastLoadedChargeUuid = signal<string | null>(null);
+
+  /**
+   * Bumped each time `saveTemporaryLoadDataInSection` restored the load case from storage after a failure: the forms
+   * re-populate from `PlotService.temporaryLoadData` (or storage) when it changes.
+   */
+  readonly restoredLoadCase = signal(0);
+
+  /**
+   * Error of the last calculation of `saveTemporaryLoadDataInSection`, null once one succeeds. Kept because the
+   * restoration that follows a failure redraws the plot, which clears `PlotService.error`.
+   */
+  readonly calculationError = signal<TaskError | DataError | null>(null);
+
   /** Engine study the charge case was last pushed to — a rebuilt study (studio reopened) needs it again. */
   private readonly lastLoadedEngineStudyId = signal(0);
   // Load case switches in flight, counted because a quick switch overlaps the previous one. The engine outputs
@@ -104,6 +119,17 @@ export class LoadFormsService {
   private endLoadCaseChange(): void {
     this.pendingLoadCases.update((count) => count - 1);
     this.loadCaseRevision.update((revision) => revision + 1);
+  }
+
+  // Number of the latest request applying a load case to the engine
+  private latestRequest = 0;
+
+  // The returned check tells whether a newer request, or a newer engine study, has replaced this one: its remaining
+  // tasks must then not be sent, and the marker, error and loading state no longer belong to it
+  private startRequest(): () => boolean {
+    const request = ++this.latestRequest;
+    const engineStudyId = this.plotService.engineStudyId();
+    return () => request !== this.latestRequest || engineStudyId !== this.plotService.engineStudyId();
   }
 
   /**
@@ -155,7 +181,9 @@ export class LoadFormsService {
       ...spanManipParams,
       ...(section?.cable_span_manipulations?.filter(
         (spanManip) =>
-          !spanManipParams.some((p) => p.spanUuid === spanManip.spanUuid && spanManip.chargeUuid === currentChargeUuid)
+          // A manipulation saved without a load case belongs to the selected one
+          (spanManip.chargeUuid ?? currentChargeUuid) === currentChargeUuid &&
+          !spanManipParams.some((p) => p.spanUuid === spanManip.spanUuid)
       ) ?? [])
     ];
     this.plotService.temporaryLoadData = newData;
@@ -167,26 +195,39 @@ export class LoadFormsService {
     // The cached distances belong to the previous load case: a switch that fails before the projection must not
     // leave them behind, and a successful projection replaces them
     this.obstacleStateService.setDistances([]);
+    const isSuperseded = this.startRequest();
     this.beginLoadCaseChange();
     try {
       // When there are no saved span loads, pass an empty array so the Python engine
       // takes its "no loads" code path instead of receiving zero-weight placeholder
       // entries created by recheckSpanLoads (which would have the wrong array size).
       // await this.applyCableModifications(newData.cableModifParams ?? []);
-      await this.setManipulations(this.plotService.temporaryLoadData);
+      const manipulations = await this.setManipulations(this.plotService.temporaryLoadData);
+      if (isSuperseded()) return;
+      if (manipulations.error) {
+        this.lastLoadedChargeUuid.set(null); // Allow retry on next signal change
+        this.plotService.error.set(manipulations.error);
+        this.plotService.diagnostics.set(manipulations.diagnostics);
+        this.plotService.loading.set(false);
+        return;
+      }
       await this.workerPythonService.runTask(Task.setLoads, {
         spanLoads: rawSpanLoads.length > 0 ? newData.spanLoads : []
       });
+      if (isSuperseded()) return;
       await this.workerPythonService.runTask(Task.changeState, { climate: newData.climate });
+      if (isSuperseded()) return;
       await this.resyncObstacles(section);
+      if (isSuperseded()) return;
       await this.plotService.refreshProjection();
     } catch (err) {
+      this.logger.error('initTemporaryLoadData failed', err);
+      if (isSuperseded()) return;
       this.lastLoadedChargeUuid.set(null); // Allow retry on next signal change
       this.plotService.error.set(TaskError.CALCULATION_ERROR);
       // A new studio engine study is only projected once its load case is applied (see initSectionStudio): without
       // this, the plot would stay on the loading spinner instead of showing the error
       this.plotService.loading.set(false);
-      this.logger.error('initTemporaryLoadData failed', err);
     } finally {
       this.endLoadCaseChange();
     }
@@ -212,38 +253,73 @@ export class LoadFormsService {
   }
 
   /**
-   * Persist the temporary load data (inputs only), then calculate to refresh the graph.
+   * Calculates the load case, then persists it: `options.persistSectionChanges` first (section records), then the
+   * load case itself, with the data captured before the calculation.
+   * Nothing is persisted when the calculation fails (engine error, rejected input, time-out): the load case is then
+   * restored from storage (data, engine and plot back to the last saved values, see `restoredLoadCase`), and the error
+   * is kept in `calculationError`. The same restoration follows a rejected `options.persistSectionChanges`. A time-out
+   * or a rejected write rejects. A calculation replaced by a newer request persists and restores nothing.
+   * `options.mutate` is applied to the load case data before the calculation.
+   * @returns whether the load case was calculated and persisted
    */
-  saveTemporaryLoadDataInSection = async () => {
+  saveTemporaryLoadDataInSection = async (options: SaveLoadCaseOptions = {}): Promise<boolean> => {
     const temporaryLoadData = this.plotService.temporaryLoadData;
     const studyUuid = this.plotService.study()?.uuid;
     const sectionUuid = this.spanService.section()?.uuid;
     if (!studyUuid || !sectionUuid || !temporaryLoadData) {
-      return;
+      return false;
     }
     const currentCharge = await this.chargesService.getSelectedChargeCase(studyUuid, sectionUuid);
     if (!currentCharge) {
-      return;
+      return false;
+    }
+    this.calculationError.set(null);
+    options.mutate?.(temporaryLoadData);
+    const isSuperseded = this.startRequest();
+    let applied: boolean;
+    try {
+      applied = await this.calculate(isSuperseded);
+      if (applied) await options.persistSectionChanges?.();
+    } catch (error) {
+      if (!isSuperseded()) await this.restoreSavedLoadCase();
+      throw error;
+    }
+    if (!applied) {
+      if (!isSuperseded()) {
+        this.calculationError.set(this.plotService.error());
+        await this.restoreSavedLoadCase();
+      }
+      return false;
     }
     await this.chargesService.createOrUpdateCharge(studyUuid, sectionUuid, {
       ...currentCharge,
       data: temporaryLoadData
     });
-    await this.calculateLoad();
+    return true;
   };
 
+  /** Rebuilds the load case data from storage, pushes it to the engine and redraws, then notifies the forms. */
+  private async restoreSavedLoadCase(): Promise<void> {
+    this.lastLoadedChargeUuid.set(null);
+    await this.initTemporaryLoadData();
+    this.restoredLoadCase.update((revision) => revision + 1);
+  }
+
   private async setManipulations(temporaryLoadData: ChargeData) {
+    // Manipulations stay saved when their support is deleted, and the engine rejects an unknown index: they are
+    // skipped. A span starts from its left support, so the last support has none
+    const spanCount = (this.spanService.section()?.supports?.length ?? 0) - 1;
     const cableModifPythonInputs: LengthCableInputs[] = [];
     for (const cableModif of temporaryLoadData.cableModifParams) {
       const spanIndex = this.spanService.getSupportIndex(cableModif.spanUuid);
-      if (spanIndex < 0) continue;
+      if (spanIndex < 0 || spanIndex >= spanCount) continue;
       const inputs = { ...omit(cableModif, ['uuid', 'spanUuid']), spanIndex };
       cableModifPythonInputs.push(inputs);
     }
     const supportManipPythonInputs: SupportManipInputs[] = [];
     for (const supportManip of temporaryLoadData.supportManipParams) {
       const supportIndex = this.spanService.getSupportIndex(supportManip.supportUuid);
-      if (supportIndex < 0 && supportManip.chargeUuid !== this.spanService.section()?.selected_charge_uuid) continue;
+      if (supportIndex < 0) continue;
       const inputs = { ...omit(supportManip, ['uuid', 'supportUuid', 'chargeUuid']), supportIndex };
       supportManipPythonInputs.push(inputs);
     }
@@ -251,7 +327,7 @@ export class LoadFormsService {
     const spanManipPythonInputs: SpanManipInputs[] = [];
     for (const spanManip of temporaryLoadData.spanManipParams) {
       const spanIndex = this.spanService.getSupportIndex(spanManip.spanUuid);
-      if (spanIndex < 0 && spanManip.chargeUuid !== this.spanService.section()?.selected_charge_uuid) continue;
+      if (spanIndex < 0 || spanIndex >= spanCount) continue;
       const inputs = { ...omit(spanManip, ['uuid', 'spanUuid', 'chargeUuid', 'chainName']), spanIndex };
       spanManipPythonInputs.push(inputs);
     }
@@ -261,7 +337,7 @@ export class LoadFormsService {
       supportManipParams: supportManipPythonInputs,
       spanManipParams: spanManipPythonInputs
     };
-    await this.workerPythonService.runTask(Task.applyManipulations, manipPythonInputs);
+    return this.workerPythonService.runTask(Task.applyManipulations, manipPythonInputs);
   }
 
   /**
@@ -280,12 +356,23 @@ export class LoadFormsService {
 
   /**
    * Calculate the load by running the changeState task, then re-sync all saved obstacles on top.
+   * @returns whether the load case was applied to the engine and projected; false on an engine error, an
+   * unsuccessful state change, missing load case data, or once a newer request replaced it. A time-out rejects.
    */
-  calculateLoad = async () => {
+  calculateLoad = async (): Promise<boolean> => {
+    if (!this.plotService.temporaryLoadData) {
+      return false;
+    }
+    return this.calculate(this.startRequest());
+  };
+
+  private async calculate(isSuperseded: () => boolean): Promise<boolean> {
     const temporaryLoadData = this.plotService.temporaryLoadData;
     if (!temporaryLoadData) {
-      return;
+      return false;
     }
+    const chargeUuid = this.spanService.section()?.selected_charge_uuid ?? null;
+    let applied = false;
     this.plotOptionsService.refreshCamera();
     this.plotService.loading.set(true);
     this.beginLoadCaseChange();
@@ -297,11 +384,23 @@ export class LoadFormsService {
         spanLoads: checkedSpanLoads
       };
 
-      await this.setManipulations(this.plotService.temporaryLoadData);
+      const manipulations = await this.setManipulations(this.plotService.temporaryLoadData);
+      if (isSuperseded()) return false;
+      if (manipulations.error) {
+        this.plotService.error.set(manipulations.error);
+        this.plotService.diagnostics.set(manipulations.diagnostics);
+        return false;
+      }
 
-      await this.workerPythonService.runTask(Task.setLoads, {
+      const loads = await this.workerPythonService.runTask(Task.setLoads, {
         spanLoads: checkedSpanLoads
       });
+      if (isSuperseded()) return false;
+      if (loads.error) {
+        this.plotService.error.set(loads.error);
+        this.plotService.diagnostics.set(loads.diagnostics);
+        return false;
+      }
 
       const {
         result: changeResult,
@@ -310,53 +409,45 @@ export class LoadFormsService {
       } = await this.workerPythonService.runTask(Task.changeState, {
         climate: temporaryLoadData.climate
       });
+      if (isSuperseded()) return false;
 
       if (error) {
         this.plotService.error.set(error);
         this.plotService.diagnostics.set(diagnostics);
-        return;
+        return false;
       }
 
       if (!changeResult?.success) {
-        return;
+        return false;
       }
 
       await this.resyncObstacles(currentSection);
+      if (isSuperseded()) return false;
 
       // refreshProjection gets all data (litData, baseLitData, obstacles, distances)
       await this.plotService.refreshProjection();
+      if (isSuperseded()) return false;
+      applied = true;
       this.pendingLoadAlongSpan.set(null);
+      return true;
     } finally {
+      if (!isSuperseded()) {
+        this.lastLoadedChargeUuid.set(applied ? chargeUuid : null);
+        this.lastLoadedEngineStudyId.set(this.plotService.engineStudyId());
+        this.plotService.loading.set(false);
+      }
       this.endLoadCaseChange();
-      this.plotService.loading.set(false);
     }
-  };
+  }
 
   /**
-   * Reset the span load for the given support UUID in the engine and refresh the plot.
+   * Reset the span load for the given support UUID in the temporary load data. The engine is not touched.
+   * No longer used by the forms, which pass `resetSpanLoad` as the `mutate` option of `saveTemporaryLoadDataInSection`
+   * (see `deadcode.md`).
    */
-  async deleteSpanLoad(supportUuid: string): Promise<void> {
+  deleteSpanLoad(supportUuid: string): void {
     const temporaryLoadData = this.plotService.temporaryLoadData;
-    if (!temporaryLoadData) return;
-
-    const spanLoad = temporaryLoadData.spanLoads.find((s) => s.supportUuid === supportUuid);
-    if (!spanLoad) return;
-
-    const reset = { ...emptySpanLoad, supportUuid };
-    Object.assign(spanLoad, reset);
-
-    const supportIndex = this.spanService.section()?.supports?.findIndex((s) => s.uuid === supportUuid) ?? -1;
-    if (supportIndex === -1) return;
-
-    this.plotService.loading.set(true);
-    this.beginLoadCaseChange();
-    try {
-      await this.workerPythonService.runTask(Task.deleteLoad, { supportIndex });
-      await this.plotService.refreshProjection();
-    } finally {
-      this.endLoadCaseChange();
-      this.plotService.loading.set(false);
-    }
+    if (temporaryLoadData) resetSpanLoad(temporaryLoadData, supportUuid);
   }
 
   /**
@@ -365,15 +456,22 @@ export class LoadFormsService {
    * The caller is responsible for deleting the charge from the database.
    */
   async deleteLoad(): Promise<void> {
+    const isSuperseded = this.startRequest();
     this.beginLoadCaseChange();
     try {
       await this.workerPythonService.runTask(Task.deleteAllLoads, undefined);
+      if (isSuperseded()) return;
       const baseClimate = getBaseClimate(this.spanService.section());
       await this.workerPythonService.runTask(Task.changeState, { climate: baseClimate });
+      if (isSuperseded()) return;
       this.plotService.temporaryLoadData = null;
       this.lastLoadedChargeUuid.set(null);
       await this.plotService.refreshProjection();
     } finally {
+      // The deletion may have replaced a calculation, which then leaves the loading state to it
+      if (!isSuperseded()) {
+        this.plotService.loading.set(false);
+      }
       this.endLoadCaseChange();
     }
   }

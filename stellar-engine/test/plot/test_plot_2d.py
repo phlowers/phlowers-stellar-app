@@ -171,3 +171,60 @@ def test_virtual_supports_span_indices_none_without_span_manip(
 
     coords = result["sectionOutput"]["current"]["coords"]
     assert coords["virtual_supports_span_indices"] is None
+
+
+def test_loads_coords_are_keyed_by_span_index_before_virtual_supports(
+    study_base: SectionStudy,
+):
+    # The studio reads loads_coords by span index: a virtual support inserted in an earlier span must not shift it
+    study_base.solve_adjustment()
+    inputs = {
+        'cableModifParams': [],
+        "supportManipParams": [],
+        "spanManipParams": [_span_manip(0, 30)],
+    }
+    manipulations.apply_manipulations(inputs, study_base)
+    study_base.set_loads(np.array([0, 200, 0]), np.array([0, 500, 0]))
+    study_base.solve_change_state()
+
+    result = refresh_projection(
+        {'startSupport': 0, 'endSupport': 3, 'view': '3d'}, study_base
+    )
+
+    coords = result["sectionOutput"]["current"]["coords"]
+    output = result["sectionOutput"]["current"]["output_parameters"]
+    assert list(coords["loads"].keys()) == [1]
+    assert list(output["loads_coords"].keys()) == [1]
+    assert output["loads_coords"][1][0] == pytest.approx(700, abs=5)
+
+
+@pytest.mark.parametrize(
+    ("span_manips", "expected_keys"),
+    [
+        ([], [1]),  # no virtual support: keys unchanged
+        ([_span_manip(2, 30)], [1]),  # virtual support after the loaded span
+        (
+            [_span_manip(1, 30)],
+            [],
+        ),  # loaded span split: mechaphlowers drops the load
+    ],
+)
+def test_loads_coords_keys_around_virtual_supports(
+    study_base: SectionStudy, span_manips: list, expected_keys: list
+):
+    study_base.solve_adjustment()
+    inputs = {
+        'cableModifParams': [],
+        "supportManipParams": [],
+        "spanManipParams": span_manips,
+    }
+    manipulations.apply_manipulations(inputs, study_base)
+    study_base.set_loads(np.array([0, 200, 0]), np.array([0, 500, 0]))
+    study_base.solve_change_state()
+
+    result = refresh_projection(
+        {'startSupport': 0, 'endSupport': 3, 'view': '3d'}, study_base
+    )
+
+    output = result["sectionOutput"]["current"]["output_parameters"]
+    assert list(output["loads_coords"].keys()) == expected_keys

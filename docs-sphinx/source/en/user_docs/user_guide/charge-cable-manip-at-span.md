@@ -50,9 +50,8 @@ Enter the distance in metres from the reference support where the modification i
 | Button | Role |
 |---|---|
 | **Reset** | Resets the form to default values or to the last saved modification for this span. |
-| **Delete** | Removes the saved modification for the selected span. This button is only available when a modification has already been saved. |
-| **Save** | Saves the entered modification for the selected span. This button is only available when changes have been made since the last save. |
-| **Calculate** | Runs the calculation and updates the chart to reflect the modification applied to the span. |
+| **Delete** | Removes the saved modification for the selected span, saves the load case without it and updates the chart. This button is only available when a modification has already been saved. |
+| **Calculate** | Runs the calculation, updates the chart to reflect the modification applied to the span and, if the calculation succeeds, saves the entered modification in the load case. |
 
 ---
 
@@ -63,13 +62,16 @@ Enter the distance in metres from the reference support where the modification i
 3. Select the **modification type** (Lengthen or Shorten).
 4. Enter the **length** of the modification (in metres).
 5. Enter the **distance to the reference support** (in metres).
-6. Click **Save** to store the modification.
-7. Click **Calculate** to visualise the effect on the chart.
+6. Click **Calculate** to save the modification in the load case and visualise its effect on the chart.
 
 :::{note}
 When you switch to a different span, the form automatically reloads with any modification previously saved for that span.
 :::
 
 :::{note}
-Only one modification can be saved per span. Saving a new modification on a span replaces the previous one.
+Only one modification can be saved per span. Calculating a new modification on a span replaces the previous one.
+:::
+
+:::{note}
+If the calculation fails, the error is shown and nothing is saved: the form and the chart go back to the last valid values of the load case. The same applies to **Delete**.
 :::

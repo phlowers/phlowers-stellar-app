@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { Dialog } from 'primeng/dialog';
 import { InitialConditionModalComponent } from './initialConditionModal.component';
 import { Section, InitialCondition } from '@shared/domain';
 import { CablesService } from '@shared/catalog/services/cables.service';
@@ -417,6 +419,10 @@ describe('InitialConditionModalComponent', () => {
       const dialog = getByTestId('ic-modal');
       expect(dialog).toBeTruthy();
       expect(dialog?.tagName).toBe('P-DIALOG');
+    });
+
+    it('should not close the dialog on mask click', () => {
+      expect(fixture.debugElement.query(By.directive(Dialog)).componentInstance.dismissableMask).toBe(false);
     });
 
     it('should render cancel button in create mode', () => {
