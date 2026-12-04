@@ -305,7 +305,9 @@
       "engineering-speed-label": "Vitesse \"ingénierie\" moyennée sur 10 minutes en rase campagne",
       "cable-pressure-label": "Pression sur les câbles",
       "comment-placeholder": "Ajouter un commentaire pour le rapport.",
-      "comment-counter": "{{ count }} / {{ max }} caractères"
+      "comment-counter": "{{ count }} / {{ max }} caractères",
+      "calculation-failed": "Échec de la conversion de la vitesse du vent en pression",
+      "results-announcement": "Vitesse ingénierie : {{ speed }} m/s. Pression sur les câbles : {{ pressure }} Pa."
     }
   },
   "news": {

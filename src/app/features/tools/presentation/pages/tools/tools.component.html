@@ -27,5 +27,9 @@
   dismissableMask="true"
   [style]="{ width: '60rem', maxWidth: '95vw' }"
 >
-  <p data-testid="tool-dialog-content">{{ 'tools.coming-soon' | transloco }}</p>
+  @if (tool?.id === 'wind-pressure') {
+    <app-wind-pressure-conversion data-testid="tool-dialog-content" />
+  } @else {
+    <p data-testid="tool-dialog-content">{{ 'tools.coming-soon' | transloco }}</p>
+  }
 </p-dialog>

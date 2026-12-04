@@ -5,6 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+import { FormControl, FormGroup } from '@angular/forms';
 import {
   ConvertWindSpeedToPressureOutput,
   WindConstructionVoltage,
@@ -42,3 +43,8 @@ export interface WindPressureFormValue {
 
 /** Results shown after a successful calculation (raw values, rounded by the display). */
 export type WindPressureResult = ConvertWindSpeedToPressureOutput;
+
+/** Typed form of the wind conversion (the comment of the results is a separate control). */
+export type WindPressureForm = FormGroup<{
+  [K in keyof WindPressureFormValue]: FormControl<WindPressureFormValue[K]>;
+}>;
