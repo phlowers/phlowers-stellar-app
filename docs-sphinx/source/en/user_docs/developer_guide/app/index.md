@@ -19,6 +19,7 @@ offline_database
 pdf_reports
 plot_refresh_pipeline
 theme_styles
+wind_conversion
 generic_import_pipeline
 section_import_adapters
 ```
