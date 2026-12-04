@@ -48,6 +48,15 @@ export interface StaleCatalogPlan {
   prefetch: boolean;
 }
 
+// One stale catalog of this start, with its versioned URL and what to do with it.
+export interface PlannedStaleCatalog {
+  catalog: StaleCatalog;
+  url: string;
+  // The versioned file is already in the service worker catalog cache.
+  cached: boolean;
+  plan: StaleCatalogPlan;
+}
+
 /** Outcome of processing the stale catalogs of one start. */
 export interface StaleCatalogsOutcome {
   failedCatalogs: string[];

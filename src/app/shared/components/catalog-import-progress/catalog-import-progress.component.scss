@@ -12,6 +12,8 @@
   padding: 1.5rem;
   color: var(--grey-900);
   background-color: var(--grey-white);
+  // Hidden for its first 0.3 s, so that a manifest answered at once does not flash at every start.
+  animation: catalog-import-progress-appear 0s 0.3s both;
 
   &__title {
     @extend %heading-s;
@@ -61,6 +63,17 @@
         background-position: 0 0;
       }
     }
+  }
+}
+
+// The first keyframe applies during the delay (backwards fill), the last one after it (forwards fill).
+@keyframes catalog-import-progress-appear {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
   }
 }
 

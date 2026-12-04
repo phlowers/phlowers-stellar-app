@@ -18,7 +18,7 @@ describe('CatalogImportProgressComponent', () => {
     fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
   const bar = (): HTMLProgressElement => getByTestId('catalog-import-progress-bar') as HTMLProgressElement;
 
-  const render = (progress: CatalogImportProgress): void => {
+  const render = (progress: CatalogImportProgress | null): void => {
     fixture.componentRef.setInput('progress', progress);
     fixture.detectChanges();
   };
@@ -30,6 +30,7 @@ describe('CatalogImportProgressComponent', () => {
           langs: {
             en: {
               'shared.catalog-import-progress.title': 'Updating reference data',
+              'shared.catalog-import-progress.checking-title': 'Checking reference data',
               'shared.catalog-import-progress.received-of-total': '{{ received }} / {{ total }} MB',
               'shared.catalog-import-progress.received': '{{ received }} MB'
             }
@@ -68,6 +69,26 @@ describe('CatalogImportProgressComponent', () => {
     const describedBy = fixture.nativeElement.querySelector(`#${bar().getAttribute('aria-describedby')}`);
     expect(labelledBy?.textContent?.trim()).toBe('Updating reference data');
     expect(describedBy?.textContent?.trim()).toBe('1.0 / 2.0 MB');
+  });
+
+  it('keeps the changing figures out of any live region, and the title in one', () => {
+    render({ receivedBytes: 1 * MB, totalBytes: 2 * MB });
+
+    const liveRegion = '[role="status"], [role="log"], [role="alert"], [aria-live], output';
+    // closest() includes the element itself; <output> is implicitly role=status.
+    expect(getByTestId('catalog-import-progress-detail')?.closest(liveRegion)).toBeNull();
+    expect(getByTestId('catalog-import-progress-title')?.querySelector(liveRegion)?.textContent?.trim()).toBe(
+      'Updating reference data'
+    );
+  });
+
+  it('shows the check title and an indeterminate bar, without figures, while the manifest is fetched', () => {
+    render(null);
+
+    expect(getByTestId('catalog-import-progress-title')?.textContent?.trim()).toBe('Checking reference data');
+    expect(bar().hasAttribute('value')).toBe(false);
+    expect(bar().hasAttribute('aria-describedby')).toBe(false);
+    expect(getByTestId('catalog-import-progress-detail')).toBeNull();
   });
 
   it('never fills the bar past 100 %, even if more bytes arrive than the manifest announced', () => {

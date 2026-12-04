@@ -1,6 +1,6 @@
 <router-outlet></router-outlet>
-@if (catalogImportProgress(); as progress) {
-  <app-catalog-import-progress [progress]="progress" />
+@if (fetchingCatalogManifest() || catalogImportProgress()) {
+  <app-catalog-import-progress [progress]="catalogImportProgress()" />
 }
 <p-toast position="top-center" data-testid="app-toast"></p-toast>
 <p-toast

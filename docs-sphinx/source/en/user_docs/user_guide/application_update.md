@@ -35,6 +35,9 @@ This approach reduces network traffic, improves startup performance, and avoids 
 When reference data has to be downloaded before you can work (at the first start, or when a new version brings a
 catalog that was never downloaded), {{app_name}} shows **Updating reference data** with a progress bar, then opens.
 
+If checking whether reference data is up to date takes a moment, {{app_name}} first shows **Checking reference
+data**.
+
 If the download stops responding for 30 seconds, {{app_name}} opens anyway and shows a warning naming the data that
 could not be updated. It tries again at the next start.
 

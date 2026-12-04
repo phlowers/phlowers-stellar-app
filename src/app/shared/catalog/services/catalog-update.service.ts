@@ -26,8 +26,8 @@ import { CatalogLockService } from './catalog-lock.service';
 import {
   CatalogImporter,
   CatalogImportProgress,
+  PlannedStaleCatalog,
   StaleCatalog,
-  StaleCatalogPlan,
   StaleCatalogsOutcome
 } from './catalog-update.interfaces';
 
@@ -95,6 +95,10 @@ export class CatalogUpdateService {
   // Download progress of the catalogs imported at this start; null when none is being imported.
   readonly importProgress = this._importProgress.asReadonly();
 
+  private readonly _fetchingManifest = signal(false);
+  // True while the startup run fetches the catalog manifest, before it knows whether anything must be imported.
+  readonly fetchingManifest = this._fetchingManifest.asReadonly();
+
   /**
    * Updates every catalog whose hash differs from what is currently stored, once per start.
    *
@@ -126,7 +130,7 @@ export class CatalogUpdateService {
   }
 
   private async updateCatalogs(): Promise<void> {
-    const manifest = await fetchCatalogManifest(CATALOG_MANIFEST_URL, CATALOG_MANIFEST_TIMEOUT_MS);
+    const manifest = await this.fetchManifest();
     if (!manifest) {
       this.logger.warn('Catalog manifest unavailable: catalogs are left as they are');
       return;
@@ -154,6 +158,17 @@ export class CatalogUpdateService {
     }
   }
 
+  // Fetches the catalog manifest, flagged in `fetchingManifest` for the startup screen while it runs.
+  private async fetchManifest(): ReturnType<typeof fetchCatalogManifest> {
+    this._fetchingManifest.set(true);
+    try {
+      return await fetchCatalogManifest(CATALOG_MANIFEST_URL, CATALOG_MANIFEST_TIMEOUT_MS);
+    } finally {
+      // Cleared whatever happens: the startup screen covers the whole page.
+      this._fetchingManifest.set(false);
+    }
+  }
+
   /**
    * Imports what can be imported right now and lists the catalogs to prefetch in the background.
    *
@@ -168,7 +183,7 @@ export class CatalogUpdateService {
     const cache = await this.openCatalogCache();
     const prefetchAvailable = Boolean(navigator.serviceWorker?.controller);
     // Every catalog is planned first, so that the progress total is known before the first import starts.
-    const planned: { catalog: StaleCatalog; url: string; cached: boolean; plan: StaleCatalogPlan }[] = [];
+    const planned: PlannedStaleCatalog[] = [];
     for (const catalog of staleCatalogs) {
       const url = catalogDataUrl(globalThis.location.origin, catalog.fileName, catalog.latestHash);
       const cached = await this.isCached(cache, url); //NOSONAR — one catalog at a time

@@ -341,6 +341,43 @@ describe('CatalogUpdateService', () => {
     });
   });
 
+  describe('manifest fetch flag', () => {
+    it('is set while the manifest is fetched, then cleared', async () => {
+      let during: boolean | undefined;
+      fetchSpy.mockImplementation(async () => {
+        during = service.fetchingManifest();
+        return new Response(JSON.stringify({ app_version: {}, data_hashes: ALL_HASHES }));
+      });
+
+      expect(service.fetchingManifest()).toBe(false);
+      await service.updateCatalogsIfNeeded();
+
+      expect(during).toBe(true);
+      expect(service.fetchingManifest()).toBe(false);
+    });
+
+    it('is cleared when the manifest is unreachable', async () => {
+      fetchSpy.mockRejectedValue(new TypeError('Failed to fetch'));
+
+      await service.updateCatalogsIfNeeded();
+
+      expect(service.fetchingManifest()).toBe(false);
+    });
+
+    it('is cleared before the catalogs are imported', async () => {
+      serveManifest({ ...ALL_HASHES, 'lines.csv': 'NEW' });
+      delete storedHashes['lines.csv'];
+      let duringImport: boolean | undefined;
+      importers['lines.csv'].mockImplementation(async () => {
+        duringImport = service.fetchingManifest();
+      });
+
+      await service.updateCatalogsIfNeeded();
+
+      expect(duringImport).toBe(false);
+    });
+  });
+
   describe('import progress', () => {
     type ProgressCallback = (receivedBytes: number) => void;
 

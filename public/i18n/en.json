@@ -338,6 +338,7 @@
   },
   "shared": {
     "catalog-import-progress": {
+      "checking-title": "Checking reference data",
       "title": "Updating reference data",
       "received-of-total": "{{ received }} / {{ total }} MB",
       "received": "{{ received }} MB"

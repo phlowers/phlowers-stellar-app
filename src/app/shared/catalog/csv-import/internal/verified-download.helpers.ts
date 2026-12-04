@@ -77,7 +77,7 @@ export async function downloadAndHash(url: string, options: DownloadOptions = {}
       return { blob: new Blob([buffer]), hash: hasher.digest('hex') };
     }
 
-    const chunks: Uint8Array[] = [];
+    const chunks: Uint8Array<ArrayBuffer>[] = [];
     let receivedBytes = 0;
     const reader = response.body.getReader();
     for (;;) {
@@ -94,12 +94,7 @@ export async function downloadAndHash(url: string, options: DownloadOptions = {}
         onProgress?.(receivedBytes);
       }
     }
-    const blobParts = chunks.map((chunk) => {
-      const buffer = new ArrayBuffer(chunk.byteLength);
-      new Uint8Array(buffer).set(chunk);
-      return buffer;
-    });
-    return { blob: new Blob(blobParts), hash: hasher.digest('hex') };
+    return { blob: new Blob(chunks), hash: hasher.digest('hex') };
   } finally {
     clearTimeout(stallTimer);
   }

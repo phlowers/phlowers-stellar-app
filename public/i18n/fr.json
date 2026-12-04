@@ -338,6 +338,7 @@
   },
   "shared": {
     "catalog-import-progress": {
+      "checking-title": "Vérification des données de référence",
       "title": "Mise à jour des données de référence",
       "received-of-total": "{{ received }} / {{ total }} Mo",
       "received": "{{ received }} Mo"

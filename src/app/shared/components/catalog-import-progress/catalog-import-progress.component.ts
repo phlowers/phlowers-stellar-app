@@ -8,10 +8,9 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { DecimalPipe } from '@angular/common';
 import { TranslocoModule } from '@jsverse/transloco';
 import type { CatalogImportProgress } from '@shared/catalog/services/catalog-update.interfaces';
+import { BYTES_PER_MEGABYTE } from './catalog-import-progress.constantes';
 
-const BYTES_PER_MB = 1024 * 1024;
-
-/** Full-page progress of the startup catalog imports, shown while the application waits for them. */
+/** Full-page progress of the startup catalog check and imports, shown while the application waits for them. */
 @Component({
   selector: 'app-catalog-import-progress',
   imports: [DecimalPipe, TranslocoModule],
@@ -20,16 +19,22 @@ const BYTES_PER_MB = 1024 * 1024;
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CatalogImportProgressComponent {
-  readonly progress = input.required<CatalogImportProgress>();
+  // Null while the catalog manifest is fetched: nothing is known to import yet.
+  readonly progress = input.required<CatalogImportProgress | null>();
 
-  protected readonly receivedMb = computed(() => this.progress().receivedBytes / BYTES_PER_MB);
+  protected readonly titleKey = computed(() =>
+    this.progress() ? 'shared.catalog-import-progress.title' : 'shared.catalog-import-progress.checking-title'
+  );
+  protected readonly receivedMb = computed(() => (this.progress()?.receivedBytes ?? 0) / BYTES_PER_MEGABYTE);
   protected readonly totalMb = computed(() => {
-    const { totalBytes } = this.progress();
-    return totalBytes === null ? null : totalBytes / BYTES_PER_MB;
+    const totalBytes = this.progress()?.totalBytes ?? null;
+    return totalBytes === null ? null : totalBytes / BYTES_PER_MEGABYTE;
   });
   // Null without a known total: the progress element then has no value, which makes it indeterminate.
   protected readonly percent = computed(() => {
-    const { receivedBytes, totalBytes } = this.progress();
-    return totalBytes ? Math.min(100, Math.round((receivedBytes / totalBytes) * 100)) : null;
+    const progress = this.progress();
+    return progress?.totalBytes
+      ? Math.min(100, Math.round((progress.receivedBytes / progress.totalBytes) * 100))
+      : null;
   });
 }

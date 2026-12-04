@@ -1,7 +1,12 @@
 <div class="catalog-import-progress" data-testid="catalog-import-progress">
-  <!-- Announced once when it appears; the changing figures below stay out of the live region. -->
-  <h1 id="catalog-import-progress-title" class="catalog-import-progress__title">
-    {{ 'shared.catalog-import-progress.title' | transloco }}
+  <!-- Only the title is a live region (<output> is implicitly role=status): the figures below change after every
+       chunk and must not be read out. -->
+  <h1
+    id="catalog-import-progress-title"
+    class="catalog-import-progress__title"
+    data-testid="catalog-import-progress-title"
+  >
+    <output>{{ titleKey() | transloco }}</output>
   </h1>
   <!-- Without a value attribute, a native progress element is indeterminate. -->
   <progress
@@ -9,21 +14,24 @@
     max="100"
     [attr.value]="percent()"
     aria-labelledby="catalog-import-progress-title"
-    aria-describedby="catalog-import-progress-detail"
+    [attr.aria-describedby]="progress() ? 'catalog-import-progress-detail' : null"
     data-testid="catalog-import-progress-bar"
   ></progress>
-  <output
-    id="catalog-import-progress-detail"
-    class="catalog-import-progress__detail"
-    data-testid="catalog-import-progress-detail"
-  >
-    @if (totalMb() !== null) {
-      {{
-        'shared.catalog-import-progress.received-of-total'
-          | transloco: { received: (receivedMb() | number: '1.1-1'), total: (totalMb() | number: '1.1-1') }
-      }}
-    } @else {
-      {{ 'shared.catalog-import-progress.received' | transloco: { received: (receivedMb() | number: '1.1-1') } }}
-    }
-  </output>
+  @if (progress()) {
+    <!-- A plain paragraph, outside any live region. -->
+    <p
+      id="catalog-import-progress-detail"
+      class="catalog-import-progress__detail"
+      data-testid="catalog-import-progress-detail"
+    >
+      @if (totalMb() !== null) {
+        {{
+          'shared.catalog-import-progress.received-of-total'
+            | transloco: { received: (receivedMb() | number: '1.1-1'), total: (totalMb() | number: '1.1-1') }
+        }}
+      } @else {
+        {{ 'shared.catalog-import-progress.received' | transloco: { received: (receivedMb() | number: '1.1-1') } }}
+      }
+    </p>
+  }
 </div>

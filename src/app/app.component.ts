@@ -45,7 +45,8 @@ export class AppComponent implements OnInit {
   private readonly catalogUpdateService = inject(CatalogUpdateService);
   private readonly logger = inject(LoggerService);
 
-  // Drawn over the page while the startup catalog imports run (route guards wait for them).
+  // Drawn over the page while the startup catalog check and imports run (route guards wait for them).
+  protected readonly fetchingCatalogManifest = this.catalogUpdateService.fetchingManifest;
   protected readonly catalogImportProgress = this.catalogUpdateService.importProgress;
 
   /** Guard against repeatedly triggering the catalog orchestrator on every re-render. */

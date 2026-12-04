@@ -36,6 +36,9 @@ Lorsque des données de référence doivent être téléchargées avant de pouvo
 quand une nouvelle version apporte un catalogue jamais téléchargé), {{app_name}} affiche **Mise à jour des données de
 référence** avec une barre de progression, puis s'ouvre.
 
+Si la vérification des données de référence prend un moment, {{app_name}} affiche d'abord **Vérification des
+données de référence**.
+
 Si le téléchargement ne répond plus pendant 30 secondes, {{app_name}} s'ouvre quand même et affiche un avertissement
 indiquant les données qui n'ont pas pu être mises à jour. Il réessaie au démarrage suivant.
 

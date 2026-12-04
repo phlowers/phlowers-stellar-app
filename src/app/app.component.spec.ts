@@ -138,6 +138,7 @@ describe('AppComponent - HTML rendering', () => {
   let fixture: ComponentFixture<AppComponent>;
   let mockNotification: { success: Mock; error: Mock; info: Mock; warning: Mock; release: Mock };
   let importProgress: ReturnType<typeof signal<CatalogImportProgress | null>>;
+  let fetchingManifest: ReturnType<typeof signal<boolean>>;
 
   const getByTestId = (testId: string): HTMLElement | null =>
     fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
@@ -184,8 +185,9 @@ describe('AppComponent - HTML rendering', () => {
     TestBed.overrideProvider(MessageService, { useValue: new MessageService() });
     TestBed.overrideProvider(AuthService, { useValue: { currentUser: signal<User | null>(null) } });
     importProgress = signal<CatalogImportProgress | null>(null);
+    fetchingManifest = signal(false);
     TestBed.overrideProvider(CatalogUpdateService, {
-      useValue: { updateCatalogsIfNeeded: vi.fn().mockResolvedValue(undefined), importProgress }
+      useValue: { updateCatalogsIfNeeded: vi.fn().mockResolvedValue(undefined), importProgress, fetchingManifest }
     });
 
     fixture = TestBed.createComponent(AppComponent);
@@ -200,6 +202,17 @@ describe('AppComponent - HTML rendering', () => {
     expect(getByTestId('catalog-import-progress')).toBeTruthy();
 
     importProgress.set(null);
+    fixture.detectChanges();
+    expect(getByTestId('catalog-import-progress')).toBeNull();
+  });
+
+  it('should show the startup screen, without figures, while the catalog manifest is fetched', () => {
+    fetchingManifest.set(true);
+    fixture.detectChanges();
+    expect(getByTestId('catalog-import-progress')).toBeTruthy();
+    expect(getByTestId('catalog-import-progress-detail')).toBeNull();
+
+    fetchingManifest.set(false);
     fixture.detectChanges();
     expect(getByTestId('catalog-import-progress')).toBeNull();
   });

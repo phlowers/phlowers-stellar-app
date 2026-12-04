@@ -31,8 +31,8 @@ Fichiers sources :
   démarrage.
 - `stellar/src/app/shared/catalog/services/catalog-lock.service.ts` — Web Locks coordonnant les imports de plusieurs
   fenêtres.
-- `stellar/src/app/shared/components/catalog-import-progress/` — écran de progression affiché pendant les imports du
-  démarrage.
+- `stellar/src/app/shared/components/catalog-import-progress/` — écran de progression affiché pendant la vérification
+  du manifeste et les imports du démarrage.
 - `stellar/src/app/shared/catalog/csv-import/internal/verified-download.helpers.ts` — téléchargement + hachage SHA-256.
 - `stellar/src/app/shared/catalog/csv-import/internal/run-worker-import.helpers.ts` — import en staging + promotion atomique.
 - `stellar/src/app/infrastructure/database/app-database.versions.ts` — schéma de la table de staging (`STAGING_TABLE_PREFIX`).
@@ -59,8 +59,9 @@ ligne).
 Le même passage est attendu par `catalogReadyGuard` (`canActivateChild` sur les routes
 connectées), si bien qu'une page ne s'ouvre jamais avec des catalogues sur le point de changer.
 La navigation initiale du routeur n'est pas bloquante : le composant racine est affiché
-d'abord, donc pendant que le guard attend, l'utilisateur voit les toasts et, quand des
-catalogues sont en cours d'import, l'écran de progression (voir la section 7).
+d'abord, donc pendant que le guard attend, l'utilisateur voit les toasts et, pendant la
+récupération du manifeste et l'import des catalogues, l'écran de progression (voir la
+section 7).
 
 ### 2. Comparaison de hash — seuls les catalogues modifiés sont téléchargés
 
@@ -139,6 +140,13 @@ un élément natif `<progress>` et les mégaoctets reçus.
   du passage, quelle qu'en soit l'issue.
 - La barre ne mesure que le téléchargement : elle marque une pause pendant l'écriture de chaque
   catalogue dans IndexedDB.
+- Avant cela, pendant la récupération du manifeste, `CatalogUpdateService.fetchingManifest`
+  vaut `true`. `AppComponent` affiche alors le même composant avec une progression `null` :
+  le titre **Vérification des données de référence** et une barre indéterminée, sans chiffres.
+- L'écran reste masqué pendant ses 0,3 premières secondes (délai d'animation CSS), pour qu'un
+  manifeste qui répond aussitôt ne clignote pas à chaque démarrage.
+- Seul le titre est une région live (un `<output>` dans le `<h1>`) : les chiffres changent après
+  chaque morceau et ne sont pas lus par les lecteurs d'écran.
 
 **Limite de temps.** `downloadAndHash()` interrompt le téléchargement quand rien n'est reçu
 pendant `DOWNLOAD_STALL_TIMEOUT_MS` (30 s) : d'abord en attendant les en-têtes de la réponse,

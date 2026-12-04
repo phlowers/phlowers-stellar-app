@@ -30,7 +30,8 @@ Source files:
 - `stellar/src/app/core/guards/catalog-ready.guard.ts` — holds the logged-in routes until the startup imports settle.
 - `stellar/src/app/shared/catalog/services/catalog-lock.service.ts` — Web Locks coordinating the imports of several
   windows.
-- `stellar/src/app/shared/components/catalog-import-progress/` — progress screen shown during the startup imports.
+- `stellar/src/app/shared/components/catalog-import-progress/` — progress screen shown during the startup manifest
+  check and imports.
 - `stellar/src/app/shared/catalog/csv-import/internal/verified-download.helpers.ts` — download + SHA-256 hashing.
 - `stellar/src/app/shared/catalog/csv-import/internal/run-worker-import.helpers.ts` — staging import + atomic promotion.
 - `stellar/src/app/infrastructure/database/app-database.versions.ts` — staging table schema (`STAGING_TABLE_PREFIX`).
@@ -58,8 +59,8 @@ keep working offline).
 The same run is awaited by `catalogReadyGuard` (`canActivateChild` on the
 logged-in routes), so a page never opens with catalogs that are about to change.
 The router's initial navigation is not blocking: the root component is drawn
-first, so while the guard waits the user sees the toasts and, when catalogs are
-being imported, the progress screen (see section 7).
+first, so while the guard waits the user sees the toasts and, while the manifest
+is fetched and while catalogs are imported, the progress screen (see section 7).
 
 ### 2. Hash comparison — only changed catalogs are downloaded
 
@@ -140,6 +141,14 @@ received.
   whatever its outcome.
 - The bar only measures the download: it pauses while each catalog is written
   to IndexedDB.
+- Before that, while the manifest is fetched, `CatalogUpdateService.fetchingManifest`
+  is `true`. `AppComponent` then draws the same component with a `null`
+  progress: the title **Checking reference data** and an indeterminate bar, with
+  no figures.
+- The screen stays hidden for its first 0.3 s (a CSS animation delay), so a
+  manifest answered at once does not flash at every start.
+- Only the title is a live region (an `<output>` inside the `<h1>`): the figures
+  change after every chunk and are not read out by screen readers.
 
 **Time limit.** `downloadAndHash()` aborts the download when nothing is
 received for `DOWNLOAD_STALL_TIMEOUT_MS` (30 s): first while waiting for the
