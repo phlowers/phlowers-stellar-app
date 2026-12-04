@@ -13,6 +13,7 @@ Step-by-step guides for using the {{app_name}} application.
  - {doc}`RRTS cut strands <cut_strands>` — Calculate the residual strength of a cable with cut strands, and the working load that follows.
  - {doc}`Conformity check <conformity>` — Check the distance between an obstacle and the cable against the regulatory rules, and read the table and the graph.
  - {doc}`Forest trenches <forest_trenches>` — Check, point by point along one or more spans, the cable position against the ground and the conformity distances.
+ - {doc}`Wind speed / pressure conversion <wind_conversion>` — Convert a Météo France gust into the engineering wind speed and the pressure on the cables.
 
 ```{toctree}
 :maxdepth: 2
@@ -25,6 +26,7 @@ charge-cable-manip-at-span
 cut_strands
 conformity
 forest_trenches
+wind_conversion
 plot/free-positioning
 field_measure/index
 ```

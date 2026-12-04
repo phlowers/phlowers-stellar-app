@@ -13,8 +13,24 @@ import { PythonErrorCode, Task, TaskError, TaskInputs, TaskOutputs } from './typ
 /** Type alias for the initialised Pyodide runtime API. */
 export type PyodideAPI = Awaited<ReturnType<typeof loadPyodide>>;
 
+/** Tasks answered by a TypeScript mock: the Python function does not exist yet. */
+type MockedTask = Task.convertWindSpeedToPressure;
+
+/**
+ * MOCK: constant answers, no calculation and no Pyodide call. Once the Python function exists, remove the
+ * task from here and from `MockedTask`, and register it in `tasks` with the name of its Python function:
+ * the types, the worker and the callers do not change.
+ */
+const mockedTasks: { [T in MockedTask]: (inputs: TaskInputs[T]) => TaskOutputs[T] } = {
+  [Task.convertWindSpeedToPressure]: () => ({ engineeringSpeed: 8.1, cablePressure: 90 })
+};
+
+function isMockedTask(task: Task): task is MockedTask {
+  return task in mockedTasks;
+}
+
 const tasks: Record<
-  Task,
+  Exclude<Task, MockedTask>,
   {
     function: string;
     externalPackages: string[];
@@ -304,6 +320,16 @@ export async function handleTask(
 }> {
   const start = performance.now();
   try {
+    if (isMockedTask(task)) {
+      log?.('debug', `Task ${task}: MOCK answer, no Python function executed`);
+      return {
+        result: mockedTasks[task](inputs as TaskInputs[MockedTask]),
+        runTime: performance.now() - start,
+        error: null,
+        diagnostics: []
+      };
+    }
+
     // Check if task exists in tasks object
     if (!tasks[task]) {
       throw new Error(`Unknown task: ${task}`);
