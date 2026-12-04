@@ -178,3 +178,11 @@ class EstimationTargetAboveBoundsWarning(EstimationNotConvergedWarning):
 
 class EstimationTargetBelowBoundsWarning(EstimationNotConvergedWarning):
     """Warned when the target needs a value below the lower search bound."""
+
+
+class EngineConfigWarning(UserWarning):
+    """Warned when hidden engine options were overloaded.
+
+    The class name is matched on the frontend (PythonErrorCode) to surface the
+    warning to the user.
+    """

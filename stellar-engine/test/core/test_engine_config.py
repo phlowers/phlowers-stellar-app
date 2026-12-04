@@ -11,6 +11,7 @@ import pytest
 from mechaphlowers.config import options
 
 from stellar_engine.core.config import engine as engine_config
+from stellar_engine.entities.errors import EngineConfigWarning
 from stellar_engine.tools.papoto import calculate_papoto
 from stellar_engine.tools.tangent_aiming import calculate_tangent_aiming
 
@@ -45,11 +46,12 @@ TANGENT_AIMING_INPUTS = {
 @pytest.fixture(autouse=True)
 def restore_options():
     initial = {
-        key: engine_config._get(key) for key in engine_config.option_keys()
+        key: engine_config._get_node(key)
+        for key in engine_config.option_keys()
     }
     yield
     for key, value in initial.items():
-        engine_config._set(key, value)
+        engine_config._set_option(key, value)
     options.graphics.cable_trace_profile.pop("added", None)
 
 
@@ -122,7 +124,7 @@ def test_empty_inputs_change_nothing_and_log_info(caplog):
 )
 def test_valid_entry_is_applied_and_warns(key, value, caplog):
     with caplog.at_level(logging.WARNING, logger="stellar_engine"):
-        with pytest.warns(engine_config.EngineConfigWarning, match=key):
+        with pytest.warns(EngineConfigWarning, match=key):
             result = engine_config.set_engine_config({key: value})
 
     assert result == {key: value}
@@ -144,7 +146,7 @@ def test_valid_entry_is_applied_and_warns(key, value, caplog):
 def test_threshold_overload_drives_the_measure_uncertainty(
     tool, inputs, prefix
 ):
-    with pytest.warns(engine_config.EngineConfigWarning):
+    with pytest.warns(EngineConfigWarning):
         engine_config.set_engine_config(
             {
                 f"{prefix}.threshold_active": True,
@@ -237,7 +239,7 @@ def test_entry_refused_by_mechaphlowers_is_ignored(monkeypatch, caplog):
 
 
 def test_valid_entry_is_kept_next_to_an_invalid_one():
-    with pytest.warns(engine_config.EngineConfigWarning):
+    with pytest.warns(EngineConfigWarning):
         result = engine_config.set_engine_config(
             {BANDED_JACOBIAN: False, "solver.unknown": 1}
         )
@@ -246,7 +248,7 @@ def test_valid_entry_is_kept_next_to_an_invalid_one():
 
 
 def test_new_config_restores_constants_first():
-    with pytest.warns(engine_config.EngineConfigWarning):
+    with pytest.warns(EngineConfigWarning):
         engine_config.set_engine_config(
             {BANDED_JACOBIAN: False, RELAX_RATIO: 0.1}
         )

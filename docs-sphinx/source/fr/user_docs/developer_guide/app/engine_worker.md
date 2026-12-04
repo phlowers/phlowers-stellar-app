@@ -28,7 +28,7 @@ Une fois la fonction python exécutée, le résultat du calcul est lu par le cod
 
 ### Constantes figées
 
-Chaque option de mechaphlowers (chemin pointé dans l'objet `options` de mechaphlowers, entrées de dictionnaire comprises) est figée à la valeur utilisée par Stellar dans `ENGINE_CONFIG_CONSTANTS` (`stellar_engine/core/config/constants.py`). Elles sont appliquées une fois au démarrage du worker (`init_config()` dans `functions.py` appelle `init_engine_config()`), ainsi un changement silencieux de valeur par défaut dans mechaphlowers ne modifie pas les résultats de Stellar.
+Chaque option de mechaphlowers (chemin pointé dans l'objet `options` de mechaphlowers, entrées de dictionnaire comprises) est figée à la valeur utilisée par Stellar dans `ENGINE_CONFIG_CONSTANTS` (`stellar_engine/core/config/constants.py`). Elles sont appliquées une fois au démarrage du worker (`init_config()` dans `bootstrap.py` appelle `init_engine_config()`), ainsi un changement silencieux de valeur par défaut dans mechaphlowers ne modifie pas les résultats de Stellar.
 
 Lorsque mechaphlowers définit une option absente de `ENGINE_CONFIG_CONSTANTS`, elle garde sa valeur par défaut de mechaphlowers ; lorsqu'une constante n'existe plus dans mechaphlowers, elle est ignorée. Dans les deux cas, seul un log d'avertissement est émis dans la console du navigateur (aucun message à l'utilisateur), et le test `test_constants_match_mechaphlowers_options` échoue tant que `ENGINE_CONFIG_CONSTANTS` n'est pas mis à jour.
 
@@ -84,7 +84,7 @@ Les clés correspondent au chemin pointé de l'option dans l'objet `options` de 
 
 ### Fonctionnement de l'application
 
-1. Le worker charge Pyodide, puis `functions.py` exécute `init_config()` et `api.py` est chargé.
+1. Le worker charge Pyodide, puis `bootstrap.py` exécute `init_config()` et `api.py` est chargé.
 2. Une fois le worker prêt (et à chaque appel de `setEngineConfig` depuis la console), `WorkerPythonService` lit la clé `engineConfig` du localStorage et exécute la tâche `setEngineConfig`, qui appelle la fonction python `set_engine_config` (`stellar_engine/core/config/engine.py`).
 3. Toutes les options surchargeables sont d'abord restaurées à leur constante Stellar. Si la configuration stockée est vide, rien d'autre n'est modifié et un log d'information « No engine configuration overload » est émis. Si le contenu stocké n'est pas un objet JSON, un log d'avertissement est émis dans la console et une configuration vide est envoyée.
 4. Sinon, chaque clé/valeur est validée : clé exacte, type et contenu de la valeur, et l'option doit toujours exister dans mechaphlowers. Les entrées invalides, ainsi que les valeurs refusées par mechaphlowers, sont ignorées et un log d'avertissement « Wrong engine configuration loaded: clé=valeur (raison), check or reset it » est émis.

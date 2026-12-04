@@ -28,7 +28,7 @@ After the python function is ran, the result of the computation is read by the j
 
 ### Pinned constants
 
-Every mechaphlowers option (dotted path in the mechaphlowers `options` object, dict entries included) is pinned to the value used by Stellar in `ENGINE_CONFIG_CONSTANTS` (`stellar_engine/core/config/constants.py`). They are applied once when the worker starts (`init_config()` in `functions.py` calls `init_engine_config()`), so a silent default change in mechaphlowers does not change Stellar results.
+Every mechaphlowers option (dotted path in the mechaphlowers `options` object, dict entries included) is pinned to the value used by Stellar in `ENGINE_CONFIG_CONSTANTS` (`stellar_engine/core/config/constants.py`). They are applied once when the worker starts (`init_config()` in `bootstrap.py` calls `init_engine_config()`), so a silent default change in mechaphlowers does not change Stellar results.
 
 When mechaphlowers defines an option missing from `ENGINE_CONFIG_CONSTANTS`, it keeps its mechaphlowers default; when a constant no longer exists in mechaphlowers, it is ignored. Both cases only emit a warning log in the browser console (no message to the user), and the test `test_constants_match_mechaphlowers_options` fails until `ENGINE_CONFIG_CONSTANTS` is updated.
 
@@ -84,7 +84,7 @@ The keys are the dotted path of the option in the mechaphlowers `options` object
 
 ### How it is applied
 
-1. The worker loads Pyodide, then `functions.py` runs `init_config()` and `api.py` is loaded.
+1. The worker loads Pyodide, then `bootstrap.py` runs `init_config()` and `api.py` is loaded.
 2. Once the worker is ready (and on each `setEngineConfig` console call), `WorkerPythonService` reads the `engineConfig` localStorage key and runs the `setEngineConfig` task, which calls the python function `set_engine_config` (`stellar_engine/core/config/engine.py`).
 3. All overloadable options are restored to their Stellar constant. If the stored config is empty, nothing else is changed and an info log "No engine configuration overload" is emitted. If the stored content is not a JSON object, a warning log is emitted in the console and an empty config is sent.
 4. Otherwise each key/value is validated against the exact key, the value type and content, and the option must still exist in mechaphlowers. Invalid entries, and values refused by mechaphlowers, are ignored and a warning log "Wrong engine configuration loaded: key=value (reason), check or reset it" is emitted.

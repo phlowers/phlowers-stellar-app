@@ -95,12 +95,12 @@ describe('Worker', () => {
       expect(callArgs.packages).toEqual(expect.arrayContaining(allPackages));
     });
 
-    it('should run functions.py (init_config) then api.py before announcing the worker as ready', async () => {
+    it('should run bootstrap.py (init_config) then api.py before announcing the worker as ready', async () => {
       vi.resetModules();
       await import('./worker-python');
 
       expect(mockPyodide.runPython.mock.calls.map(([content]) => content as string)).toEqual([
-        'functions.py',
+        'bootstrap.py',
         'api.py'
       ]);
       const importTimeCallIndex = mockPostMessage.mock.calls.findIndex(

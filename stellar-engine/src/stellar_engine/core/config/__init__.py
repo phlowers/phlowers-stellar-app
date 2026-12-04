@@ -13,13 +13,13 @@
 
 from stellar_engine.core.config.constants import ENGINE_CONFIG_CONSTANTS
 from stellar_engine.core.config.engine import (
-    EngineConfigWarning,
     get_engine_config,
     init_engine_config,
     option_keys,
     set_engine_config,
 )
 from stellar_engine.core.config.validators import ENGINE_CONFIG_VALIDATORS
+from stellar_engine.entities.errors import EngineConfigWarning
 
 __all__ = [
     "ENGINE_CONFIG_CONSTANTS",
