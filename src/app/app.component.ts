@@ -4,7 +4,19 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-import { ChangeDetectionStrategy, Component, effect, inject, OnInit, signal, untracked } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DOCUMENT,
+  effect,
+  inject,
+  Injector,
+  OnInit,
+  signal,
+  untracked
+} from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { ToastModule } from 'primeng/toast';
@@ -44,10 +56,17 @@ export class AppComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly catalogUpdateService = inject(CatalogUpdateService);
   private readonly logger = inject(LoggerService);
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
 
   // Drawn over the page while the startup catalog check and imports run (route guards wait for them).
-  protected readonly fetchingCatalogManifest = this.catalogUpdateService.fetchingManifest;
   protected readonly catalogImportProgress = this.catalogUpdateService.importProgress;
+  // The routed page stays mounted under the loader (e.g. the login form while the guard waits), so it is made inert.
+  protected readonly catalogLoaderShown = computed(
+    () => this.catalogUpdateService.fetchingManifest() || this.catalogImportProgress() !== null
+  );
+  // Focused element of the routed page when the loader appeared, given back its focus when the loader goes.
+  private focusBeforeCatalogLoader: Element | null = null;
 
   /** Guard against repeatedly triggering the catalog orchestrator on every re-render. */
   private readonly catalogUpdateTriggered = signal(false);
@@ -64,6 +83,30 @@ export class AppComponent implements OnInit {
         this.catalogUpdateTriggered.set(false);
         this.logger.error('Catalog update failed', err);
       });
+    });
+
+    // Runs before the template update: the page is not inert yet, so the focused element is still known. Inert, the
+    // browser moves the focus to <body>.
+    effect(() => {
+      if (this.catalogLoaderShown()) {
+        this.focusBeforeCatalogLoader = this.document.activeElement;
+        return;
+      }
+      const previousFocus = this.focusBeforeCatalogLoader;
+      this.focusBeforeCatalogLoader = null;
+      if (!(previousFocus instanceof HTMLElement)) {
+        return;
+      }
+      // Once the page is no longer inert; skipped when that element is gone (the login page after its navigation)
+      // or when the user focused something else meanwhile (a toast).
+      afterNextRender(
+        () => {
+          if (previousFocus.isConnected && this.document.activeElement === this.document.body) {
+            previousFocus.focus();
+          }
+        },
+        { injector: this.injector }
+      );
     });
   }
 
