@@ -6,7 +6,11 @@
  */
 
 import { WindPressureFormValue } from './wind-pressure-conversion.interfaces';
-import { getWindDiagramSrc, toWindPressureInputs } from './wind-pressure-conversion.helpers';
+import {
+  getWindDiagramSrc,
+  toWindPressureInputs,
+  translateWindPressureOptions
+} from './wind-pressure-conversion.helpers';
 
 describe('getWindDiagramSrc', () => {
   it.each([
@@ -16,6 +20,16 @@ describe('getWindDiagramSrc', () => {
     ['', 'img/convert-wind_v2.en.svg']
   ])('AC6: returns the diagram of the "%s" language (falls back to English)', (lang, expected) => {
     expect(getWindDiagramSrc(lang)).toBe(expected);
+  });
+});
+
+describe('translateWindPressureOptions', () => {
+  it('AC4: adds the translated label and keeps the value and the key of each option', () => {
+    const options = [{ value: 'II', labelKey: 'a.key' }] as const;
+
+    expect(translateWindPressureOptions(options, (key) => `t:${key}`)).toEqual([
+      { value: 'II', labelKey: 'a.key', label: 't:a.key' }
+    ]);
   });
 });
 

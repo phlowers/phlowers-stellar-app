@@ -19,6 +19,11 @@ export interface WindPressureOption<T extends string> {
   labelKey: string;
 }
 
+/** Option with its label already translated: PrimeNG uses it for type-to-select and the accessible name. */
+export interface WindPressureTranslatedOption<T extends string> extends WindPressureOption<T> {
+  label: string;
+}
+
 export type WindRoughnessOption = WindPressureOption<WindTerrainRoughness>;
 export type WindConstructionVoltageOption = WindPressureOption<WindConstructionVoltage>;
 export type WindForceCoefficientOption = WindPressureOption<WindForceCoefficient>;
