@@ -212,7 +212,10 @@
     "copy-to-clipboard-failed": "Failed to copy to the clipboard",
     "temperature-label": "Temperature",
     "dan-unit": "daN",
-    "pascal-unit": "Pa"
+    "pascal-unit": "Pa",
+    "degree-unit": "°",
+    "speed-kmh-unit": "km/h",
+    "speed-ms-unit": "m/s"
   },
   "auth": {
     "login-page": {
@@ -273,6 +276,36 @@
         "title": "Support explorer",
         "description": "This is the tool description."
       }
+    },
+    "wind-pressure": {
+      "gust-label": "Gust \"Météo France\" measured in open country",
+      "meteo-france-link": "Météo France",
+      "incidence-label": "Wind incidence / cable (90 = Perpendicular)",
+      "roughness-label": "Terrain roughness",
+      "support-height-label": "Total height of the highest support of the studied area",
+      "construction-voltage-label": "Construction voltage",
+      "force-coefficient-label": "Force coefficient",
+      "roughness-options": {
+        "sea": "0 - Sea, coastal area, lake or body of water",
+        "open-country": "II - Open country",
+        "hedged-country": "IIIa - Countryside with hedges, vineyard, bocage or scattered housing",
+        "urban-or-dense-bocage": "IIIb - Urban or industrial area, dense bocage or orchard",
+        "city-or-forest": "IV - City with buildings, forest"
+      },
+      "voltage-options": {
+        "225-400": "225 / 400 KV",
+        "63-90": "63 / 90 KV"
+      },
+      "force-coefficient-options": {
+        "strong": "Strong winds (storm)",
+        "weak": "Weak winds (working conditions)"
+      },
+      "diagram-alt": "Diagram of the wind incidence on the cable",
+      "diagram-help": "Wind incidence help.",
+      "engineering-speed-label": "\"Engineering\" speed averaged over 10 minutes in open country",
+      "cable-pressure-label": "Pressure on the cables",
+      "comment-placeholder": "Add a comment for the report.",
+      "comment-counter": "{{ count }} / {{ max }} characters"
     }
   },
   "news": {

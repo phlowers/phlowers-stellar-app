@@ -112,6 +112,23 @@ describe('Task handlers', () => {
       expect(result.error).toBeNull();
     });
 
+    it('should answer the convertWindSpeedToPressure task with the mock, without calling Python', async () => {
+      const inputs = {
+        gustSpeed: 100,
+        windIncidence: 90,
+        terrainRoughness: 'II',
+        supportHeight: 30,
+        constructionVoltage: '225-400',
+        forceCoefficient: 'weak'
+      } as const;
+
+      const result = await handleTask(mockPyodide, Task.convertWindSpeedToPressure, inputs);
+
+      expect(result).toMatchObject({ result: { engineeringSpeed: 8.1, cablePressure: 90 }, error: null });
+      expect(mockPyodide.globals.get).not.toHaveBeenCalled();
+      expect(mockPyodide.loadPackage).not.toHaveBeenCalled();
+    });
+
     it('should handle unknown task', async () => {
       // Setup
       vi.spyOn(console, 'error').mockReturnValue(undefined);
