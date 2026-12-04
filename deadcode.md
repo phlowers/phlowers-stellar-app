@@ -37,7 +37,7 @@
 ### Unused `AppComponent.setupWorker()` (startup before OIDC)
 
 - **Source**: `src/app/app.component.ts` (`setupWorker`).
-- **Evidence**: its only caller, `ngOnInit()`, was removed in PR #786 (OIDC), which moved its steps elsewhere: the database creation to `initializeApp` (`app.config.ts`), so it exists before `AuthService.initialize()`, and the worker start to `deferHeavyStartupWork()`. No template, spec or Céleste override references it. It still requested persistent storage before creating the database, the order that caused the authGuard race fixed in #1390, and calling it again would have replaced `StorageService.db` with a second instance.
+- **Evidence**: its only caller, `ngOnInit()`, was removed in PR #786 (OIDC), which moved its steps elsewhere: the database creation to `initializeApp` (`app.config.ts`), so it exists before `AuthService.initialize()`, and the worker start to `deferHeavyStartupWork()`. No template or spec references it. It still requested persistent storage before creating the database, the order that caused the authGuard race fixed in #1390, and calling it again would have replaced `StorageService.db` with a second instance.
 - **Removal impact**: Remove the method, plus the `StorageService` injection and import, which only it used. The `StorageService` mocks in `app.component.spec.ts` stay; they keep the other services in that spec away from IndexedDB.
 - **Detected on**: 2026-12-03.
 - **Status**: 🗑️ REMOVED — 2026-12-03, validated by the user (#1390).

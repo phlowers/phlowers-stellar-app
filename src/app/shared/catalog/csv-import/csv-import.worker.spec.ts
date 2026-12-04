@@ -327,7 +327,7 @@ describe('csv-import.worker - runWorkerImport', () => {
       messages.push(m)
     );
 
-    expect(fetchSpy).toHaveBeenCalledWith('http://x/obstacle_configuration.json');
+    expect(fetchSpy).toHaveBeenCalledWith('http://x/obstacle_configuration.json', { signal: expect.any(AbortSignal) });
     // One transaction for the config's own 6-staging-table write, one more
     // for the generic staging -> live promotion.
     expect(dexieState.transaction).toHaveBeenCalledTimes(2);

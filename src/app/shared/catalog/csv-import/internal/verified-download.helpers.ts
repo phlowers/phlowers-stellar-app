@@ -7,7 +7,14 @@
 import { createSHA256 } from 'hash-wasm';
 
 /** Minimal `fetch` signature used here — kept narrow to ease testing. */
-export type DownloadFetcher = (url: string) => Promise<Response>;
+export type DownloadFetcher = (url: string, init: RequestInit) => Promise<Response>;
+
+/**
+ * Longest time a download may go without receiving anything (the response headers, then each chunk of the body)
+ * before it is aborted. It limits silence, not the total time: a slow but steady download of a large catalog is
+ * never cut off, while one that stops answering no longer blocks startup forever.
+ */
+export const DOWNLOAD_STALL_TIMEOUT_MS = 30_000;
 
 /** Result of a single verified download: the raw bytes and their SHA-256 hex digest. */
 export interface DownloadAndHashResult {
@@ -25,37 +32,63 @@ export interface DownloadAndHashResult {
  * the catalog must never be downloaded twice, and its active version must
  * never be replaced by content that has not been fully downloaded and
  * verified first (see `run-worker-import.helpers.ts`).
+ *
+ * Aborted with an error when nothing is received for `stallTimeoutMs` (see `DOWNLOAD_STALL_TIMEOUT_MS`).
  */
 export async function downloadAndHash(
   url: string,
-  fetcher: DownloadFetcher = (u) => fetch(u)
+  fetcher: DownloadFetcher = (u, init) => fetch(u, init),
+  stallTimeoutMs = DOWNLOAD_STALL_TIMEOUT_MS
 ): Promise<DownloadAndHashResult> {
-  const response = await fetcher(url);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch ${url}: HTTP ${response.status}`);
-  }
-
+  // Created before the download so that the stall timer only measures network silence.
   const hasher = await createSHA256();
   hasher.init();
 
-  if (!response.body) {
-    // Fallback for environments without a streamable body (e.g. some test doubles).
-    const buffer = await response.arrayBuffer();
-    hasher.update(new Uint8Array(buffer));
-    return { blob: new Blob([buffer]), hash: hasher.digest('hex') };
-  }
+  const controller = new AbortController();
+  let stallTimer: ReturnType<typeof setTimeout> | undefined;
+  const restartStallTimer = () => {
+    clearTimeout(stallTimer);
+    stallTimer = setTimeout(() => {
+      controller.abort(new Error(`Download stalled: no data received from ${url} for ${stallTimeoutMs} ms`));
+    }, stallTimeoutMs);
+  };
 
-  const chunks: Uint8Array[] = [];
-  const reader = response.body.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) {
-      break;
+  restartStallTimer();
+  try {
+    const response = await fetcher(url, { signal: controller.signal });
+    restartStallTimer();
+    if (!response.ok) {
+      throw new Error(`Failed to fetch ${url}: HTTP ${response.status}`);
     }
-    if (value) {
-      hasher.update(value);
-      chunks.push(value);
+
+    if (!response.body) {
+      // Fallback for environments without a streamable body (e.g. some test doubles).
+      const buffer = await response.arrayBuffer();
+      hasher.update(new Uint8Array(buffer));
+      return { blob: new Blob([buffer]), hash: hasher.digest('hex') };
     }
+
+    const chunks: Uint8Array[] = [];
+    const reader = response.body.getReader();
+    for (;;) {
+      // Aborting errors the body stream, so a pending read rejects with the stall error.
+      const { done, value } = await reader.read();
+      restartStallTimer();
+      if (done) {
+        break;
+      }
+      if (value) {
+        hasher.update(value);
+        chunks.push(value);
+      }
+    }
+    const blobParts = chunks.map((chunk) => {
+      const buffer = new ArrayBuffer(chunk.byteLength);
+      new Uint8Array(buffer).set(chunk);
+      return buffer;
+    });
+    return { blob: new Blob(blobParts), hash: hasher.digest('hex') };
+  } finally {
+    clearTimeout(stallTimer);
   }
-  return { blob: new Blob(chunks), hash: hasher.digest('hex') };
 }
