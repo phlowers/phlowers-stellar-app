@@ -5,7 +5,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { getWindDiagramSrc } from './wind-pressure-conversion.helpers';
+import { WindPressureFormValue } from './wind-pressure-conversion.interfaces';
+import { getWindDiagramSrc, toWindPressureInputs } from './wind-pressure-conversion.helpers';
 
 describe('getWindDiagramSrc', () => {
   it.each([
@@ -15,5 +16,31 @@ describe('getWindDiagramSrc', () => {
     ['', 'img/convert-wind_v2.en.svg']
   ])('AC6: returns the diagram of the "%s" language (falls back to English)', (lang, expected) => {
     expect(getWindDiagramSrc(lang)).toBe(expected);
+  });
+});
+
+describe('toWindPressureInputs', () => {
+  const filled: WindPressureFormValue = {
+    gustSpeed: 100,
+    windIncidence: 90,
+    terrainRoughness: 'II',
+    supportHeight: 42.5,
+    constructionVoltage: '225-400',
+    forceCoefficient: 'weak'
+  };
+
+  it('AC10: returns the task inputs of a complete form value', () => {
+    expect(toWindPressureInputs(filled)).toEqual(filled);
+  });
+
+  it.each(['gustSpeed', 'windIncidence', 'terrainRoughness', 'supportHeight'] as const)(
+    'AC9: returns null while %s is empty',
+    (field) => {
+      expect(toWindPressureInputs({ ...filled, [field]: null })).toBeNull();
+    }
+  );
+
+  it('keeps a 0 value (valid bound, not an empty field)', () => {
+    expect(toWindPressureInputs({ ...filled, gustSpeed: 0 })?.gustSpeed).toBe(0);
   });
 });

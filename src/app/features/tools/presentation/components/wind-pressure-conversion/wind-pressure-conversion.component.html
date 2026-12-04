@@ -1,0 +1,241 @@
+<form
+  [formGroup]="form"
+  (ngSubmit)="calculate()"
+  class="wind-pressure"
+  [attr.aria-busy]="isCalculating()"
+  data-testid="wind-pressure-form"
+>
+  <div class="wind-pressure__layout">
+    <div class="wind-pressure__fields">
+      @let gustErr = gustError();
+      <div class="wind-pressure__field">
+        <div class="wind-pressure__label wind-pressure__label--with-link">
+          <label for="wind-pressure-gust">{{ 'tools.wind-pressure.gust-label' | transloco }}</label>
+          <a
+            class="wind-pressure__link"
+            [href]="meteoFranceUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="meteo-france-link"
+          >
+            {{ 'tools.wind-pressure.meteo-france-link' | transloco }}
+            <app-icon icon="open_in_new" aria-hidden="true" />
+          </a>
+        </div>
+        <p-inputgroup>
+          <input
+            id="wind-pressure-gust"
+            type="number"
+            pInputText
+            formControlName="gustSpeed"
+            [attr.min]="gustLimits.min"
+            [attr.max]="gustLimits.max"
+            step="1"
+            required
+            data-testid="gust-input"
+            [attr.aria-invalid]="gustErr ? 'true' : null"
+            [attr.aria-errormessage]="gustErr ? 'wind-pressure-gust-error' : null"
+          />
+          <p-inputgroup-addon>{{ 'common.speed-kmh-unit' | transloco }}</p-inputgroup-addon>
+        </p-inputgroup>
+        @if (gustErr) {
+          <p-message id="wind-pressure-gust-error" severity="error" size="small" variant="simple" role="alert">
+            {{ gustErr.key | transloco: gustErr.params }}
+          </p-message>
+        }
+      </div>
+
+      @let incidenceErr = incidenceError();
+      <div class="wind-pressure__field">
+        <label class="wind-pressure__label" for="wind-pressure-incidence">{{
+          'tools.wind-pressure.incidence-label' | transloco
+        }}</label>
+        <p-inputgroup>
+          <input
+            id="wind-pressure-incidence"
+            type="number"
+            pInputText
+            formControlName="windIncidence"
+            [attr.min]="incidenceLimits.min"
+            [attr.max]="incidenceLimits.max"
+            step="1"
+            required
+            data-testid="incidence-input"
+            [attr.aria-invalid]="incidenceErr ? 'true' : null"
+            [attr.aria-errormessage]="incidenceErr ? 'wind-pressure-incidence-error' : null"
+          />
+          <p-inputgroup-addon>{{ 'common.degree-unit' | transloco }}</p-inputgroup-addon>
+        </p-inputgroup>
+        @if (incidenceErr) {
+          <p-message id="wind-pressure-incidence-error" severity="error" size="small" variant="simple" role="alert">
+            {{ incidenceErr.key | transloco: incidenceErr.params }}
+          </p-message>
+        }
+      </div>
+
+      <div class="wind-pressure__field">
+        <label class="wind-pressure__label" for="wind-pressure-roughness">{{
+          'tools.wind-pressure.roughness-label' | transloco
+        }}</label>
+        <p-select
+          inputId="wind-pressure-roughness"
+          [options]="roughnessOptions"
+          optionValue="value"
+          formControlName="terrainRoughness"
+          appendTo="body"
+          fluid
+          data-testid="roughness-select"
+        >
+          <ng-template #selectedItem let-option>{{ option.labelKey | transloco }}</ng-template>
+          <ng-template #item let-option>{{ option.labelKey | transloco }}</ng-template>
+        </p-select>
+      </div>
+
+      @let heightErr = heightError();
+      <div class="wind-pressure__field">
+        <label class="wind-pressure__label" for="wind-pressure-height">{{
+          'tools.wind-pressure.support-height-label' | transloco
+        }}</label>
+        <p-inputgroup>
+          <input
+            id="wind-pressure-height"
+            type="number"
+            pInputText
+            formControlName="supportHeight"
+            [attr.min]="heightLimits.min"
+            [attr.max]="heightLimits.max"
+            step="0.01"
+            required
+            data-testid="height-input"
+            [attr.aria-invalid]="heightErr ? 'true' : null"
+            [attr.aria-errormessage]="heightErr ? 'wind-pressure-height-error' : null"
+          />
+          <p-inputgroup-addon>{{ 'common.meter' | transloco }}</p-inputgroup-addon>
+        </p-inputgroup>
+        @if (heightErr) {
+          <p-message id="wind-pressure-height-error" severity="error" size="small" variant="simple" role="alert">
+            {{ heightErr.key | transloco: heightErr.params }}
+          </p-message>
+        }
+      </div>
+
+      <div class="wind-pressure__field">
+        <span class="wind-pressure__label" id="wind-pressure-voltage-label">{{
+          'tools.wind-pressure.construction-voltage-label' | transloco
+        }}</span>
+        <p-selectbutton
+          [options]="voltageOptions"
+          optionValue="value"
+          formControlName="constructionVoltage"
+          [allowEmpty]="false"
+          ariaLabelledBy="wind-pressure-voltage-label"
+          data-testid="voltage-switch"
+        >
+          <ng-template #item let-option>
+            <span [attr.data-testid]="'voltage-' + option.value">{{ option.labelKey | transloco }}</span>
+          </ng-template>
+        </p-selectbutton>
+      </div>
+
+      <div class="wind-pressure__field">
+        <span class="wind-pressure__label" id="wind-pressure-force-coefficient-label">{{
+          'tools.wind-pressure.force-coefficient-label' | transloco
+        }}</span>
+        <p-selectbutton
+          [options]="forceCoefficientOptions"
+          optionValue="value"
+          formControlName="forceCoefficient"
+          [allowEmpty]="false"
+          ariaLabelledBy="wind-pressure-force-coefficient-label"
+          data-testid="force-coefficient-switch"
+        >
+          <ng-template #item let-option>
+            <span [attr.data-testid]="'force-coefficient-' + option.value">{{ option.labelKey | transloco }}</span>
+          </ng-template>
+        </p-selectbutton>
+      </div>
+    </div>
+
+    <figure class="wind-pressure__diagram">
+      <img
+        class="wind-pressure__diagram-img"
+        [src]="diagramSrc()"
+        [alt]="'tools.wind-pressure.diagram-alt' | transloco"
+        data-testid="wind-diagram"
+      />
+      <figcaption class="wind-pressure__diagram-help" data-testid="wind-diagram-help">
+        <app-icon icon="info" aria-hidden="true" />
+        {{ 'tools.wind-pressure.diagram-help' | transloco }}
+      </figcaption>
+    </figure>
+  </div>
+
+  <div class="wind-pressure__actions">
+    <button type="button" app-btn btnStyle="outlined" disabled data-testid="report-btn">
+      {{ 'common.report' | transloco }}
+    </button>
+    <button
+      type="submit"
+      app-btn
+      [disabled]="!canCalculate()"
+      [btnLoading]="isCalculating()"
+      data-testid="calculate-btn"
+    >
+      <app-icon icon="rocket_launch" aria-hidden="true" />
+      {{ 'common.calculate' | transloco }}
+    </button>
+  </div>
+</form>
+
+<!-- The live region is always on the page (screen readers only announce text added to an existing one) and only
+     holds a concise sentence: the results frame itself is not announced -->
+@let resultValues = results();
+<output class="sr-only" aria-live="polite" data-testid="results-announcement">
+  @if (resultValues) {
+    {{
+      'tools.wind-pressure.results-announcement'
+        | transloco
+          : {
+              speed: resultValues.engineeringSpeed | number: engineeringSpeedFormat,
+              pressure: resultValues.cablePressure | number: cablePressureFormat
+            }
+    }}
+  }
+</output>
+@if (resultValues) {
+  <section class="wind-pressure__results" animate.enter="anim-expand-height" data-testid="results-frame">
+    <h2>{{ 'common.results' | transloco }}</h2>
+    <dl class="wind-pressure__result-list">
+      <div class="wind-pressure__result">
+        <dt>{{ 'tools.wind-pressure.engineering-speed-label' | transloco }}</dt>
+        <dd data-testid="engineering-speed-value">
+          {{ resultValues.engineeringSpeed | number: engineeringSpeedFormat }}&nbsp;{{
+            'common.speed-ms-unit' | transloco
+          }}
+        </dd>
+      </div>
+      <div class="wind-pressure__result">
+        <dt>{{ 'tools.wind-pressure.cable-pressure-label' | transloco }}</dt>
+        <dd data-testid="cable-pressure-value">
+          {{ resultValues.cablePressure | number: cablePressureFormat }}&nbsp;{{ 'common.pascal-unit' | transloco }}
+        </dd>
+      </div>
+    </dl>
+    <div class="wind-pressure__comment">
+      <label for="wind-pressure-comment">{{ 'common.comment-label' | transloco }}</label>
+      <textarea
+        pTextarea
+        id="wind-pressure-comment"
+        [formControl]="commentControl"
+        [maxlength]="commentMaxLength"
+        [rows]="3"
+        [placeholder]="'tools.wind-pressure.comment-placeholder' | transloco"
+        class="w-full"
+        data-testid="comment-textarea"
+      ></textarea>
+      <small class="wind-pressure__comment-counter" data-testid="comment-counter">
+        {{ 'tools.wind-pressure.comment-counter' | transloco: { count: commentLength(), max: commentMaxLength } }}
+      </small>
+    </div>
+  </section>
+}

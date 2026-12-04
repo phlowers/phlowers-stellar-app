@@ -305,7 +305,9 @@
       "engineering-speed-label": "\"Engineering\" speed averaged over 10 minutes in open country",
       "cable-pressure-label": "Pressure on the cables",
       "comment-placeholder": "Add a comment for the report.",
-      "comment-counter": "{{ count }} / {{ max }} characters"
+      "comment-counter": "{{ count }} / {{ max }} characters",
+      "calculation-failed": "Failed to convert the wind speed into pressure",
+      "results-announcement": "Engineering speed: {{ speed }} m/s. Pressure on the cables: {{ pressure }} Pa."
     }
   },
   "news": {

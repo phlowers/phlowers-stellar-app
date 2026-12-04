@@ -28,6 +28,10 @@ export const ENGINEERING_SPEED_DECIMALS = 1;
 /** Cable pressure (Pa) displayed without decimal; the task answer is never clamped. */
 export const CABLE_PRESSURE_DECIMALS = 0;
 
+/** `DecimalPipe` formats showing exactly the displayed number of decimals. */
+export const ENGINEERING_SPEED_FORMAT = `1.${ENGINEERING_SPEED_DECIMALS}-${ENGINEERING_SPEED_DECIMALS}`;
+export const CABLE_PRESSURE_FORMAT = `1.${CABLE_PRESSURE_DECIMALS}-${CABLE_PRESSURE_DECIMALS}`;
+
 /** Maximum length of the comment of the results. */
 export const COMMENT_MAX_LENGTH = 1000;
 

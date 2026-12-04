@@ -5,9 +5,20 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+import { ConvertWindSpeedToPressureInput } from '@services/worker_python/tasks/types';
+import { WindPressureFormValue } from './wind-pressure-conversion.interfaces';
 import { WIND_DIAGRAM_FALLBACK_LANG, WIND_DIAGRAM_SRC_BY_LANG } from './wind-pressure-conversion.constantes';
 
 /** Path of the wind diagram for the active language, falling back to the English one when it has none. */
 export function getWindDiagramSrc(lang: string): string {
   return WIND_DIAGRAM_SRC_BY_LANG[lang] ?? WIND_DIAGRAM_SRC_BY_LANG[WIND_DIAGRAM_FALLBACK_LANG];
+}
+
+/** Task inputs of the form value, or null while a field is still empty. */
+export function toWindPressureInputs(value: WindPressureFormValue): ConvertWindSpeedToPressureInput | null {
+  const { gustSpeed, windIncidence, terrainRoughness, supportHeight, constructionVoltage, forceCoefficient } = value;
+  if (gustSpeed === null || windIncidence === null || terrainRoughness === null || supportHeight === null) {
+    return null;
+  }
+  return { gustSpeed, windIncidence, terrainRoughness, supportHeight, constructionVoltage, forceCoefficient };
 }

@@ -18,7 +18,7 @@ import { TaskInputs, TaskOutputs } from '@services/worker_python/tasks/types';
 import { formatPythonError, formatPythonWarnings } from '@services/worker_python/tasks/python-error-messages';
 import { NotificationService } from '@core/services/notification/notification.service';
 import { LoggerService } from '@core/services/logger/logger.service';
-import { getRequiredNumberInputErrorParams } from '@shared/helpers/formErrors.helpers';
+import { toNumberInputErrorSignal } from '@shared/helpers/formErrors.signals';
 import { NumberInputErrorParams } from '@shared/helpers/formErrors.interfaces';
 import { EstimationOutcome, EstimationTask } from '@features/studio/estimations/domain/estimations.interfaces';
 import { toBoundsErrorParams } from '@features/studio/estimations/presentation/estimations.helpers';
@@ -138,12 +138,7 @@ export abstract class EstimationCalculationBase<TTask extends EstimationTask, TF
 
   /** Error of a numeric control, once edited or touched. Must be called in an injection context. */
   protected numberInputError(control: FormControl<number | null>): Signal<NumberInputErrorParams | null> {
-    return toSignal(
-      control.events.pipe(
-        map(() => (control.dirty || control.touched ? getRequiredNumberInputErrorParams(control) : null))
-      ),
-      { initialValue: null }
-    );
+    return toNumberInputErrorSignal(control);
   }
 
   /** Copies a displayed result to the clipboard, notifying the outcome. */

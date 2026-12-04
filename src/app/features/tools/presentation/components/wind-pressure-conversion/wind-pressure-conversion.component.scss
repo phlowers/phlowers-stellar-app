@@ -1,0 +1,128 @@
+@use 'abstract.extracts' as app;
+
+.wind-pressure {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  &__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+
+    @include app.max-bp(md) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  &__fields {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: 0;
+  }
+
+  &__label {
+    @extend %label-style;
+
+    // label followed by a link on its right
+    &--with-link {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+  }
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    color: var(--primary-900);
+  }
+
+  &__diagram {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
+  }
+
+  &__diagram-img {
+    width: 100%;
+    height: auto;
+  }
+
+  &__diagram-help {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    color: var(--star-dust-900);
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+  }
+
+  // Appears with the results: the separator comes with them
+  &__results {
+    border-top: 1px solid var(--star-dust-300);
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+
+    h2 {
+      @extend %heading-s;
+      margin-bottom: 0.75rem;
+    }
+  }
+
+  &__result-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2rem;
+    margin: 0 0 0.75rem;
+
+    @include app.max-bp(sm) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    dt {
+      @extend %label-style;
+    }
+
+    dd {
+      @extend %read-only-info;
+      margin: 0;
+    }
+  }
+
+  &__result {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  &__comment {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  &__comment-counter {
+    align-self: flex-end;
+    font-size: 0.75rem;
+    color: var(--star-dust-900);
+  }
+}
