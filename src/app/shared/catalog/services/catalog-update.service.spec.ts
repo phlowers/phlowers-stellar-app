@@ -45,8 +45,10 @@ describe('CatalogUpdateService', () => {
   let notificationService: { warning: ReturnType<typeof vi.fn> };
   let importers: Record<string, ReturnType<typeof vi.fn>>;
 
-  const serveManifest = (dataHashes: Record<string, string>): void => {
-    fetchSpy.mockResolvedValue(new Response(JSON.stringify({ app_version: {}, data_hashes: dataHashes })));
+  const serveManifest = (dataHashes: Record<string, string>, dataSizes?: Record<string, number>): void => {
+    fetchSpy.mockResolvedValue(
+      new Response(JSON.stringify({ app_version: {}, data_hashes: dataHashes, data_sizes: dataSizes }))
+    );
   };
   const versioned = (fileName: string, hash: string): string => `${ORIGIN}/data/${fileName}?v=${hash}`;
 
@@ -157,7 +159,7 @@ describe('CatalogUpdateService', () => {
     await service.updateCatalogsIfNeeded();
 
     expect(importedFiles()).toEqual(['cables.csv']);
-    expect(importers['cables.csv']).toHaveBeenCalledWith('NEW');
+    expect(importers['cables.csv']).toHaveBeenCalledWith('NEW', expect.any(Function));
     expect(controller!.postMessage).not.toHaveBeenCalled();
   });
 
@@ -215,7 +217,7 @@ describe('CatalogUpdateService', () => {
     await service.updateCatalogsIfNeeded();
 
     expect(importedFiles()).toEqual(['chains.csv']);
-    expect(importers['chains.csv']).toHaveBeenCalledWith('h4');
+    expect(importers['chains.csv']).toHaveBeenCalledWith('h4', expect.any(Function));
     expect(controller!.postMessage).not.toHaveBeenCalled();
   });
 
@@ -225,7 +227,7 @@ describe('CatalogUpdateService', () => {
 
     await service.updateCatalogsIfNeeded();
 
-    expect(importers['lines.csv']).toHaveBeenCalledWith('NEW');
+    expect(importers['lines.csv']).toHaveBeenCalledWith('NEW', expect.any(Function));
   });
 
   it('evicts a cached copy that fails verification and retries once from the network', async () => {
@@ -291,7 +293,7 @@ describe('CatalogUpdateService', () => {
 
     await service.updateCatalogsIfNeeded();
 
-    expect(importers['lines.csv']).toHaveBeenCalledWith('h2');
+    expect(importers['lines.csv']).toHaveBeenCalledWith('h2', expect.any(Function));
     expect(logger.warn).toHaveBeenCalledWith('Catalog cache unavailable', expect.any(Error));
   });
 
@@ -336,6 +338,84 @@ describe('CatalogUpdateService', () => {
       await expect(service.updateCatalogsIfNeeded()).resolves.toBeUndefined();
 
       expect(importers['lines.csv']).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('import progress', () => {
+    type ProgressCallback = (receivedBytes: number) => void;
+
+    it('reports the bytes received against the sizes of the catalogs imported now, then clears it', async () => {
+      // cables.csv is up to date: its size must not count in the total.
+      serveManifest(
+        { ...ALL_HASHES, 'lines.csv': 'NEW', 'chains.csv': 'NEW' },
+        { 'lines.csv': 1000, 'chains.csv': 3000, 'cables.csv': 99_999 }
+      );
+      delete storedHashes['lines.csv'];
+      delete storedHashes['chains.csv'];
+      const seen: unknown[] = [];
+      importers['lines.csv'].mockImplementation(async (_hash: string, onDownloadProgress: ProgressCallback) => {
+        onDownloadProgress(400);
+        seen.push(service.importProgress());
+        onDownloadProgress(1000);
+        seen.push(service.importProgress());
+      });
+      importers['chains.csv'].mockImplementation(async (_hash: string, onDownloadProgress: ProgressCallback) => {
+        onDownloadProgress(3000);
+        seen.push(service.importProgress());
+      });
+
+      await service.updateCatalogsIfNeeded();
+
+      expect(seen).toEqual([
+        { receivedBytes: 400, totalBytes: 4000 },
+        { receivedBytes: 1000, totalBytes: 4000 },
+        { receivedBytes: 4000, totalBytes: 4000 }
+      ]);
+      expect(service.importProgress()).toBeNull();
+    });
+
+    it('counts a catalog downloaded again after a failed integrity check only once', async () => {
+      serveManifest({ ...ALL_HASHES, 'cables.csv': 'NEW' }, { 'cables.csv': 1000 });
+      cachedUrls.add(versioned('cables.csv', 'NEW'));
+      let afterRetry: unknown;
+      importers['cables.csv']
+        .mockImplementationOnce(async (_hash: string, onDownloadProgress: ProgressCallback) => {
+          onDownloadProgress(1000);
+          throw new CatalogIntegrityError('hash mismatch');
+        })
+        .mockImplementationOnce(async (_hash: string, onDownloadProgress: ProgressCallback) => {
+          onDownloadProgress(600);
+          afterRetry = service.importProgress();
+        });
+
+      await service.updateCatalogsIfNeeded();
+
+      expect(afterRetry).toEqual({ receivedBytes: 600, totalBytes: 1000 });
+    });
+
+    it('has no total when the manifest does not give the size of every catalog imported now', async () => {
+      serveManifest({ ...ALL_HASHES, 'lines.csv': 'NEW', 'chains.csv': 'NEW' }, { 'lines.csv': 1000 });
+      delete storedHashes['lines.csv'];
+      delete storedHashes['chains.csv'];
+      let during: unknown;
+      importers['lines.csv'].mockImplementation(async (_hash: string, onDownloadProgress: ProgressCallback) => {
+        onDownloadProgress(500);
+        during = service.importProgress();
+      });
+
+      await service.updateCatalogsIfNeeded();
+
+      expect(during).toEqual({ receivedBytes: 500, totalBytes: null });
+    });
+
+    it('clears the progress when an import fails', async () => {
+      serveManifest({ ...ALL_HASHES, 'lines.csv': 'NEW' }, { 'lines.csv': 1000 });
+      delete storedHashes['lines.csv'];
+      importers['lines.csv'].mockRejectedValue(new Error('worker crashed'));
+
+      await service.updateCatalogsIfNeeded();
+
+      expect(service.importProgress()).toBeNull();
     });
   });
 });

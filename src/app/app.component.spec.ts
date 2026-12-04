@@ -23,6 +23,7 @@ import { AuthService } from '@services/auth/auth.service';
 import { LoggerService } from '@services/logger/logger.service';
 import { User } from '@shared/domain';
 import { CatalogUpdateService } from '@shared/catalog/services/catalog-update.service';
+import type { CatalogImportProgress } from '@shared/catalog/services/catalog-update.interfaces';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 
 class Worker {
@@ -136,6 +137,7 @@ describe('AppComponent', () => {
 describe('AppComponent - HTML rendering', () => {
   let fixture: ComponentFixture<AppComponent>;
   let mockNotification: { success: Mock; error: Mock; info: Mock; warning: Mock; release: Mock };
+  let importProgress: ReturnType<typeof signal<CatalogImportProgress | null>>;
 
   const getByTestId = (testId: string): HTMLElement | null =>
     fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
@@ -181,12 +183,25 @@ describe('AppComponent - HTML rendering', () => {
     TestBed.overrideProvider(NotificationService, { useValue: mockNotification });
     TestBed.overrideProvider(MessageService, { useValue: new MessageService() });
     TestBed.overrideProvider(AuthService, { useValue: { currentUser: signal<User | null>(null) } });
+    importProgress = signal<CatalogImportProgress | null>(null);
     TestBed.overrideProvider(CatalogUpdateService, {
-      useValue: { updateCatalogsIfNeeded: vi.fn().mockResolvedValue(undefined) }
+      useValue: { updateCatalogsIfNeeded: vi.fn().mockResolvedValue(undefined), importProgress }
     });
 
     fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
+  });
+
+  it('should show the catalog import progress only while catalogs are being imported', () => {
+    expect(getByTestId('catalog-import-progress')).toBeNull();
+
+    importProgress.set({ receivedBytes: 1000, totalBytes: 4000 });
+    fixture.detectChanges();
+    expect(getByTestId('catalog-import-progress')).toBeTruthy();
+
+    importProgress.set(null);
+    fixture.detectChanges();
+    expect(getByTestId('catalog-import-progress')).toBeNull();
   });
 
   it('should render app-toast', () => {

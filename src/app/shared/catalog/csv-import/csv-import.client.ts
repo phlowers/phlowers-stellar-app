@@ -20,6 +20,8 @@ import type {
 export interface CsvImportClientOptions {
   /** Called for every `progress` message emitted by the worker. */
   onProgress?: (processedRows: number) => void;
+  // Called after each chunk of the download with the total bytes received so far.
+  onDownloadProgress?: (receivedBytes: number) => void;
   /** PapaParse chunk size in bytes (overrides config default). */
   chunkSize?: number;
   /**
@@ -66,6 +68,8 @@ export class CsvImportClientService {
       worker.onmessage = ({ data }: MessageEvent<CsvImportWorkerResponse>) => {
         if (data.type === 'progress') {
           options.onProgress?.(data.processedRows);
+        } else if (data.type === 'download-progress') {
+          options.onDownloadProgress?.(data.receivedBytes);
         } else if (data.type === 'done') {
           worker.terminate();
           resolve(data);

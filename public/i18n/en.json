@@ -337,6 +337,11 @@
     "debug-logs-off": "Disabled"
   },
   "shared": {
+    "catalog-import-progress": {
+      "title": "Updating reference data",
+      "received-of-total": "{{ received }} / {{ total }} MB",
+      "received": "{{ received }} MB"
+    },
     "catalog-update-service": {
       "import-failed": "Some reference data could not be updated: {{ catalogs }}"
     },

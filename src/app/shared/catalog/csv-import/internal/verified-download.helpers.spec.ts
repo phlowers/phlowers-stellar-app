@@ -14,12 +14,51 @@ async function sha256Hex(text: string): Promise<string> {
   return hasher.digest('hex');
 }
 
+const encoder = new TextEncoder();
+
+// jsdom has no `ReadableStream`: a fake response whose body reader behaves like fetch's on abort (a pending
+// read rejects with the abort reason). `send` and `end` deliver the body when the test decides.
+interface ReadResult {
+  done: boolean;
+  value?: Uint8Array;
+}
+
+function controlledFetcher() {
+  const queued: ReadResult[] = [];
+  let waiting: { resolve: (result: ReadResult) => void; reject: (reason: unknown) => void } | null = null;
+  const deliver = (result: ReadResult) => {
+    if (waiting) {
+      waiting.resolve(result);
+      waiting = null;
+    } else {
+      queued.push(result);
+    }
+  };
+  const reader = {
+    read: () =>
+      queued.length > 0
+        ? Promise.resolve(queued.shift()!)
+        : new Promise<ReadResult>((resolve, reject) => {
+            waiting = { resolve, reject };
+          })
+  };
+  const fetcher = vi.fn(async (_url: string, init: RequestInit) => {
+    init.signal?.addEventListener('abort', () => waiting?.reject(init.signal?.reason));
+    return { ok: true, body: { getReader: () => reader } } as unknown as Response;
+  });
+  return {
+    fetcher,
+    send: (text: string) => deliver({ done: false, value: encoder.encode(text) }),
+    end: () => deliver({ done: true })
+  };
+}
+
 describe('downloadAndHash', () => {
   it('downloads the content once and returns its SHA-256 hex digest alongside the raw bytes', async () => {
     const content = 'name,value\nfoo,1\n';
     const fetcher = vi.fn().mockResolvedValue(new Response(content, { status: 200 }));
 
-    const result = await downloadAndHash('http://x/catalog.csv', fetcher);
+    const result = await downloadAndHash('http://x/catalog.csv', { fetcher });
 
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(fetcher).toHaveBeenCalledWith('http://x/catalog.csv', { signal: expect.any(AbortSignal) });
@@ -30,7 +69,7 @@ describe('downloadAndHash', () => {
   it('rejects with a descriptive error when the HTTP response is not OK', async () => {
     const fetcher = vi.fn().mockResolvedValue(new Response('boom', { status: 404 }));
 
-    await expect(downloadAndHash('http://x/missing.csv', fetcher)).rejects.toThrow(
+    await expect(downloadAndHash('http://x/missing.csv', { fetcher })).rejects.toThrow(
       'Failed to fetch http://x/missing.csv: HTTP 404'
     );
   });
@@ -44,7 +83,7 @@ describe('downloadAndHash', () => {
     } as unknown as Response;
     const fetcher = vi.fn().mockResolvedValue(fakeResponse);
 
-    const result = await downloadAndHash('http://x/catalog.csv', fetcher);
+    const result = await downloadAndHash('http://x/catalog.csv', { fetcher });
 
     expect(await result.blob.text()).toBe(content);
     expect(result.hash).toBe(await sha256Hex(content));
@@ -62,47 +101,22 @@ describe('downloadAndHash', () => {
     fetchSpy.mockRestore();
   });
 
+  it('reports the total number of bytes received after each chunk', async () => {
+    const { fetcher, send, end } = controlledFetcher();
+    const onProgress = vi.fn();
+
+    const download = downloadAndHash('http://x/catalog.csv', { fetcher, onProgress });
+    await vi.waitFor(() => expect(fetcher).toHaveBeenCalled());
+    send('name,value\n');
+    send('foo,1\n');
+    end();
+    await download;
+
+    expect(onProgress.mock.calls).toEqual([[11], [17]]);
+  });
+
   describe('stall limit', () => {
     const STALL_MS = 1000;
-    const encoder = new TextEncoder();
-
-    // jsdom has no `ReadableStream`: a fake response whose body reader behaves like fetch's on abort (a pending
-    // read rejects with the abort reason). `send` and `end` deliver the body when the test decides.
-    interface ReadResult {
-      done: boolean;
-      value?: Uint8Array;
-    }
-
-    function controlledFetcher() {
-      const queued: ReadResult[] = [];
-      let waiting: { resolve: (result: ReadResult) => void; reject: (reason: unknown) => void } | null = null;
-      const deliver = (result: ReadResult) => {
-        if (waiting) {
-          waiting.resolve(result);
-          waiting = null;
-        } else {
-          queued.push(result);
-        }
-      };
-      const reader = {
-        read: () =>
-          queued.length > 0
-            ? Promise.resolve(queued.shift()!)
-            : new Promise<ReadResult>((resolve, reject) => {
-                waiting = { resolve, reject };
-              })
-      };
-      const fetcher = vi.fn(async (_url: string, init: RequestInit) => {
-        init.signal?.addEventListener('abort', () => waiting?.reject(init.signal?.reason));
-        return { ok: true, body: { getReader: () => reader } } as unknown as Response;
-      });
-      return {
-        fetcher,
-        send: (text: string) => deliver({ done: false, value: encoder.encode(text) }),
-        end: () => deliver({ done: true })
-      };
-    }
-
     beforeEach(() => {
       vi.useFakeTimers();
     });
@@ -119,7 +133,7 @@ describe('downloadAndHash', () => {
           })
       );
 
-      const download = downloadAndHash('http://x/catalog.csv', fetcher, STALL_MS);
+      const download = downloadAndHash('http://x/catalog.csv', { fetcher, stallTimeoutMs: STALL_MS });
       const rejection = expect(download).rejects.toThrow('no data received from http://x/catalog.csv for 1000 ms');
       await vi.waitFor(() => expect(fetcher).toHaveBeenCalled());
       await vi.advanceTimersByTimeAsync(STALL_MS);
@@ -130,7 +144,7 @@ describe('downloadAndHash', () => {
     it('aborts when the body stops arriving halfway', async () => {
       const { fetcher, send } = controlledFetcher();
 
-      const download = downloadAndHash('http://x/catalog.csv', fetcher, STALL_MS);
+      const download = downloadAndHash('http://x/catalog.csv', { fetcher, stallTimeoutMs: STALL_MS });
       const rejection = expect(download).rejects.toThrow('no data received from http://x/catalog.csv for 1000 ms');
       await vi.waitFor(() => expect(fetcher).toHaveBeenCalled());
       send('name,value\n');
@@ -143,7 +157,7 @@ describe('downloadAndHash', () => {
       const { fetcher, send, end } = controlledFetcher();
       const parts = ['name,value\n', 'foo,1\n', 'bar,2\n', 'baz,3\n'];
 
-      const download = downloadAndHash('http://x/catalog.csv', fetcher, STALL_MS);
+      const download = downloadAndHash('http://x/catalog.csv', { fetcher, stallTimeoutMs: STALL_MS });
       await vi.waitFor(() => expect(fetcher).toHaveBeenCalled());
       // Each gap stays under the limit while the whole download lasts more than three times longer.
       for (const part of parts) {

@@ -16,6 +16,16 @@ export type DownloadFetcher = (url: string, init: RequestInit) => Promise<Respon
  */
 export const DOWNLOAD_STALL_TIMEOUT_MS = 30_000;
 
+/** Optional dependencies and hooks of `downloadAndHash`. */
+export interface DownloadOptions {
+  // Defaults to the global `fetch`; injectable to ease testing.
+  fetcher?: DownloadFetcher;
+  // Defaults to `DOWNLOAD_STALL_TIMEOUT_MS`.
+  stallTimeoutMs?: number;
+  // Called after each chunk of the body with the total number of bytes received so far.
+  onProgress?: (receivedBytes: number) => void;
+}
+
 /** Result of a single verified download: the raw bytes and their SHA-256 hex digest. */
 export interface DownloadAndHashResult {
   blob: Blob;
@@ -35,11 +45,9 @@ export interface DownloadAndHashResult {
  *
  * Aborted with an error when nothing is received for `stallTimeoutMs` (see `DOWNLOAD_STALL_TIMEOUT_MS`).
  */
-export async function downloadAndHash(
-  url: string,
-  fetcher: DownloadFetcher = (u, init) => fetch(u, init),
-  stallTimeoutMs = DOWNLOAD_STALL_TIMEOUT_MS
-): Promise<DownloadAndHashResult> {
+export async function downloadAndHash(url: string, options: DownloadOptions = {}): Promise<DownloadAndHashResult> {
+  const { fetcher = (u, init) => fetch(u, init), stallTimeoutMs = DOWNLOAD_STALL_TIMEOUT_MS, onProgress } = options;
+
   // Created before the download so that the stall timer only measures network silence.
   const hasher = await createSHA256();
   hasher.init();
@@ -64,11 +72,13 @@ export async function downloadAndHash(
     if (!response.body) {
       // Fallback for environments without a streamable body (e.g. some test doubles).
       const buffer = await response.arrayBuffer();
+      onProgress?.(buffer.byteLength);
       hasher.update(new Uint8Array(buffer));
       return { blob: new Blob([buffer]), hash: hasher.digest('hex') };
     }
 
     const chunks: Uint8Array[] = [];
+    let receivedBytes = 0;
     const reader = response.body.getReader();
     for (;;) {
       // Aborting errors the body stream, so a pending read rejects with the stall error.
@@ -80,6 +90,8 @@ export async function downloadAndHash(
       if (value) {
         hasher.update(value);
         chunks.push(value);
+        receivedBytes += value.byteLength;
+        onProgress?.(receivedBytes);
       }
     }
     const blobParts = chunks.map((chunk) => {

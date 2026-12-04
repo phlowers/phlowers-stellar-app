@@ -78,11 +78,10 @@ describe('initializeApp', () => {
     expect(mockAuthService.initialize).toHaveBeenCalled();
   });
 
-  it('should create the database before its first await, so the initial navigation guards can read it', async () => {
+  it('should create the database before its first await', async () => {
     const promise = TestBed.runInInjectionContext(() => initializeApp());
 
-    // Checked before awaiting anything: the router starts the initial
-    // navigation one microtask after the initializers are called.
+    // Checked before awaiting anything: no other startup code may find StorageService.db undefined.
     expect(mockStorageService.createDatabase).toHaveBeenCalled();
     await promise;
   });

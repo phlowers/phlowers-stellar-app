@@ -6,12 +6,7 @@
  */
 import { ApplicationConfig, DOCUMENT, ErrorHandler, inject, provideAppInitializer } from '@angular/core';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
-import {
-  provideRouter,
-  TitleStrategy,
-  withEnabledBlockingInitialNavigation,
-  withInMemoryScrolling
-} from '@angular/router';
+import { provideRouter, TitleStrategy, withInMemoryScrolling } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { appRoutes } from './app.routes';
@@ -35,9 +30,8 @@ import { firstValueFrom } from 'rxjs';
  * Application initializer factory.
  *
  * Enforces the V2 startup sequence:
- * 1. StorageService.createDatabase() — called before any await: the blocking
- *    initial navigation starts alongside this initializer, and its guards
- *    (authGuard) read `StorageService.db`.
+ * 1. StorageService.createDatabase() — called before any await, so that
+ *    `StorageService.db` is defined before any other startup code can read it.
  * 2. StorageService.setPersistentStorage() — not awaited: the browser's answer
  *    gates nothing at startup, and a failure must not stop the app from booting.
  * 3. AuthService.initialize() — cache-first: resolves instantly when a
@@ -82,7 +76,7 @@ export async function initializeApp(): Promise<void> {
 
   await Promise.all([
     (async () => {
-      // Must stay before the first await, otherwise authGuard can run with an undefined db.
+      // Before any await: nothing else in startup may find StorageService.db undefined.
       await storageService.createDatabase();
       storageService.setPersistentStorage().catch((err) => {
         logger.warn('StorageService: persistent storage request failed', err);
@@ -108,13 +102,15 @@ export async function initializeApp(): Promise<void> {
 /** Root Angular application configuration with routing, HTTP, PrimeNG theme, and markdown support. */
 export const appConfig: ApplicationConfig = {
   providers: [
+    // Non-blocking initial navigation (the default): the root component, with its toasts and the catalog import
+    // progress, is drawn before the route guards run. A blocking one would keep the page blank while
+    // catalogReadyGuard waits for the startup catalog imports.
     provideRouter(
       appRoutes,
       withInMemoryScrolling({
         anchorScrolling: 'enabled',
         scrollPositionRestoration: 'enabled'
-      }),
-      withEnabledBlockingInitialNavigation()
+      })
     ),
     provideHttpClient(withFetch(), withInterceptors([authSessionInterceptor])),
     providePrimeNG({

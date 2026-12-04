@@ -1,5 +1,18 @@
-/** Imports one catalog; when `expectedHash` is given, the downloaded content is verified against it. */
-export type CatalogImporter = (expectedHash?: string) => Promise<void>;
+/**
+ * Imports one catalog; when `expectedHash` is given, the downloaded content is verified against it.
+ * `onDownloadProgress` is called after each downloaded chunk with the total bytes received so far.
+ */
+export type CatalogImporter = (
+  expectedHash?: string,
+  onDownloadProgress?: (receivedBytes: number) => void
+) => Promise<void>;
+
+/** Download progress of the catalogs imported at this start, shown while the app waits for them. */
+export interface CatalogImportProgress {
+  receivedBytes: number;
+  // Sum of the manifest sizes of those catalogs; null when the manifest does not give them all.
+  totalBytes: number | null;
+}
 
 /** `dist/catalog-manifest.json`. */
 export interface CatalogManifest {

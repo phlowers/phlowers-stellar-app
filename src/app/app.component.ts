@@ -16,8 +16,9 @@ import { NotificationService } from '@services/notification/notification.service
 import { BOTTOM_RIGHT_TOAST_KEY } from '@services/notification/notification.constantes';
 import { CatalogUpdateService } from '@shared/catalog/services/catalog-update.service';
 import { LoggerService } from '@core/services/logger/logger.service';
+import { CatalogImportProgressComponent } from '@shared/components/catalog-import-progress/catalog-import-progress.component';
 
-const modules = [RouterModule, CommonModule, ToastModule, IconComponent];
+const modules = [RouterModule, CommonModule, ToastModule, IconComponent, CatalogImportProgressComponent];
 
 /**
  * Root application component.
@@ -43,6 +44,9 @@ export class AppComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly catalogUpdateService = inject(CatalogUpdateService);
   private readonly logger = inject(LoggerService);
+
+  // Drawn over the page while the startup catalog imports run (route guards wait for them).
+  protected readonly catalogImportProgress = this.catalogUpdateService.importProgress;
 
   /** Guard against repeatedly triggering the catalog orchestrator on every re-render. */
   private readonly catalogUpdateTriggered = signal(false);
