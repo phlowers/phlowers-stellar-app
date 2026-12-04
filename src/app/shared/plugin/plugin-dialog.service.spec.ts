@@ -95,4 +95,27 @@ describe('PluginDialogService', () => {
 
     expect(service.activeEntry()).toBeNull();
   });
+
+  it('should start a new session on every open, including for the same entry', () => {
+    const entry = buildEntry('fake-tool');
+    const initial = service.sessionId();
+
+    service.open(entry);
+    const first = service.sessionId();
+    service.close();
+    service.open(entry);
+
+    expect(first).toBe(initial + 1);
+    expect(service.sessionId()).toBe(first + 1);
+  });
+
+  it('should keep the session when the dialog is closed', () => {
+    service.open(buildEntry('fake-tool'));
+    const session = service.sessionId();
+
+    service.close();
+    vi.advanceTimersByTime(STELLAR_PLUGIN_CLOSE_CLEANUP_DELAY_MS);
+
+    expect(service.sessionId()).toBe(session);
+  });
 });

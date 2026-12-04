@@ -72,7 +72,13 @@ describe('PluginDialogComponent', () => {
   const openAndSettle = async (entry: StellarPluginEntry): Promise<void> => {
     dialogService.open(entry);
     fixture.detectChanges();
+    await settle();
+  };
+
+  // The API service is loaded with a dynamic import, which `whenStable` does not track
+  const settle = async (): Promise<void> => {
     await fixture.whenStable();
+    await vi.waitFor(() => expect(component.isLoading()).toBe(false));
     fixture.detectChanges();
   };
 
@@ -127,8 +133,7 @@ describe('PluginDialogComponent', () => {
       expect(getByTestId('plugin-dialog-loading')?.textContent).toContain('Loading');
 
       deferred.resolve(FakePluginComponent);
-      await fixture.whenStable();
-      fixture.detectChanges();
+      await settle();
 
       expect(getByTestId('plugin-dialog-body')?.getAttribute('aria-busy')).toBe('false');
       expect(getByTestId('plugin-dialog-loading')).toBeNull();
@@ -142,7 +147,19 @@ describe('PluginDialogComponent', () => {
       await openAndSettle(entry);
 
       expect(getByTestId('fake-plugin')?.textContent).toContain(`API v${STELLAR_PLUGIN_API_VERSION}`);
-      expect(apiService.create).toHaveBeenCalledWith(entry.plugin);
+      expect(apiService.create).toHaveBeenCalledWith(entry.plugin, dialogService.sessionId());
+    });
+
+    it('should build a new API when the same entry is reopened', async () => {
+      const entry = buildEntry();
+      await openAndSettle(entry);
+      const firstSession = dialogService.sessionId();
+
+      dialogService.close();
+      await openAndSettle(entry);
+
+      expect(apiService.create).toHaveBeenCalledTimes(2);
+      expect(apiService.create).toHaveBeenLastCalledWith(entry.plugin, firstSession + 1);
     });
 
     it('should display the plugin title as dialog header', async () => {
@@ -180,6 +197,22 @@ describe('PluginDialogComponent', () => {
 
       expect(component.component()).toBeNull();
       expect(component.isLoading()).toBe(true);
+    });
+
+    it('should ignore a component resolved after the same plugin was reopened', async () => {
+      const deferred = defer();
+      const entry = buildEntry({ loadComponent: () => deferred.promise });
+      dialogService.open(entry);
+      fixture.detectChanges();
+      dialogService.open(entry);
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      deferred.resolve(FakePluginComponent);
+      await settle();
+
+      expect(apiService.create).toHaveBeenCalledTimes(1);
+      expect(apiService.create).toHaveBeenCalledWith(entry.plugin, dialogService.sessionId());
     });
 
     it('should ignore a failure raised after another plugin was opened', async () => {

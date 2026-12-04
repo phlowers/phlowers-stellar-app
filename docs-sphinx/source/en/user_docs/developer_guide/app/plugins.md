@@ -28,7 +28,7 @@ Flow:
 1. `stellar-plugins.config.ts` registers manifests in the `STELLAR_PLUGINS` multi-provider (root providers).
 2. `StellarPluginRegistryService` drops invalid manifests (logged), then resolves each title and description from the plugin Transloco scope.
 3. The home page lists the `home` plugins as cards; the studio appends the `studio` plugins to its **Tools** menu.
-4. On click, `PluginDialogService.open()` shows `<app-plugin-dialog>`, which calls `loadComponent()` (separate lazy chunk) and renders the component with its own `STELLAR_PLUGIN_API`.
+4. On click, `PluginDialogService.open()` shows `<app-plugin-dialog>`, which calls `loadComponent()` (separate lazy chunk) and renders the component with its own `STELLAR_PLUGIN_API`. The facade service is itself loaded with a dynamic `import()`, so the studio plot dependencies (plotly) are not part of the chunk of the pages hosting the dialog.
 
 ---
 
@@ -61,7 +61,8 @@ interface StellarPluginApi {
 
 - A manifest is rejected (and logged) when its id is not kebab-case or already used, its `apiVersion` differs from `STELLAR_PLUGIN_API_VERSION`, or it declares no placement. Other plugins keep working.
 - `requiresSection: true` hides the plugin from the home page and disables it in the studio until a section is loaded.
-- `section` and `study` are deep-frozen copies: the API is **read-only** in this version. A plugin cannot modify application data, nor run Python engine tasks.
+- `section` and `study` are deep-frozen copies: the API is **read-only** in this version. A plugin cannot modify application data, nor run Python engine tasks. Dates (e.g. `field_measures[].date`) keep their read methods (`getTime()`...) but no setters.
+- `close()` only closes the opening the API was created for: once the plugin was closed and another one (or the same one) was opened, a late `close()` call is ignored.
 
 ---
 
@@ -135,6 +136,8 @@ interface StellarPluginApi {
    ```
 
    Remove the line to disable the plugin: it disappears from every menu and from the bundle.
+
+   The `hello-world` example is optional: it can be disabled (empty list `[]`) or its folder `src/plugins/hello-world/` deleted safely, since only `stellar-plugins.config.ts` references it. Without any plugin, Stellar behaves exactly as before plugins existed.
 
 ---
 

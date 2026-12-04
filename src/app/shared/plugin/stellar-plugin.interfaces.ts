@@ -11,12 +11,18 @@ import { Section, Study } from '@shared/domain';
 /** Where a plugin is listed: the home "Tools" page and/or the studio "Tools" menu. */
 export type StellarPluginPlacement = 'home' | 'studio';
 
-/** Recursively read-only view of a data snapshot handed to plugins. */
-export type DeepReadonly<T> = T extends (infer U)[]
-  ? readonly DeepReadonly<U>[]
-  : T extends object
-    ? { readonly [K in keyof T]: DeepReadonly<T[K]> }
-    : T;
+/**
+ * Recursively read-only view of a data snapshot handed to plugins.
+ * Arrays become readonly arrays and objects get readonly properties; `Date` keeps its read methods
+ * (`getTime()`, ...) but loses its setters.
+ */
+export type DeepReadonly<T> = T extends Date
+  ? Omit<Date, `set${string}`>
+  : T extends (infer U)[]
+    ? readonly DeepReadonly<U>[]
+    : T extends object
+      ? { readonly [K in keyof T]: DeepReadonly<T[K]> }
+      : T;
 
 /** Static description of a plugin, registered with `provideStellarPlugin`. */
 export interface StellarPluginManifest {

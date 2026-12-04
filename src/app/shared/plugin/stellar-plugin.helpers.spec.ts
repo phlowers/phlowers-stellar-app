@@ -14,7 +14,7 @@ import {
   toReadonlySnapshot,
   validateStellarPlugins
 } from '@shared/plugin/stellar-plugin.helpers';
-import { StellarPluginManifest } from '@shared/plugin/stellar-plugin.interfaces';
+import { DeepReadonly, StellarPluginManifest } from '@shared/plugin/stellar-plugin.interfaces';
 
 class FakeComponent {}
 
@@ -157,5 +157,22 @@ describe('stellar-plugin.helpers', () => {
     it('should prefix logs with the plugin id', () => {
       expect(formatPluginLogPrefix('fake-tool')).toBe('[plugin:fake-tool]');
     });
+  });
+});
+
+describe('DeepReadonly', () => {
+  it('should keep the read methods of Date and drop its setters', () => {
+    type ReadonlyDate = DeepReadonly<Date>;
+
+    expectTypeOf<ReadonlyDate['getTime']>().toBeFunction();
+    expectTypeOf<ReadonlyDate['getTime']>().returns.toBeNumber();
+    expectTypeOf<ReadonlyDate>().not.toHaveProperty('setTime');
+    expectTypeOf<ReadonlyDate>().not.toHaveProperty('setFullYear');
+  });
+
+  it('should keep Date usable inside nested objects', () => {
+    type Measure = DeepReadonly<{ date: Date | null }>;
+
+    expectTypeOf<NonNullable<Measure['date']>['getTime']>().returns.toBeNumber();
   });
 });

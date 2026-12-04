@@ -22,7 +22,6 @@ import { DialogModule } from 'primeng/dialog';
 import { MessageModule } from 'primeng/message';
 import { LoggerService } from '@core/services/logger/logger.service';
 import { PluginDialogService } from '../../plugin-dialog.service';
-import { StellarPluginApiService } from '../../stellar-plugin-api.service';
 import {
   STELLAR_PLUGIN_API,
   STELLAR_PLUGIN_DEFAULT_DIALOG_STYLE,
@@ -52,26 +51,14 @@ export class PluginDialogComponent {
     () => this.dialogService.activeEntry()?.plugin.dialogStyle ?? STELLAR_PLUGIN_DEFAULT_DIALOG_STYLE
   );
 
-  // The API is only built when the plugin injects it, so the host page does not pull the plot services
-  readonly pluginInjector = computed(() => {
-    const entry = this.dialogService.activeEntry();
-    if (!entry) return this.#injector;
-    return Injector.create({
-      providers: [
-        {
-          provide: STELLAR_PLUGIN_API,
-          useFactory: (apiService: StellarPluginApiService) => apiService.create(entry.plugin),
-          deps: [StellarPluginApiService]
-        }
-      ],
-      parent: this.#injector
-    });
-  });
+  /** Injector of the current opening, providing its own `STELLAR_PLUGIN_API`; set once the plugin is loaded. */
+  readonly pluginInjector = signal<Injector>(this.#injector);
 
   constructor() {
     effect(() => {
       const entry = this.dialogService.activeEntry();
-      untracked(() => void this.#load(entry));
+      const sessionId = this.dialogService.sessionId();
+      untracked(() => void this.#load(entry, sessionId));
     });
     inject(DestroyRef).onDestroy(() => {
       if (this.dialogService.isOpen()) this.dialogService.close();
@@ -82,19 +69,33 @@ export class PluginDialogComponent {
     if (!visible) this.dialogService.close();
   }
 
-  async #load(entry: StellarPluginEntry | null): Promise<void> {
+  /**
+   * Loads the plugin component and, in parallel, `StellarPluginApiService` through a dynamic import: it depends on
+   * the studio plot services (plotly), which must stay out of the chunk of the pages hosting this dialog.
+   * Results of an obsolete opening (another entry, or the same entry reopened) are ignored.
+   */
+  async #load(entry: StellarPluginEntry | null, sessionId: number): Promise<void> {
+    const isCurrent = () => this.dialogService.activeEntry() === entry && this.dialogService.sessionId() === sessionId;
     this.component.set(null);
     this.hasLoadError.set(false);
     this.isLoading.set(entry !== null);
     if (!entry) return;
     try {
-      const component = await entry.plugin.loadComponent();
-      if (this.dialogService.activeEntry() === entry) this.component.set(component);
+      const [component, { StellarPluginApiService }] = await Promise.all([
+        entry.plugin.loadComponent(),
+        import('../../stellar-plugin-api.service')
+      ]);
+      if (!isCurrent()) return;
+      const api = this.#injector.get(StellarPluginApiService).create(entry.plugin, sessionId);
+      this.pluginInjector.set(
+        Injector.create({ providers: [{ provide: STELLAR_PLUGIN_API, useValue: api }], parent: this.#injector })
+      );
+      this.component.set(component);
     } catch (error) {
       this.#logger.error(`Plugin "${entry.plugin.id}" could not be loaded.`, error);
-      if (this.dialogService.activeEntry() === entry) this.hasLoadError.set(true);
+      if (isCurrent()) this.hasLoadError.set(true);
     } finally {
-      if (this.dialogService.activeEntry() === entry) this.isLoading.set(false);
+      if (isCurrent()) this.isLoading.set(false);
     }
   }
 }

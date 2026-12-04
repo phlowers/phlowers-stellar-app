@@ -35,7 +35,12 @@ export class StellarPluginApiService {
   );
   readonly #activeLang = toSignal(this.#transloco.langChanges$, { initialValue: this.#transloco.getActiveLang() });
 
-  create(plugin: StellarPluginManifest): StellarPluginApi {
+  /**
+   * @param plugin plugin the API is built for.
+   * @param sessionId `PluginDialogService.sessionId()` of the opening the API belongs to: once another opening
+   * started, `close()` of this API is ignored so it cannot close a different plugin (or the same one reopened).
+   */
+  create(plugin: StellarPluginManifest, sessionId: number): StellarPluginApi {
     const prefix = formatPluginLogPrefix(plugin.id);
     return Object.freeze({
       apiVersion: STELLAR_PLUGIN_API_VERSION,
@@ -53,7 +58,9 @@ export class StellarPluginApiService {
         warn: (message: string, ...data: unknown[]) => this.#logger.warn(prefix, message, ...data),
         error: (message: string, ...data: unknown[]) => this.#logger.error(prefix, message, ...data)
       }),
-      close: () => this.#dialog.close()
+      close: () => {
+        if (this.#dialog.sessionId() === sessionId) this.#dialog.close();
+      }
     });
   }
 }

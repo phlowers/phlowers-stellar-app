@@ -28,7 +28,7 @@ Fonctionnement :
 1. `stellar-plugins.config.ts` enregistre les manifests dans le multi-provider `STELLAR_PLUGINS` (providers racine).
 2. `StellarPluginRegistryService` écarte les manifests invalides (avec log), puis résout le titre et la description de chaque plugin depuis son scope Transloco.
 3. La page d'accueil liste les plugins `home` sous forme de cartes ; le studio ajoute les plugins `studio` à la fin de son menu **Outils**.
-4. Au clic, `PluginDialogService.open()` affiche `<app-plugin-dialog>`, qui appelle `loadComponent()` (chunk lazy séparé) et affiche le composant avec sa propre `STELLAR_PLUGIN_API`.
+4. Au clic, `PluginDialogService.open()` affiche `<app-plugin-dialog>`, qui appelle `loadComponent()` (chunk lazy séparé) et affiche le composant avec sa propre `STELLAR_PLUGIN_API`. Le service de façade est lui-même chargé par un `import()` dynamique : les dépendances du tracé du studio (plotly) ne font donc pas partie du chunk des pages qui hébergent la popin.
 
 ---
 
@@ -61,7 +61,8 @@ interface StellarPluginApi {
 
 - Un manifest est rejeté (et logué) si son id n'est pas en kebab-case ou est déjà utilisé, si son `apiVersion` diffère de `STELLAR_PLUGIN_API_VERSION`, ou s'il ne déclare aucun placement. Les autres plugins continuent de fonctionner.
 - `requiresSection: true` masque le plugin sur la page d'accueil et le désactive dans le studio tant qu'aucun canton n'est chargé.
-- `section` et `study` sont des copies profondément gelées : l'API est **en lecture seule** dans cette version. Un plugin ne peut ni modifier les données de l'application, ni lancer de tâches du moteur Python.
+- `section` et `study` sont des copies profondément gelées : l'API est **en lecture seule** dans cette version. Un plugin ne peut ni modifier les données de l'application, ni lancer de tâches du moteur Python. Les dates (ex. `field_measures[].date`) conservent leurs méthodes de lecture (`getTime()`...) mais sans setters.
+- `close()` ne ferme que l'ouverture pour laquelle l'API a été créée : une fois le plugin fermé et un autre (ou le même) ouvert, un appel tardif à `close()` est ignoré.
 
 ---
 
@@ -135,6 +136,8 @@ interface StellarPluginApi {
    ```
 
    Supprimer la ligne désactive le plugin : il disparaît de tous les menus et du bundle.
+
+   L'exemple `hello-world` est optionnel : on peut le désactiver (liste vide `[]`) ou supprimer son dossier `src/plugins/hello-world/` sans risque, car seul `stellar-plugins.config.ts` le référence. Sans plugin, Stellar se comporte exactement comme avant l'arrivée des plugins.
 
 ---
 

@@ -43,7 +43,7 @@ describe('StellarPluginApiService', () => {
   let spanService: { section: ReturnType<typeof signal<Section | null>> };
   let notification: Record<'success' | 'info' | 'warning' | 'error', ReturnType<typeof vi.fn>>;
   let logger: Record<'info' | 'warn' | 'error', ReturnType<typeof vi.fn>>;
-  let dialog: { close: ReturnType<typeof vi.fn> };
+  let dialog: { close: ReturnType<typeof vi.fn>; sessionId: ReturnType<typeof signal<number>> };
   let langChanges$: BehaviorSubject<string>;
 
   beforeEach(() => {
@@ -51,7 +51,7 @@ describe('StellarPluginApiService', () => {
     spanService = { section: signal<Section | null>(SECTION) };
     notification = { success: vi.fn(), info: vi.fn(), warning: vi.fn(), error: vi.fn() };
     logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-    dialog = { close: vi.fn() };
+    dialog = { close: vi.fn(), sessionId: signal(1) };
     langChanges$ = new BehaviorSubject('en');
 
     TestBed.configureTestingModule({
@@ -64,7 +64,7 @@ describe('StellarPluginApiService', () => {
         { provide: TranslocoService, useValue: { langChanges$, getActiveLang: () => 'en' } }
       ]
     });
-    api = TestBed.inject(StellarPluginApiService).create(PLUGIN);
+    api = TestBed.inject(StellarPluginApiService).create(PLUGIN, 1);
   });
 
   it('should expose the current API version', () => {
@@ -133,9 +133,73 @@ describe('StellarPluginApiService', () => {
     expect(logger[level]).toHaveBeenCalledWith('[plugin:fake-tool]', 'Fake message', { value: 1 });
   });
 
-  it('should close the plugin dialog', () => {
+  it('should close the plugin dialog while its session is current', () => {
     api.close();
 
-    expect(dialog.close).toHaveBeenCalled();
+    expect(dialog.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('should ignore close() once another session was opened', () => {
+    dialog.sessionId.set(2);
+
+    api.close();
+
+    expect(dialog.close).not.toHaveBeenCalled();
+  });
+
+  describe('with the real PluginDialogService', () => {
+    const entryOf = (plugin: StellarPluginManifest) => ({
+      plugin,
+      title: 'Fake title',
+      description: 'Fake description'
+    });
+    let realDialog: PluginDialogService;
+    let apiService: StellarPluginApiService;
+
+    beforeEach(() => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: PlotService, useValue: plotService },
+          { provide: PlotSpanService, useValue: spanService },
+          { provide: NotificationService, useValue: notification },
+          { provide: LoggerService, useValue: logger },
+          { provide: TranslocoService, useValue: { langChanges$, getActiveLang: () => 'en' } }
+        ]
+      });
+      realDialog = TestBed.inject(PluginDialogService);
+      apiService = TestBed.inject(StellarPluginApiService);
+    });
+
+    it('should let the API of the current opening close the dialog', () => {
+      realDialog.open(entryOf(PLUGIN));
+      const current = apiService.create(PLUGIN, realDialog.sessionId());
+
+      current.close();
+
+      expect(realDialog.isOpen()).toBe(false);
+    });
+
+    it('should not let the API of a closed plugin close another plugin', () => {
+      realDialog.open(entryOf(PLUGIN));
+      const stale = apiService.create(PLUGIN, realDialog.sessionId());
+      realDialog.close();
+      realDialog.open(entryOf({ ...PLUGIN, id: 'other-tool' }));
+
+      stale.close();
+
+      expect(realDialog.isOpen()).toBe(true);
+    });
+
+    it('should not let the API of a closed plugin close the same plugin reopened', () => {
+      realDialog.open(entryOf(PLUGIN));
+      const stale = apiService.create(PLUGIN, realDialog.sessionId());
+      realDialog.close();
+      realDialog.open(entryOf(PLUGIN));
+
+      stale.close();
+
+      expect(realDialog.isOpen()).toBe(true);
+    });
   });
 });
