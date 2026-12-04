@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { Dialog } from 'primeng/dialog';
 
 import { NewStudyModalComponent } from './new-study-modal.component';
 import { MessageService } from 'primeng/api';
@@ -121,6 +123,10 @@ describe('NewStudyModalComponent', () => {
       const cancelBtn = getByTestId('cancel-btn');
       expect(cancelBtn).toBeTruthy();
     });
+  });
+
+  it('should not close the dialog on mask click', () => {
+    expect(fixture.debugElement.query(By.directive(Dialog)).componentInstance.dismissableMask).toBe(false);
   });
 
   describe('state update helpers', () => {

@@ -3,6 +3,7 @@ import { NewSectionModalComponent } from './newSectionModal.component';
 import { createEmptySupport } from '@shared/domain/helpers/sections.helpers';
 import { Section, Study, Support } from '@shared/domain';
 import { By } from '@angular/platform-browser';
+import { Dialog } from 'primeng/dialog';
 import { MaintenanceService } from '@shared/catalog/services/maintenance.service';
 import { LinesService } from '@shared/catalog/services/lines.service';
 import { ChainsService } from '@shared/catalog/services/chains.service';
@@ -669,6 +670,10 @@ describe('NewSectionModalComponent', () => {
 
     it('should render new-section-dialog', () => {
       expect(getByTestId('new-section-dialog')).toBeTruthy();
+    });
+
+    it('should not close the dialog on mask click', () => {
+      expect(fixture.debugElement.query(By.directive(Dialog)).componentInstance.dismissableMask).toBe(false);
     });
 
     it('should render source-manual-radio in create mode', () => {

@@ -31,6 +31,8 @@ vi.mock('plotly.js-dist-min', () => {
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
+import { By } from '@angular/platform-browser';
+import { Dialog } from 'primeng/dialog';
 import { of } from 'rxjs';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 
@@ -659,6 +661,10 @@ describe('AttachmentSetModalComponent', () => {
 
     it('should render attachment-set-dialog', () => {
       expect(getByTestId('attachment-set-dialog')).toBeTruthy();
+    });
+
+    it('should not close the dialog on mask click', () => {
+      expect(fixture.debugElement.query(By.directive(Dialog)).componentInstance.dismissableMask).toBe(false);
     });
 
     describe('when dialog is open', () => {

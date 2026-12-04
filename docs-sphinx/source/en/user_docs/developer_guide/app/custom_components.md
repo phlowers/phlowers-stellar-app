@@ -119,3 +119,22 @@ implementation ex:
   </app-side-tab>
 </app-side-tabs>
 ```
+
+## Modals (p-dialog)
+Every modal of the application is a PrimeNG `p-dialog`. A modal must only be closed by an explicit user action:
+- the `Escape` key,
+- the close icon (cross) of the header,
+- its `Cancel` (or `Close`) button when it has one.
+
+A click on the mask (outside the modal) must never close it, so that data being typed is not lost.  
+PrimeNG defaults already match this rule (`dismissableMask` is `false`, `closeOnEscape` and `closable` are `true`): never set `dismissableMask` to `true` on a `p-dialog`.
+
+implementation ex:
+```text
+<p-dialog [visible]="isOpen()" (visibleChange)="onVisibleChange($event)" [modal]="true" dismissableMask="false">
+  ...
+</p-dialog>
+```
+
+The export progress dialog (`closable="false"`) is the only exception: it has no close icon because the user cannot interrupt the export.  
+Each modal has a unit test checking that `dismissableMask` is `false` on its `Dialog` component.
