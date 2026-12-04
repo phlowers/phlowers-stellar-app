@@ -126,9 +126,14 @@ export class WindPressureConversionComponent {
     initialValue: this.translocoService.getActiveLang()
   });
 
-  /** The conversion needs the 6 fields: "Calculate" stays inactive until they are all valid. */
+  // The tool opens outside a study, possibly before Pyodide is loaded: a task posted to the worker before it listens is
+  // never answered (timeout)
+  private readonly workerReady = toSignal(this.workerPythonService.ready$, { initialValue: false });
+
+  /** The conversion needs the 6 fields and the Python worker: "Calculate" stays inactive until both are ready. */
   readonly canCalculate = computed(
-    () => this.formValid() && toWindPressureInputs(this.formValue()) !== null && !this.isCalculating()
+    () =>
+      this.workerReady() && this.formValid() && toWindPressureInputs(this.formValue()) !== null && !this.isCalculating()
   );
 
   readonly gustError = toNumberInputErrorSignal(this.form.controls.gustSpeed);

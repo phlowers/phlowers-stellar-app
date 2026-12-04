@@ -1,4 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { Dialog } from 'primeng/dialog';
+import { of } from 'rxjs';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { LoggerService } from '@core/services/logger/logger.service';
 import { NotificationService } from '@core/services/notification/notification.service';
@@ -43,7 +46,7 @@ describe('ToolsComponent', () => {
         ToolsComponent
       ],
       providers: [
-        { provide: WorkerPythonService, useValue: { runTask: vi.fn() } },
+        { provide: WorkerPythonService, useValue: { runTask: vi.fn(), ready$: of(true) } },
         { provide: NotificationService, useValue: { error: vi.fn() } },
         { provide: LoggerService, useValue: { error: vi.fn() } }
       ]
@@ -117,6 +120,14 @@ describe('ToolsComponent', () => {
       expect(component.selectedTool()).toBe(TOOLS[0]);
       expect(getByTestId('tool-dialog-content')?.textContent).toContain('Coming soon');
       expect(getByTestId('wind-pressure-form')).toBeNull();
+    });
+
+    it('AC1: should only close from the close button or Escape, not from a click on the mask', () => {
+      const dialog: Dialog = fixture.debugElement.query(By.directive(Dialog)).componentInstance;
+
+      expect(dialog.dismissableMask).toBe(false);
+      expect(dialog.closable).toBe(true);
+      expect(dialog.closeOnEscape).toBe(true);
     });
 
     it('AC1: should close the dialog to resume the work in progress', () => {

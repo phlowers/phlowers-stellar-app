@@ -24,7 +24,8 @@
   (visibleChange)="onVisibleChange($event)"
   [header]="tool ? (tool.titleKey | transloco) : ''"
   [modal]="true"
-  dismissableMask="true"
+  [closeAriaLabel]="'common.close' | transloco"
+  [dismissableMask]="false"
   [style]="{ width: '60rem', maxWidth: '95vw' }"
 >
   @if (tool?.id === 'wind-pressure') {

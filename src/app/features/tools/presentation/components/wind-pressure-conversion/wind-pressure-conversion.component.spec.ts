@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
+import { BehaviorSubject, Observable } from 'rxjs';
 import { LoggerService } from '@core/services/logger/logger.service';
 import { NotificationService } from '@core/services/notification/notification.service';
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
@@ -41,9 +42,10 @@ const EN_LANG = {
 describe('WindPressureConversionComponent', () => {
   let component: WindPressureConversionComponent;
   let fixture: ComponentFixture<WindPressureConversionComponent>;
-  let workerPythonServiceMock: { runTask: ReturnType<typeof vi.fn> };
+  let workerPythonServiceMock: { runTask: ReturnType<typeof vi.fn>; ready$: Observable<boolean> };
   let notificationServiceMock: { error: ReturnType<typeof vi.fn> };
   let loggerMock: { error: ReturnType<typeof vi.fn> };
+  let workerReady: BehaviorSubject<boolean>;
 
   const getByTestId = (id: string): HTMLElement | null => fixture.nativeElement.querySelector(`[data-testid="${id}"]`);
   const calculateButton = (): HTMLButtonElement => getByTestId('calculate-btn') as HTMLButtonElement;
@@ -65,7 +67,9 @@ describe('WindPressureConversionComponent', () => {
   };
 
   beforeEach(async () => {
+    workerReady = new BehaviorSubject<boolean>(true);
     workerPythonServiceMock = {
+      ready$: workerReady.asObservable(),
       runTask: vi.fn().mockResolvedValue({
         result: { engineeringSpeed: 8.14, cablePressure: 90.4 },
         error: null,
@@ -182,8 +186,20 @@ describe('WindPressureConversionComponent', () => {
       expect(calculateButton().disabled).toBe(false);
     });
 
-    it('AC16: keeps the report button disabled', () => {
+    it('keeps "Calculate" disabled until the Python worker is ready, then enables it', () => {
+      workerReady.next(false);
       fillValidForm();
+      expect(calculateButton().disabled).toBe(true);
+
+      workerReady.next(true);
+      fixture.detectChanges();
+      expect(calculateButton().disabled).toBe(false);
+    });
+
+    it('AC16: keeps the report button of the results frame disabled', async () => {
+      expect(getByTestId('report-btn')).toBeNull();
+      fillValidForm();
+      await calculate();
 
       expect((getByTestId('report-btn') as HTMLButtonElement).disabled).toBe(true);
     });

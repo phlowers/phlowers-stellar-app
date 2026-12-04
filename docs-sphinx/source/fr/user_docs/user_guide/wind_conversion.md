@@ -23,8 +23,8 @@ provisoires (8,1 m/s et 90 Pa), quelles que soient les valeurs saisies dans le f
 1. Ouvrez la page **Outils** depuis le menu principal.
 2. Sur la carte **Conversion vitesse / pression**, cliquez sur **Ouvrir**.
 
-L'outil s'ouvre dans une fenêtre au-dessus de la page. Fermez-la avec la croix de la fenêtre, la
-touche **Échap** ou un clic en dehors de la fenêtre, pour reprendre votre travail.
+L'outil s'ouvre dans une fenêtre au-dessus de la page. Fermez-la avec la croix de la fenêtre ou la
+touche **Échap** pour reprendre votre travail. Un clic en dehors de la fenêtre ne la ferme pas.
 
 ---
 
@@ -77,7 +77,8 @@ langue de l'application.
 ## Calculer
 
 Le bouton **Calculer** reste indisponible tant que tous les champs ne sont pas renseignés avec des
-valeurs valides. Un message sous un champ indique la borne non respectée.
+valeurs valides et que le moteur de calcul est chargé (quelques secondes après le démarrage de
+l'application). Un message sous un champ indique la borne non respectée.
 
 Cliquez sur **Calculer** : le formulaire est verrouillé pendant le calcul, puis les résultats
 s'affichent dans la même fenêtre. Si le calcul échoue, un message d'erreur s'affiche et aucun
@@ -106,7 +107,7 @@ résultats.
 
 ### Rapport
 
-Le bouton **Rapport** n'est pas encore disponible.
+Le bouton **Rapport**, en bas à droite du cadre **Résultats**, n'est pas encore disponible.
 
 ---
 
