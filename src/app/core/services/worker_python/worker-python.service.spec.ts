@@ -247,6 +247,19 @@ describe('WorkerService', () => {
       expect(service._ready.getValue()).toBeTruthy();
     });
 
+    it('should log an error when the log level cannot be applied after import', async () => {
+      const errorSpy = vi.spyOn(TestBed.inject(LoggerService), 'error').mockImplementation(() => undefined);
+      const failure = new Error('log level failed');
+      vi.spyOn(service, 'runTask').mockRejectedValue(failure);
+      service.setup();
+
+      mockWorker.onmessage!({ data: { importTime: 200 } });
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(errorSpy).toHaveBeenCalledWith('Python log level could not be applied', failure);
+    });
+
     it('should handle task result message with id', () => {
       service.setup();
 

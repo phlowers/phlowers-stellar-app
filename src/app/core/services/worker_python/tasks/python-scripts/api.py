@@ -9,7 +9,8 @@ import logging
 from stellar_engine.core import cut_strands as cut_strands_module
 from stellar_engine.core import geometry, manipulations, pose_table
 from stellar_engine.core import initialize_study as stellar_initialize_study
-from stellar_engine.core import engine_config, loads
+from stellar_engine.core import config as engine_config
+from stellar_engine.core import loads
 from stellar_engine.core.conformity import forest_trench as forest_trench_simulation
 from stellar_engine.core.conformity import ground as conformity_ground
 from stellar_engine.core.conformity import simulation as conformity_simulation
