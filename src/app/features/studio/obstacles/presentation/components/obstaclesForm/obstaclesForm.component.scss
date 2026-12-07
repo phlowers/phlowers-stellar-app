@@ -175,10 +175,14 @@
     }
   }
 
+  // The dialog is capped at 90vh by PrimeNG: reserve room for its header and paddings so the whole
+  // diagram fits without scrolling, keeping its aspect ratio.
   &__distances-help-image {
     display: block;
+    width: auto;
     max-width: 100%;
-    height: auto;
+    max-height: calc(90vh - 8rem);
+    object-fit: contain;
     margin: 0 auto;
   }
 }
