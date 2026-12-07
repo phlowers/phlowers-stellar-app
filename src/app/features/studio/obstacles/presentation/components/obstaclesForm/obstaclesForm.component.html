@@ -351,7 +351,19 @@
     <hr class="obstacles-form__sticky__divider" />
 
     <output class="obstacles-form__sticky__results" data-testid="results">
-      <h2 class="obstacles-form__sticky__results__title">{{ 'common.results' | transloco }}</h2>
+      <div class="obstacles-form__sticky__results__header">
+        <h2 class="obstacles-form__sticky__results__title">{{ 'common.results' | transloco }}</h2>
+        <button
+          app-btn
+          btnStyle="outlined"
+          type="button"
+          [attr.aria-label]="'studio.obstacles-form.distances-help-open-aria-label' | transloco"
+          (click)="isDistancesHelpOpen.set(true)"
+          data-testid="open-distances-help"
+        >
+          <app-icon icon="help" aria-hidden="true" />
+        </button>
+      </div>
 
       @if (obstacleFormService.calculationError()) {
         <p-message
@@ -457,4 +469,28 @@
       <ng-container>{{ 'common.save' | transloco }}</ng-container>
     </button>
   </ng-template>
+</p-dialog>
+
+<p-dialog
+  [visible]="isDistancesHelpOpen()"
+  (visibleChange)="isDistancesHelpOpen.set($event)"
+  [modal]="true"
+  [closeAriaLabel]="'common.close' | transloco"
+  [style]="{ width: '80rem', maxWidth: '100%' }"
+  appendTo="body"
+  data-testid="distances-help-dialog"
+>
+  <ng-template #header>
+    <p class="text-l-600 mb-0 flex gap-2">
+      <app-icon icon="help" aria-hidden="true" />
+      <span>{{ 'studio.obstacles-form.distances-help-title' | transloco }}</span>
+    </p>
+  </ng-template>
+
+  <img
+    class="obstacles-form__distances-help-image"
+    [src]="distancesHelpImageSrc()"
+    [alt]="'studio.obstacles-form.distances-help-image-alt' | transloco"
+    data-testid="distances-help-image"
+  />
 </p-dialog>

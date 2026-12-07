@@ -143,9 +143,14 @@
       padding: 0;
       border-radius: 0.25rem;
 
+      &__header {
+        @apply flex items-center justify-between;
+        margin-bottom: 0.5rem;
+      }
+
       &__title {
         @extend %heading-xs;
-        margin-bottom: 0.5rem;
+        margin-bottom: 0;
       }
 
       &__grid {
@@ -168,6 +173,13 @@
         }
       }
     }
+  }
+
+  &__distances-help-image {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
   }
 }
 

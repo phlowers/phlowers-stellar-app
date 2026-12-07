@@ -43,6 +43,19 @@ $$z = \text{clickedAltitudeNGF} - \text{altitudeSupportNGF}$$
 
 The point remains displayed at the correct NGF level (support altitude + delta).
 
+## Distances to an obstacle help
+
+A **"?"** button sits to the right of the **Results** title of the Obstacle form. It is always
+available, whether or not a calculation has been run.
+
+- Clicking it opens, in an overlay, a diagram explaining the distances to an obstacle: side
+  distance (y), distance from the reference support (x), altitude (z) of the obstacle, and the
+  diagonal, vertical and horizontal distances measured in the cutting plane perpendicular to the
+  span axis.
+- The diagram texts follow the **language of the application**: French when the application is in
+  French, English otherwise. Changing the language while the overlay is open updates the diagram.
+- Close the overlay with the cross or the `Esc` key.
+
 ## Obstacles table
 
 The **Obstacles table** lists the points of the section's obstacles with their distances to the

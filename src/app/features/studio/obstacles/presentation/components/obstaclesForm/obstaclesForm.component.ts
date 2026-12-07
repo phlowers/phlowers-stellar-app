@@ -32,8 +32,13 @@ import { NotificationService } from '@services/notification/notification.service
 import { StorageService } from '@services/storage/storage.service';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { FreePositioningToggleComponent } from '@features/studio/core/presentation/components/free-positioning-toggle/free-positioning-toggle.component';
+import { getObstacleDistancesHelpImage } from './obstaclesForm.component.helpers';
 
-/** Component providing the obstacle creation and editing form in the studio sidebar. */
+/**
+ * Component providing the obstacle creation and editing form in the studio sidebar.
+ * The results frame also offers a "?" button opening a dialog with the diagram of the distances to an obstacle,
+ * in the active language.
+ */
 @Component({
   selector: 'app-obstacles-form',
   standalone: true,
@@ -70,6 +75,12 @@ export class ObstaclesFormComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly isConformityModalOpen = signal(false);
+  readonly isDistancesHelpOpen = signal(false);
+  private readonly activeLang = toSignal(this.translocoService.langChanges$, {
+    initialValue: this.translocoService.getActiveLang()
+  });
+  /** Distances diagram matching the active language. */
+  readonly distancesHelpImageSrc = computed(() => getObstacleDistancesHelpImage(this.activeLang()));
   readonly conformityRef = viewChild(ConformityComponent);
   readonly obstacleTypeOptions = signal<{ label: string; value: string }[]>([]);
   readonly isCalculating = computed(
