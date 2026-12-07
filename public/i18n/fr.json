@@ -1076,7 +1076,10 @@
       "obstacle-type-not-eligible-warning": "Le type d'obstacle '{{typeLabel}}' n'est pas éligible au contrôle de conformité",
       "tension-level-required-warning": "Le canton doit avoir un niveau de tension électrique",
       "single-condition-warning-summary": "Vous ne pouvez pas ouvrir le contrôle de conformité car cette condition n'est pas remplie :",
-      "multiple-conditions-warning-summary": "Vous ne pouvez pas ouvrir le contrôle de conformité car ces conditions ne sont pas remplies :"
+      "multiple-conditions-warning-summary": "Vous ne pouvez pas ouvrir le contrôle de conformité car ces conditions ne sont pas remplies :",
+      "distances-help-open-aria-label": "ouvrir l'aide sur les distances à l'obstacle",
+      "distances-help-title": "Distances à un obstacle",
+      "distances-help-image-alt": "Schéma expliquant les distances à un obstacle : distance latérale (y), distance du support de référence (x), altitude (z), et distances oblique, verticale et horizontale mesurées dans le plan de coupe perpendiculaire à l'axe de la portée."
     },
     "conformity": {
       "cable-points-legend": "Points du câble",

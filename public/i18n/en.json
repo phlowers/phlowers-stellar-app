@@ -1076,7 +1076,10 @@
       "obstacle-type-not-eligible-warning": "obstacle type '{{typeLabel}}' is not eligible for conformity control",
       "tension-level-required-warning": "study must have an electric tension level",
       "single-condition-warning-summary": "You cannot open conformity control because this condition is not met:",
-      "multiple-conditions-warning-summary": "You cannot open conformity control because these conditions are not met:"
+      "multiple-conditions-warning-summary": "You cannot open conformity control because these conditions are not met:",
+      "distances-help-open-aria-label": "open obstacle distances help",
+      "distances-help-title": "Distances to an obstacle",
+      "distances-help-image-alt": "Diagram explaining the distances to an obstacle: side distance (y), distance from the reference support (x), altitude (z), and the diagonal, vertical and horizontal distances measured in the cutting plane perpendicular to the span axis."
     },
     "conformity": {
       "cable-points-legend": "Cable points",
