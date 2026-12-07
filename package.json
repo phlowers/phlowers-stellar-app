@@ -119,7 +119,7 @@
     "glob": "14.0.8",
     "vite": "7.3.7",
     "@analogjs/vite-plugin-nitro": {
-      "esbuild": "$esbuild"
+      "esbuild": "0.28.2"
     },
     "rolldown": "1.0.0",
     "copy-webpack-plugin": {
