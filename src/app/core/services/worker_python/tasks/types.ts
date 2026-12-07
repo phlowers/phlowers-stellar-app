@@ -135,7 +135,9 @@ export enum Task {
   // Estimate the wind pressure giving a target distance to an obstacle
   estimateWind = 'estimateWind',
   // Estimate the wind pressure bringing the cable closest to an obstacle
-  estimateMinimumDistanceWind = 'estimateMinimumDistanceWind'
+  estimateMinimumDistanceWind = 'estimateMinimumDistanceWind',
+  // Convert a gust speed into the engineering wind speed and the pressure on the cables (stateless, no study)
+  convertWindSpeedToPressure = 'convertWindSpeedToPressure'
 }
 
 /**
@@ -600,6 +602,8 @@ export interface TaskInputs {
   [Task.sliceGround]: SliceGroundInput;
   // Inputs for getForestTrenches task
   [Task.getForestTrenches]: ForestTrenchesTaskInput;
+  // Inputs for convertWindSpeedToPressure task
+  [Task.convertWindSpeedToPressure]: ConvertWindSpeedToPressureInput;
   // Inputs for setCutStrands task: number of cut strands per layer
   [Task.setCutStrands]: {
     cutStrands: number[];
@@ -962,6 +966,35 @@ export interface ForestTrenchesTaskInput {
   spans: ForestTrenchesSpanInput[];
 }
 
+/** Terrain roughness category (0, II, IIIa, IIIb, IV) of the wind conversion. */
+export type WindTerrainRoughness = '0' | 'II' | 'IIIa' | 'IIIb' | 'IV';
+
+/** Construction voltage class (kV) of the wind conversion. */
+export type WindConstructionVoltage = '225-400' | '63-90';
+
+/** Force coefficient of the wind conversion: storm winds (`strong`) or working-conditions winds (`weak`). */
+export type WindForceCoefficient = 'strong' | 'weak';
+
+export interface ConvertWindSpeedToPressureInput {
+  /** "Météo France" gust measured in open country (km/h). */
+  gustSpeed: number;
+  /** Wind incidence on the cable (°, 90 = perpendicular). */
+  windIncidence: number;
+  terrainRoughness: WindTerrainRoughness;
+  /** Total height of the highest support of the studied area (m). */
+  supportHeight: number;
+  constructionVoltage: WindConstructionVoltage;
+  forceCoefficient: WindForceCoefficient;
+}
+
+/** Raw values: rounding is left to the display. */
+export interface ConvertWindSpeedToPressureOutput {
+  /** "Engineering" wind speed averaged over 10 minutes in open country (m/s). */
+  engineeringSpeed: number;
+  /** Wind pressure on the cables (Pa). */
+  cablePressure: number;
+}
+
 // A point in the 2D conformity cross-section: x = lateral distance (m), y = altitude (m).
 export interface ConformityPointOutput {
   x: number;
@@ -1224,6 +1257,8 @@ export interface TaskOutputs {
   [Task.sliceGround]: SliceGroundOutput;
   // Output from getForestTrenches task
   [Task.getForestTrenches]: ForestTrenchesTaskOutput;
+  // Output from convertWindSpeedToPressure task
+  [Task.convertWindSpeedToPressure]: ConvertWindSpeedToPressureOutput;
   // Output from setCutStrands task
   [Task.setCutStrands]: { success: boolean };
   // Output from getCutStrands task

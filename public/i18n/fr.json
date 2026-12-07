@@ -212,7 +212,10 @@
     "copy-to-clipboard-failed": "Échec de la copie dans le presse-papier",
     "temperature-label": "Température",
     "dan-unit": "daN",
-    "pascal-unit": "Pa"
+    "pascal-unit": "Pa",
+    "degree-unit": "°",
+    "speed-kmh-unit": "km/h",
+    "speed-ms-unit": "m/s"
   },
   "auth": {
     "login-page": {
@@ -273,6 +276,38 @@
         "title": "Explorateur de support",
         "description": "Ceci est la description de l'outil."
       }
+    },
+    "wind-pressure": {
+      "gust-label": "Rafale \"Météo France\" mesurée en rase campagne",
+      "meteo-france-link": "Météo France",
+      "incidence-label": "Incidence du vent / câble (90 = Perpendiculaire)",
+      "roughness-label": "Rugosité du terrain",
+      "support-height-label": "Hauteur totale du support le plus haut de la zone étudiée",
+      "construction-voltage-label": "Tension de construction",
+      "force-coefficient-label": "Coefficient de force",
+      "roughness-options": {
+        "sea": "0 - Mer, zone côtière, lac ou plan d'eau",
+        "open-country": "II - Rase campagne",
+        "hedged-country": "IIIa - Campagne avec haies, vignoble, bocage ou habitat dispersés",
+        "urban-or-dense-bocage": "IIIb - Zone urbaine ou industrielle, bocage dense ou verger",
+        "city-or-forest": "IV - Ville avec bâtiments, forêt"
+      },
+      "voltage-options": {
+        "225-400": "225 / 400 KV",
+        "63-90": "63 / 90 KV"
+      },
+      "force-coefficient-options": {
+        "strong": "Vents forts (tempête)",
+        "weak": "Vents faibles (conditions travaux)"
+      },
+      "diagram-alt": "Schéma de l'incidence du vent sur le câble",
+      "diagram-help": "Aide incidence du vent.",
+      "engineering-speed-label": "Vitesse \"ingénierie\" moyennée sur 10 minutes en rase campagne",
+      "cable-pressure-label": "Pression sur les câbles",
+      "comment-placeholder": "Ajouter un commentaire pour le rapport.",
+      "comment-counter": "{{ count }} / {{ max }} caractères",
+      "calculation-failed": "Échec de la conversion de la vitesse du vent en pression",
+      "results-announcement": "Vitesse ingénierie : {{ speed }} m/s. Pression sur les câbles : {{ pressure }} Pa."
     }
   },
   "news": {
