@@ -9,7 +9,9 @@
       <dd data-testid="hello-world-support-count">{{ supportCount() }}</dd>
     </dl>
   } @else {
-    <p role="status" data-testid="hello-world-no-section">{{ i18nPrefix + '.no-section' | transloco }}</p>
+    <output class="hello-world__status" data-testid="hello-world-no-section">{{
+      i18nPrefix + '.no-section' | transloco
+    }}</output>
   }
 
   <div class="hello-world__actions">

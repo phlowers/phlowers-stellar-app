@@ -10,9 +10,9 @@
 >
   <div class="plugin-dialog" data-testid="plugin-dialog-body" [attr.aria-busy]="isLoading()">
     @if (isLoading()) {
-      <p class="plugin-dialog__status" role="status" data-testid="plugin-dialog-loading">
+      <output class="plugin-dialog__status" data-testid="plugin-dialog-loading">
         {{ i18nKeys.loading | transloco }}
-      </p>
+      </output>
     } @else if (hasLoadError()) {
       <p-message severity="error" role="alert" aria-live="assertive" data-testid="plugin-dialog-error">
         {{ i18nKeys.loadError | transloco }}

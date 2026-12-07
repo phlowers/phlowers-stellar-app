@@ -78,7 +78,7 @@ describe('HelloWorldComponent', () => {
 
   describe('HTML rendering - dynamic content', () => {
     it('should invite to open a section when none is available', () => {
-      expect(getByTestId('hello-world-no-section')?.getAttribute('role')).toBe('status');
+      expect(getByTestId('hello-world-no-section')?.tagName).toBe('OUTPUT');
       expect(getByTestId('hello-world-no-section')?.textContent).toContain(en['no-section']);
       expect(getByTestId('hello-world-section')).toBeNull();
     });

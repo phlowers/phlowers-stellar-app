@@ -129,7 +129,7 @@ describe('PluginDialogComponent', () => {
       fixture.detectChanges();
 
       expect(getByTestId('plugin-dialog-body')?.getAttribute('aria-busy')).toBe('true');
-      expect(getByTestId('plugin-dialog-loading')?.getAttribute('role')).toBe('status');
+      expect(getByTestId('plugin-dialog-loading')?.tagName).toBe('OUTPUT');
       expect(getByTestId('plugin-dialog-loading')?.textContent).toContain('Loading');
 
       deferred.resolve(FakePluginComponent);

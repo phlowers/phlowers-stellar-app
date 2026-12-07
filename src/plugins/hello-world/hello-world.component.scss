@@ -7,6 +7,11 @@
     margin: 0;
   }
 
+  &__status {
+    display: block;
+    margin: 0;
+  }
+
   &__details {
     display: grid;
     grid-template-columns: max-content 1fr;
