@@ -113,6 +113,9 @@
     "ejs": "7.0.2",
     "sigstore": "5.0.1",
     "minimatch": "11.0.10",
+    "typedoc": {
+      "minimatch": "10.2.6"
+    },
     "glob": "14.0.8",
     "vite": "7.3.7",
     "@analogjs/vite-plugin-nitro": {
