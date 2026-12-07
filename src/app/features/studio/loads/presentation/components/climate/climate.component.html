@@ -231,19 +231,6 @@
   <div class="climate__btn-wrapper">
     <button
       app-btn
-      type="submit"
-      btnStyle="outlined"
-      (click)="saveForm()"
-      [disabled]="!isFormValid() || isSaving()"
-      [btnLoading]="isSaving()"
-      data-testid="save-btn"
-    >
-      <app-icon icon="save" />
-      <ng-container>{{ 'common.save' | transloco }}</ng-container>
-    </button>
-
-    <button
-      app-btn
       type="button"
       (click)="calculateForm()"
       [disabled]="!isFormValid() || isCalculatingLoad()"

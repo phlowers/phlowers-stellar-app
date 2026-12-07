@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { Dialog } from 'primeng/dialog';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { ToolsComponent } from './tools.component';
 import { TOOLS } from './tools.constantes';
@@ -79,6 +81,10 @@ describe('ToolsComponent', () => {
   });
 
   describe('Tool dialog', () => {
+    it('should not close the dialog on mask click', () => {
+      expect(fixture.debugElement.query(By.directive(Dialog)).componentInstance.dismissableMask).toBe(false);
+    });
+
     it('should not display the dialog content initially', () => {
       expect(component.selectedTool()).toBeNull();
       expect(getByTestId('tool-dialog-content')).toBeNull();

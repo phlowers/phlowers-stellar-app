@@ -119,3 +119,22 @@ exemple d'implémentation :
   </app-side-tab>
 </app-side-tabs>
 ```
+
+## Modales (p-dialog)
+Toutes les modales de l'application sont des `p-dialog` PrimeNG. Une modale ne doit être fermée que par une action explicite de l'utilisateur :
+- la touche `Échap`,
+- la croix de fermeture du bandeau,
+- son bouton `Annuler` (ou `Fermer`) lorsqu'elle en possède un.
+
+Un clic sur le masque (en dehors de la modale) ne doit jamais la fermer, afin de ne pas perdre les données en cours de saisie.  
+Les valeurs par défaut de PrimeNG respectent déjà cette règle (`dismissableMask` vaut `false`, `closeOnEscape` et `closable` valent `true`) : ne jamais mettre `dismissableMask` à `true` sur un `p-dialog`.
+
+exemple d'implémentation :
+```text
+<p-dialog [visible]="isOpen()" (visibleChange)="onVisibleChange($event)" [modal]="true" dismissableMask="false">
+  ...
+</p-dialog>
+```
+
+La modale de progression de l'export (`closable="false"`) est la seule exception : elle n'a pas de croix car l'utilisateur ne peut pas interrompre l'export.  
+Chaque modale a un test unitaire vérifiant que `dismissableMask` vaut `false` sur son composant `Dialog`.

@@ -22,7 +22,7 @@ import { PlotSpanService } from '@services/plot/plot-span.service';
 import { PlotOptionsService } from '@services/plot/plot-options.service';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { LoadFormsService } from '../../services/loadForms.service';
-import { emptySpanLoad } from '../../helpers';
+import { emptySpanLoad, resetSpanLoad } from '../../helpers';
 import { LoadType, SpanLoad } from '@shared/domain/models/charge.model';
 import { maxDecimalsValidator } from '@shared/helpers/numberValidators';
 import { getControlErrorIds } from '@shared/helpers/formErrors.helpers';
@@ -81,7 +81,6 @@ export class LoadMarkingComponent {
   readonly spansOptions = computed(() => {
     return this.spanService.getSpanOptions();
   });
-  readonly isSaving = signal(false);
   readonly isCalculatingLoad = signal(false);
 
   readonly supportsOptions = signal<SupportOption[]>([]);
@@ -134,6 +133,15 @@ export class LoadMarkingComponent {
     });
   });
 
+  // Back to the saved values once a failed calculation restored the load case
+  private readonly restoredLoadCaseEffect = effect(() => {
+    if (!this.loadFormsService.restoredLoadCase()) return;
+    untracked(() => {
+      this.resetLoadFields({ emitEvent: false });
+      this.applySelectedLoadValues();
+    });
+  });
+
   private readonly externalSpanSelectionEffect = effect(() => {
     const uuid = this.loadFormsService.selectedSpanSupportUuid();
     if (uuid) {
@@ -179,30 +187,27 @@ export class LoadMarkingComponent {
     this.resetLoadFields({ emitEvent: true });
   }
 
+  /**
+   * Recalculates and saves the load case with the span load of the selected span reset, then resets the form. If the
+   * recalculation fails, nothing is saved and the form goes back to the saved values.
+   */
   async deleteCharge(): Promise<void> {
     const supportUuid = this.form.controls.spanSelect.value;
     if (!supportUuid) return;
-    await this.loadFormsService.deleteSpanLoad(supportUuid);
-    await this.loadFormsService.saveTemporaryLoadDataInSection();
+    const deleted = await this.loadFormsService.saveTemporaryLoadDataInSection({
+      mutate: (data) => resetSpanLoad(data, supportUuid)
+    });
+    if (!deleted) return;
     this.form.reset();
     this.form.controls.referenceSupport.disable();
   }
 
-  async saveLoadCase() {
-    if (this.form.invalid) return;
-    this.isSaving.set(true);
-    try {
-      await this.loadFormsService.saveTemporaryLoadDataInSection();
-    } finally {
-      this.isSaving.set(false);
-    }
-  }
-
+  /** Calculates the load case, then saves it in the study once the calculation succeeds (done by the shared save). */
   async calculateLoadCase() {
     if (this.form.invalid) return;
     this.isCalculatingLoad.set(true);
     try {
-      await this.loadFormsService.calculateLoad();
+      await this.loadFormsService.saveTemporaryLoadDataInSection();
     } finally {
       this.isCalculatingLoad.set(false);
     }

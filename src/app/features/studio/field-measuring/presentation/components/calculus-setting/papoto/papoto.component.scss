@@ -136,7 +136,8 @@
       @extend %tools-grid-layout;
       grid-template-areas:
         'param incertainParam . . .'
-        'param12 param23 param13 crit .';
+        'param12 param23 param13 . .'
+        'crit . . . .';
 
       .param {
         grid-area: param;

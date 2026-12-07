@@ -45,7 +45,8 @@ export class StorageService {
   /**
    * Creates and initialises the `AppDatabase` instance.
    * Emits `true` on the `ready$` observable upon success.
-   * Creation is synchronous; a promise is returned to keep the awaitable contract of callers.
+   * Construction is synchronous (Dexie opens lazily); a Promise is returned to keep the awaitable contract,
+   * and failures reject it instead of throwing synchronously.
    */
   createDatabase(): Promise<void> {
     try {
@@ -54,7 +55,7 @@ export class StorageService {
       return Promise.resolve();
     } catch (error) {
       this.logger.error('StorageService createDatabase - error:', error);
-      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+      return Promise.reject(error);
     }
   }
 
