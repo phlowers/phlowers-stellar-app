@@ -45,14 +45,16 @@ export class StorageService {
   /**
    * Creates and initialises the `AppDatabase` instance.
    * Emits `true` on the `ready$` observable upon success.
+   * Creation is synchronous; a promise is returned to keep the awaitable contract of callers.
    */
-  async createDatabase(): Promise<void> {
+  createDatabase(): Promise<void> {
     try {
       this.db = new AppDatabase();
       this._ready.next(true);
+      return Promise.resolve();
     } catch (error) {
       this.logger.error('StorageService createDatabase - error:', error);
-      throw error;
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
     }
   }
 
