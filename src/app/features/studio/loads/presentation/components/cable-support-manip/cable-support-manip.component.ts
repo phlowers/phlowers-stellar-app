@@ -298,7 +298,6 @@ export class CableSupportManipComponent {
         support: uuid,
         manip1Type: saved.manip1.type,
         vertDisplacement: saved.manip1.vertDisplacement ?? 0,
-        anchoring: 'without_chain',
         lateralDistance: saved.manip1.lateralDistance ?? 0,
         ropeLength: saved.manip1.ropeLength ?? 0,
         shiftingClampLength: saved.manip1.shiftingClampLength ?? 0,
