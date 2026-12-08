@@ -80,10 +80,12 @@ Défense en profondeur : un user mis en cache en mode fallback (sans claim `sub`
 
 [app.config.ts](https://github.com/phlowers/phlowers-stellar-app/blob/main/src/app/app.config.ts) exécute deux branches en parallèle via `Promise.all` afin que ni l'i18n ni l'authentification ne se bloquent mutuellement :
 
-1. Branche stockage + auth (séquentielle) : `storageService.setPersistentStorage()` → `storageService.createDatabase()` → **`authService.initialize()`** ← le point d'entrée de l'authentification.
+1. Branche stockage + auth (séquentielle) : `storageService.createDatabase()`, appelé avant tout `await` afin que `StorageService.db` ne soit jamais indéfini pour le code exécuté au démarrage → `storageService.setPersistentStorage()`, démarré **sans** être attendu (la réponse du navigateur ne conditionne rien, et un échec est seulement journalisé) → **`authService.initialize()`** ← le point d'entrée de l'authentification.
 2. Branche langue (séquentielle) : `appConfigService.loadDefaultLang()` → `translocoService.setActiveLang()`, avec `translocoService.load()` déclenché mais **non attendu** (les traductions s'affichent de manière réactive via la pipe/directive `transloco` dès qu'elles arrivent).
 
 Une fois les deux branches terminées, `appUpdateService.start()` est démarré **sans** être attendu, dans les builds de production uniquement — l'enregistrement du service worker ne doit jamais retarder le premier rendu. Il ne fait que lire `AuthService.currentUser()` : le premier téléchargement attend un utilisateur authentifié.
+
+La navigation initiale du routeur n'est **pas bloquante** (comportement par défaut d'Angular ; `withEnabledBlockingInitialNavigation()` n'est volontairement pas utilisé). Elle démarre une fois cet initializer résolu et le composant racine affiché : les route guards voient donc toujours l'état d'authentification initialisé, et pendant leur exécution le composant racine affiche déjà ses toasts et la progression de l'import des catalogues (voir {doc}`../app/catalog_update`). Afficher le composant racine plus tôt n'expose rien : une route n'est activée qu'une fois autorisée par ses guards, et toute l'application est de toute façon protégée côté serveur (§7).
 
 ### 4.2 `AuthService.initialize()` — cache-first, avec repli sur une sonde préalable
 
@@ -124,7 +126,7 @@ Méthode publique qui ré-exécute la sonde et upsert l'utilisateur lorsque des 
 - Sinon tente une restauration depuis IndexedDB (`tryRestoreFromCache`).
 - Sinon redirige vers `/login`.
 
-Toutes les routes enfant de `LoggedLayoutComponent` portent `canActivate: [authGuard]` ([app.routes.ts](https://github.com/phlowers/phlowers-stellar-app/blob/main/src/app/app.routes.ts)).
+La route parente qui affiche `LoggedLayoutComponent` (chemin `''`) porte `canActivate: [authGuard]`, si bien que toutes les pages situées en dessous sont protégées ; seules `/login` et la page 404 sont en dehors (plus les routes réservées au développement sous `ng serve`) ([app.routes.ts](https://github.com/phlowers/phlowers-stellar-app/blob/main/src/app/app.routes.ts)). La même route porte aussi `canActivateChild: [catalogReadyGuard]`, exécuté après `authGuard` (voir {doc}`../app/catalog_update`).
 
 ### 4.6 Détection d'incohérence de session & resynchronisation automatique
 

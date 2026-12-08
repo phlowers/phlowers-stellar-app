@@ -1,3 +1,8 @@
+// Only carries the inert state: no box of its own, so the routed pages lay out as direct children of app-root.
+.routed-content {
+  display: contents;
+}
+
 .login-header {
   display: flex;
   align-items: center;

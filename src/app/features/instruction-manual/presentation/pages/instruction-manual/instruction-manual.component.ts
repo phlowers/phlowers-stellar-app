@@ -12,7 +12,7 @@ import { InstructionManualService } from '@features/instruction-manual/infrastru
 import { ButtonComponent } from '@shared/components/atoms/button/button.component';
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
 import { CardComponent } from '@src/app/shared/components/atoms/card/card.component';
-import { BYTES_PER_MEGABYTE } from './instruction-manual.component.constantes';
+import { BYTES_PER_MEGABYTE } from '@shared/constants/byte-units.constantes';
 
 /** Help page offering the user manual as a downloadable PDF and as an online site. */
 @Component({

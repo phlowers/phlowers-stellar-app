@@ -506,9 +506,13 @@ describe('AttachmentService', () => {
       sub.unsubscribe();
     });
 
-    it('forwards expectedHash to CsvImportClientService', async () => {
-      await service.importFromFile('abc123');
-      expect(csvImportClient.importCsv).toHaveBeenCalledWith('attachments', { expectedHash: 'abc123' });
+    it('forwards expectedHash and onDownloadProgress to CsvImportClientService', async () => {
+      const onDownloadProgress = vi.fn();
+      await service.importFromFile('abc123', onDownloadProgress);
+      expect(csvImportClient.importCsv).toHaveBeenCalledWith('attachments', {
+        expectedHash: 'abc123',
+        onDownloadProgress
+      });
     });
 
     it('propagates errors from the client instead of swallowing them', async () => {

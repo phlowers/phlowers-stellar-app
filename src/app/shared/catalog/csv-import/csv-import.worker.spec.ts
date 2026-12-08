@@ -226,6 +226,25 @@ describe('csv-import.worker - runWorkerImport', () => {
     expect(messages.at(-1)).toMatchObject({ type: 'done', csvKey: 'cables', verifiedHash: expectedDigest });
   });
 
+  it('posts the download progress before the import messages', async () => {
+    const { runWorkerImport } = await import('./csv-import.worker');
+    vi.mocked(Papa.parse).mockImplementation((...args: unknown[]) => {
+      const opts = args[1] as Papa.ParseConfig<Record<string, string>>;
+      const parser = {
+        pause: vi.fn(),
+        resume: vi.fn(() => opts.complete?.({ data: [], errors: [], meta: {} as Papa.ParseMeta }, undefined)),
+        abort: vi.fn()
+      } as unknown as Papa.Parser;
+      opts.chunk?.({ data: [], errors: [], meta: {} as Papa.ParseMeta }, parser);
+    });
+
+    const messages: CsvImportWorkerResponse[] = [];
+    await runWorkerImport({ csvKey: 'cables', url: 'http://x/cables.csv' }, (m) => messages.push(m));
+
+    // The mocked download is the 11-byte 'placeholder' body.
+    expect(messages.at(0)).toEqual({ type: 'download-progress', csvKey: 'cables', receivedBytes: 11 });
+  });
+
   it('rejects on a catalog hash mismatch before ever touching Dexie', async () => {
     const { runWorkerImport } = await import('./csv-import.worker');
 
@@ -327,7 +346,7 @@ describe('csv-import.worker - runWorkerImport', () => {
       messages.push(m)
     );
 
-    expect(fetchSpy).toHaveBeenCalledWith('http://x/obstacle_configuration.json');
+    expect(fetchSpy).toHaveBeenCalledWith('http://x/obstacle_configuration.json', { signal: expect.any(AbortSignal) });
     // One transaction for the config's own 6-staging-table write, one more
     // for the generic staging -> live promotion.
     expect(dexieState.transaction).toHaveBeenCalledTimes(2);
@@ -340,7 +359,7 @@ describe('csv-import.worker - runWorkerImport', () => {
       expect.objectContaining({ key: 'catalog_hash:obstacle_configuration.json' })
     );
     // progress + done messages emitted by the JSON engine.
-    expect(messages.at(0)).toMatchObject({ type: 'progress', csvKey: 'obstacles' });
+    expect(messages).toContainEqual(expect.objectContaining({ type: 'progress', csvKey: 'obstacles' }));
     expect(messages.at(-1)).toMatchObject({ type: 'done', csvKey: 'obstacles' });
 
     fetchSpy.mockRestore();

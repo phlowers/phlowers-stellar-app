@@ -131,6 +131,17 @@ describe('CsvImportClientService', () => {
     expect(onProgress).toHaveBeenNthCalledWith(2, 5);
   });
 
+  it('invokes onDownloadProgress for every download-progress message', async () => {
+    const onDownloadProgress = vi.fn();
+    const promise = service.importCsv('cables', { onDownloadProgress });
+    const worker = FakeWorker.instances[0];
+    worker.emit({ type: 'download-progress', csvKey: 'cables', receivedBytes: 1000 });
+    worker.emit({ type: 'download-progress', csvKey: 'cables', receivedBytes: 2500 });
+    worker.emit({ type: 'done', csvKey: 'cables', totalRows: 15, totalKeys: 2 });
+    await promise;
+    expect(onDownloadProgress.mock.calls).toEqual([[1000], [2500]]);
+  });
+
   it('rejects and terminates worker on error message', async () => {
     const promise = service.importCsv('cables');
     const worker = FakeWorker.instances[0];

@@ -80,10 +80,12 @@ Defence in depth: a user document cached in fallback mode (no `sub` claim) is **
 
 [app.config.ts](https://github.com/phlowers/phlowers-stellar-app/blob/main/src/app/app.config.ts) runs two branches in parallel via `Promise.all` so neither i18n nor auth blocks the other:
 
-1. Storage + auth branch (sequential): `storageService.setPersistentStorage()` → `storageService.createDatabase()` → **`authService.initialize()`** ← the auth entry point.
+1. Storage + auth branch (sequential): `storageService.createDatabase()`, called before any `await` so that `StorageService.db` is never undefined for code running during startup → `storageService.setPersistentStorage()`, started **without** being awaited (the browser's answer gates nothing, and a failure is only logged) → **`authService.initialize()`** ← the auth entry point.
 2. Language branch (sequential): `appConfigService.loadDefaultLang()` → `translocoService.setActiveLang()`, with `translocoService.load()` fired but **not awaited** (translations render reactively through the `transloco` pipe/directive once they arrive).
 
 After both branches settle, `appUpdateService.start()` is started **without** being awaited, in production builds only — registering the service worker must never delay first render. It only reads `AuthService.currentUser()`: the first download waits for an authenticated user.
+
+The router's initial navigation is **not blocking** (Angular's default; `withEnabledBlockingInitialNavigation()` is deliberately not used). It starts once this initializer has resolved and the root component is drawn, so the route guards always see the initialized auth state, and while they run the root component already shows its toasts and the catalog import progress (see {doc}`../app/catalog_update`). Drawing the root component early exposes nothing: a route is only activated once its guards allow it, and the whole application is protected server-side anyway (§7).
 
 ### 4.2 `AuthService.initialize()` — cache-first, with a probe-first fallback
 
@@ -124,7 +126,7 @@ Public method that re-runs the probe and upserts the user when claims are return
 - Otherwise tries a restore from IndexedDB (`tryRestoreFromCache`).
 - Otherwise redirects to `/login`.
 
-All children of `LoggedLayoutComponent` carry `canActivate: [authGuard]` ([app.routes.ts](https://github.com/phlowers/phlowers-stellar-app/blob/main/src/app/app.routes.ts)).
+The parent route that renders `LoggedLayoutComponent` (path `''`) carries `canActivate: [authGuard]`, so every page below it is protected; only `/login` and the 404 page are outside it (plus the dev-only routes of `ng serve`) ([app.routes.ts](https://github.com/phlowers/phlowers-stellar-app/blob/main/src/app/app.routes.ts)). The same route also carries `canActivateChild: [catalogReadyGuard]`, which runs after `authGuard` (see {doc}`../app/catalog_update`).
 
 ### 4.6 Session-mismatch detection & automatic resync
 

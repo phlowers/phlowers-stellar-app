@@ -30,6 +30,14 @@ export interface CsvImportProgressMessage {
   processedRows: number;
 }
 
+/** Emitted after each chunk of the catalog download. */
+export interface CsvImportDownloadProgressMessage {
+  type: 'download-progress';
+  csvKey: CsvKey;
+  // Total bytes downloaded so far.
+  receivedBytes: number;
+}
+
 /** Final success message. */
 export interface CsvImportDoneMessage {
   type: 'done';
@@ -49,4 +57,5 @@ export interface CsvImportErrorMessage {
   code?: 'integrity';
 }
 
-export type CsvImportWorkerResponse = CsvImportProgressMessage | CsvImportDoneMessage | CsvImportErrorMessage;
+export type CsvImportWorkerResponse =
+  CsvImportProgressMessage | CsvImportDownloadProgressMessage | CsvImportDoneMessage | CsvImportErrorMessage;

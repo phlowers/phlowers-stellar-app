@@ -6,13 +6,13 @@
  */
 import { inject, Injectable } from '@angular/core';
 import { LoggerService } from '@core/services/logger/logger.service';
-import { StorageService } from '@services/storage/storage.service';
-import { BehaviorSubject, filter, merge, of, shareReplay, Subject, switchMap, take, tap } from 'rxjs';
+import { filter, merge, of, shareReplay, Subject, switchMap, take, tap } from 'rxjs';
 import { CatalogAttachmentEntity, CatalogSupportAttachmentEntity } from '@infrastructure/database';
 import { v4 as uuidv4 } from 'uuid';
 import { DerivedSupportAttachmentFields, SupportNameEntry } from './attachment.interfaces';
 import { toLegacyEntity } from './attachment.helpers';
-import { CsvImportClientService } from '@shared/catalog/csv-import';
+import { CatalogBaseService } from '@shared/catalog/services/catalog-base.service';
+import { CatalogImporter } from '@shared/catalog/services/catalog-update.interfaces';
 import { truncateNumberToOneDecimal } from '@shared/helpers/truncateDecimals';
 import { nowRfc9557 } from '@shared/helpers/date-time.helpers';
 
@@ -31,13 +31,10 @@ import { nowRfc9557 } from '@shared/helpers/date-time.helpers';
 @Injectable({
   providedIn: 'root'
 })
-export class AttachmentService {
-  /** BehaviorSubject indicating whether the service is ready to use. */
-  public readonly ready = new BehaviorSubject<boolean>(false);
+export class AttachmentService extends CatalogBaseService {
+  protected readonly csvKey = 'attachments';
 
-  private readonly storageService = inject(StorageService);
   private readonly logger = inject(LoggerService);
-  private readonly csvImportClient = inject(CsvImportClientService);
 
   /** Internal trigger to re-read catSupportAttachments after any write. */
   private readonly _refresh$ = new Subject<void>();
@@ -61,12 +58,6 @@ export class AttachmentService {
       )
     )
   ).pipe(shareReplay(1));
-
-  constructor() {
-    this.storageService.ready$.subscribe((value) => {
-      this.ready.next(value);
-    });
-  }
 
   /**
    * Retrieve the distinct support names from the catalog, sorted alphabetically.
@@ -263,26 +254,8 @@ export class AttachmentService {
     );
   }
 
-  /**
-   * Import attachment catalog data from the `/data/attachments.csv` file.
-   *
-   * @remarks
-   * Delegates to `CsvImportClientService`, which spawns the generic
-   * CSV import Web Worker. The worker streams the CSV through PapaParse and
-   * writes grouped `CatalogSupportAttachmentEntity` rows to IndexedDB
-   * incrementally. The main thread never holds the raw CSV in memory.
-   *
-   * Errors are propagated (never swallowed): the `CatalogUpdateService`
-   * orchestrator is responsible for logging a failure and continuing with
-   * other catalogs. Consumers that trigger imports interactively must catch
-   * failures themselves and notify the user.
-   *
-   * @param expectedHash - SHA-256 hex digest the downloaded file must match
-   * (see `CatalogUpdateService`). Verified by the worker before any Dexie mutation.
-   * @returns Promise that resolves when import is complete
-   */
-  async importFromFile(expectedHash?: string): Promise<void> {
-    await this.csvImportClient.importCsv('attachments', { expectedHash });
+  override async importFromFile(...args: Parameters<CatalogImporter>): Promise<void> {
+    await super.importFromFile(...args);
     this._refresh$.next();
   }
 

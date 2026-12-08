@@ -4,11 +4,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-import { inject, Injectable, signal } from '@angular/core';
-import { StorageService } from '@services/storage/storage.service';
-import { BehaviorSubject } from 'rxjs';
+import { Injectable, signal } from '@angular/core';
 import { CatalogObstacleTypeEntity } from '@infrastructure/database';
-import { CsvImportClientService } from '@shared/catalog/csv-import';
+import { CatalogBaseService } from '@shared/catalog/services/catalog-base.service';
 
 /**
  * Service for managing obstacle type catalog data.
@@ -24,9 +22,8 @@ import { CsvImportClientService } from '@shared/catalog/csv-import';
 @Injectable({
   providedIn: 'root'
 })
-export class ObstaclesService {
-  /** BehaviorSubject indicating whether the service is ready to use. */
-  public readonly ready = new BehaviorSubject<boolean>(false);
+export class ObstaclesService extends CatalogBaseService {
+  protected readonly csvKey = 'obstacles';
 
   /**
    * UUID of the obstacle **or floor** currently selected for measurement — set from the quick-measures
@@ -38,15 +35,6 @@ export class ObstaclesService {
 
   /** Index of the active point within the selected measure — shared by form editor and plot highlighting. */
   activePointIndex = signal<number | null>(null);
-
-  private readonly storageService = inject(StorageService);
-  private readonly csvImportClient = inject(CsvImportClientService);
-
-  constructor() {
-    this.storageService.ready$.subscribe((value) => {
-      this.ready.next(value);
-    });
-  }
 
   /** Sets the active point index within the selected measure. */
   setCurrentPointIndex(index: number): void {
@@ -72,20 +60,5 @@ export class ObstaclesService {
   /** Retrieve a specific obstacle type by its key. */
   async getObstacleType(obstacleType: string): Promise<CatalogObstacleTypeEntity | undefined> {
     return this.storageService.db?.catObstacleTypes?.where('obstacle_type').equals(obstacleType).first();
-  }
-
-  /**
-   * Import obstacle configuration catalog from `obstacle_configuration.json`
-   * via the generic catalog import Web Worker. Persists obstacle types,
-   * per-obstacle configuration, regulatory rules, conformity distances and
-   * wind zones atomically.
-   *
-   * @param expectedHash - SHA-256 hex digest the downloaded file must match
-   * (see `CatalogUpdateService`). Verified by the worker before any Dexie
-   * mutation; errors are propagated (never swallowed) so a caller can decide
-   * whether to continue with other catalogs.
-   */
-  async importFromFile(expectedHash?: string): Promise<void> {
-    await this.csvImportClient.importCsv('obstacles', { expectedHash });
   }
 }
