@@ -10,7 +10,7 @@ import {
   untracked
 } from '@angular/core';
 import { v4 as uuidv4 } from 'uuid';
-import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ButtonComponent } from '@shared/components/atoms/button/button.component';
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
@@ -77,11 +77,8 @@ export class CableSupportManipComponent {
         CABLE_SUPPORT_MANIP_BOUNDS.vertDisplacement
       )
     }),
-    anchoring: new FormControl<SupportAnchoringType | null>('without_chain', {
-      validators: [
-        (ctrl): ValidationErrors | null => (this.manip1TypeSignal?.() === 'crane' ? Validators.required(ctrl) : null)
-      ]
-    }),
+    // RG.MAN-SUP.DEP.3: the displacement type is locked on "without chain" (disabled, never user-modifiable).
+    anchoring: new FormControl<SupportAnchoringType | null>({ value: 'without_chain', disabled: true }),
     lateralDistance: new FormControl<number | null>(0, {
       validators: conditionalRangeValidators(
         () => this.manip1TypeSignal?.() === 'crane',
@@ -191,7 +188,6 @@ export class CableSupportManipComponent {
     this.manip1TypeSignal();
     untracked(() => {
       this.form.controls.vertDisplacement.updateValueAndValidity({ emitEvent: false });
-      this.form.controls.anchoring.updateValueAndValidity({ emitEvent: false });
       this.form.controls.lateralDistance.updateValueAndValidity({ emitEvent: false });
       this.form.controls.ropeLength.updateValueAndValidity({ emitEvent: false });
       this.form.controls.shiftingClampLength.updateValueAndValidity({ emitEvent: false });
@@ -302,7 +298,7 @@ export class CableSupportManipComponent {
         support: uuid,
         manip1Type: saved.manip1.type,
         vertDisplacement: saved.manip1.vertDisplacement ?? 0,
-        anchoring: saved.manip1.anchoring ?? 'without_chain',
+        anchoring: 'without_chain',
         lateralDistance: saved.manip1.lateralDistance ?? 0,
         ropeLength: saved.manip1.ropeLength ?? 0,
         shiftingClampLength: saved.manip1.shiftingClampLength ?? 0,
