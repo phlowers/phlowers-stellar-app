@@ -4,7 +4,7 @@ import { SelectModule } from 'primeng/select';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
-import { DialogModule } from 'primeng/dialog';
+import { ParameterHelpDialogComponent } from '@features/studio/field-measuring/presentation/components/calculus-setting/parameter-help/parameter-help-dialog.component';
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
 import { ButtonComponent } from '@shared/components/atoms/button/button.component';
 import { FieldMeasure } from '@features/studio/field-measuring/domain/types';
@@ -28,7 +28,7 @@ import { TranslocoModule } from '@jsverse/transloco';
     InputGroupAddonModule,
     IconComponent,
     ButtonComponent,
-    DialogModule,
+    ParameterHelpDialogComponent,
     CommonModule,
     TranslocoModule
   ],

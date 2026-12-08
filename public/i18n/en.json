@@ -195,7 +195,6 @@
     "left-support-label": "Left support",
     "measured-horizontal-distance-label": "Measured horiz. dist. between cable attach.",
     "calculated-value-label": "Calculated value:",
-    "tangent-aiming-help-aria-label": "open tangent aiming help",
     "calculation-type-label": "Calculation type:",
     "calculation-type-tangent": "Tangent",
     "tangent-angle-label": "Cable tangent angle",
@@ -794,9 +793,25 @@
     "tangent-aiming-interior": {
       "calculation-failed": "Failed to calculate parameter by tangent sights (Internal)"
     },
+    "parameter-help": {
+      "open-aria-label": "open parameter calculation help",
+      "close-aria-label": "close parameter calculation help",
+      "titles": {
+        "papoto": "Help (PAPOTO)",
+        "tangent-aiming-support": "Help (Tangent aiming at the support)",
+        "tangent-aiming-exterior": "Help (Tangent aiming outside the span)",
+        "tangent-aiming-interior": "Help (Tangent aiming inside the span)",
+        "pep": "Help (PEP)"
+      },
+      "image-alts": {
+        "papoto": "Diagram of the PAPOTO method: vertical and horizontal angles to the cable attachments of the left and right supports, and horizontal span.",
+        "tangent-aiming-support": "Diagram of the tangent aiming method at the support: vertical angles, tangent angle to the cable, vertical distance to the left support cable attachment, right rating and horizontal span.",
+        "tangent-aiming-exterior": "Diagram of the tangent aiming method outside the span: vertical angles, tangent angle to the cable, horizontal distance to the left support, right rating and horizontal span.",
+        "tangent-aiming-interior": "Diagram of the tangent aiming method inside the span: vertical angles, tangent angle to the cable, horizontal distance to the left support, right rating and horizontal span.",
+        "pep": "Diagram of the PEP method: sights 1 to 3 with their X and Y coordinates, sights to the cable attachments of the left and right supports, elevation and length between them, and horizontal span."
+      }
+    },
     "papoto": {
-      "open-help-aria-label": "open PAPOTO help",
-      "close-aria-label": "close PAPOTO help",
       "import-station-data": "Import device's data",
       "mandatory-msg": "All fields are mandatory for calculus setting",
       "measured-vertical-distance-label": "Measured vert. dist. between cable attach.",
@@ -813,8 +828,7 @@
       "parameter-1-2-label": "Parameter 1-2",
       "parameter-2-3-label": "Parameter 2-3",
       "parameter-1-3-label": "Parameter 1-3",
-      "criterion-label": "0.5% criterion",
-      "help-title": "Help (PAPOTO)"
+      "criterion-label": "0.5% criterion"
     },
     "pep": {
       "usage-msg": "This method can only be used if the distance between the points on the cable can be measured with the laser sight.",

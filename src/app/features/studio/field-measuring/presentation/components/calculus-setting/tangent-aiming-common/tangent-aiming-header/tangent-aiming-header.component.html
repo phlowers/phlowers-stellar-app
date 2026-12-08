@@ -1,8 +1,8 @@
 <div class="tangent-aiming-header">
   <button
     app-btn
-    disabled
-    [attr.aria-label]="'common.tangent-aiming-help-aria-label' | transloco"
+    [attr.aria-label]="'field-measuring.parameter-help.open-aria-label' | transloco"
+    (click)="isHelpOpen.set(true)"
     data-testid="help-btn"
   >
     <app-icon icon="help" aria-hidden="true" />
@@ -13,3 +13,5 @@
     <span>{{ 'common.tangent-aiming-mandatory-msg' | transloco }}</span>
   </p>
 </div>
+
+<app-parameter-help-dialog [calculationMethod]="calculationMethod()" [(visible)]="isHelpOpen" />

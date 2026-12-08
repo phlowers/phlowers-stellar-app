@@ -1,0 +1,25 @@
+@use 'abstract.extracts' as app;
+
+.parameter-help {
+  &__header {
+    @apply mb-0 flex gap-2 flex-grow;
+    @extend %text-l-600;
+
+    &--draggable {
+      @apply cursor-grab;
+
+      &:active {
+        @apply cursor-grabbing;
+      }
+    }
+  }
+
+  // The dialog is capped at 90vh by PrimeNG: reserve room for its header and paddings so the whole
+  // diagram fits without scrolling, keeping its aspect ratio.
+  &__image {
+    display: block;
+    width: 100%;
+    max-height: calc(90vh - 8rem);
+    object-fit: contain;
+  }
+}

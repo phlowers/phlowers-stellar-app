@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, model, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
@@ -9,6 +9,7 @@ import { MessageModule } from 'primeng/message';
 import { TranslocoModule } from '@jsverse/transloco';
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
 import { ButtonComponent } from '@shared/components/atoms/button/button.component';
+import { ParameterHelpDialogComponent } from '@features/studio/field-measuring/presentation/components/calculus-setting/parameter-help/parameter-help-dialog.component';
 import { FieldMeasure } from '@features/studio/field-measuring/domain/types';
 import { clearAutoParameter15C } from '@features/studio/field-measuring/presentation/helpers';
 import { PlotService } from '@services/plot/plot.service';
@@ -38,6 +39,7 @@ import {
     MessageModule,
     IconComponent,
     ButtonComponent,
+    ParameterHelpDialogComponent,
     TranslocoModule
   ],
   templateUrl: './pep.component.html',
@@ -53,6 +55,9 @@ export class PepComponent {
   private readonly plotService = inject(PlotService);
 
   readonly sights = PEP_SIGHTS;
+
+  /** Visibility of the PEP help dialog. */
+  readonly isHelpOpen = signal(false);
 
   private readonly supports = computed(() => this.spanService.section()?.supports ?? []);
 

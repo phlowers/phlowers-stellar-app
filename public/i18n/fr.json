@@ -195,7 +195,6 @@
     "left-support-label": "Support de gauche",
     "measured-horizontal-distance-label": "Dist. horiz. entre accr. câble mesurée",
     "calculated-value-label": "Valeur calculée :",
-    "tangent-aiming-help-aria-label": "ouvrir l'aide des visées tangentes",
     "calculation-type-label": "Type de calcul :",
     "calculation-type-tangent": "Tangente",
     "tangent-angle-label": "Angle tangent au câble",
@@ -794,9 +793,25 @@
     "tangent-aiming-interior": {
       "calculation-failed": "Échec du calcul du paramètre par les visées tangentes (Intérieur)"
     },
+    "parameter-help": {
+      "open-aria-label": "ouvrir l'aide du calcul du paramètre",
+      "close-aria-label": "fermer l'aide du calcul du paramètre",
+      "titles": {
+        "papoto": "Aide (PAPOTO)",
+        "tangent-aiming-support": "Aide (Visées tangentes au support)",
+        "tangent-aiming-exterior": "Aide (Visées tangentes à l'extérieur)",
+        "tangent-aiming-interior": "Aide (Visées tangentes à l'intérieur)",
+        "pep": "Aide (PEP)"
+      },
+      "image-alts": {
+        "papoto": "Schéma de la méthode PAPOTO : angles vertical et horizontal à l'accrochage câble des supports gauche et droit, et portée horizontale.",
+        "tangent-aiming-support": "Schéma de la méthode des visées tangentes au support : angles verticaux, angle tangent au câble, distance verticale à l'accrochage câble du support gauche, cote D et portée horizontale.",
+        "tangent-aiming-exterior": "Schéma de la méthode des visées tangentes à l'extérieur : angles verticaux, angle tangent au câble, distance horizontale au support gauche, cote D et portée horizontale.",
+        "tangent-aiming-interior": "Schéma de la méthode des visées tangentes à l'intérieur : angles verticaux, angle tangent au câble, distance horizontale au support gauche, cote D et portée horizontale.",
+        "pep": "Schéma de la méthode PEP : visées 1 à 3 avec leurs coordonnées X et Y, visées à l'accrochage câble des supports gauche et droit, dénivelé et longueur entre elles, et portée horizontale."
+      }
+    },
     "papoto": {
-      "open-help-aria-label": "ouvrir l'aide de PAPOTO",
-      "close-aria-label": "fermer l'aide de PAPOTO",
       "import-station-data": "Importer les données de l'appareil",
       "mandatory-msg": "Toutes les données sont obligatoires pour le calcul du paramètre.",
       "measured-vertical-distance-label": "Dist. verticale entre accr. câble mesurée",
@@ -813,8 +828,7 @@
       "parameter-1-2-label": "Paramètre 1-2",
       "parameter-2-3-label": "Paramètre 2-3",
       "parameter-1-3-label": "Paramètre 1-3",
-      "criterion-label": "Critère 0.5%",
-      "help-title": "Aide (PAPOTO)"
+      "criterion-label": "Critère 0.5%"
     },
     "pep": {
       "usage-msg": "Cette méthode n'est utilisable que si la mesure de la distance des points situés sur le câble avec la visée laser est possible.",

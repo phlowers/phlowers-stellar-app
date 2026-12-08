@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { Dialog } from 'primeng/dialog';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { TangentAimingHeaderComponent } from './tangent-aiming-header.component';
 
@@ -18,12 +20,25 @@ describe('TangentAimingHeader component', () => {
     }).compileComponents();
     fixture = TestBed.createComponent(TangentAimingHeaderComponent);
     fixture.componentRef.setInput('mandatoryId', 'mandatory-test');
+    fixture.componentRef.setInput('calculationMethod', 'tangente-aiming-exterior');
     fixture.detectChanges();
   });
 
-  it('should render a disabled help button', () => {
+  it('should render an enabled help button that opens the diagram of the variant, not draggable', async () => {
     const button = fixture.nativeElement.querySelector('[data-testid="help-btn"]') as HTMLButtonElement;
-    expect(button.disabled).toBe(true);
+    expect(button.disabled).toBe(false);
+    expect(fixture.componentInstance.isHelpOpen()).toBe(false);
+
+    button.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.isHelpOpen()).toBe(true);
+    expect(document.body.querySelector('[data-testid="parameter-help-image"]')?.getAttribute('src')).toBe(
+      'img/parameter-help-tangent-aiming-exterior-en.svg'
+    );
+    expect((fixture.debugElement.query(By.directive(Dialog)).componentInstance as Dialog).draggable).toBe(false);
   });
 
   it('should render the mandatory message with the given id', () => {

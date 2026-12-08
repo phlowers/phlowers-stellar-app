@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ComponentRef, signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
+import { Dialog } from 'primeng/dialog';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 
@@ -110,6 +111,19 @@ describe('Papoto component', () => {
     component.openHelp();
 
     expect(component.papotoHelpDialog()).toBe(true);
+  });
+
+  it('should show the PAPOTO diagram in a draggable dialog when the help button is clicked', async () => {
+    (fixture.nativeElement.querySelector('[data-testid="help-btn"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const dialog = fixture.debugElement.query(By.directive(Dialog)).componentInstance as Dialog;
+    expect(dialog.draggable).toBe(true);
+    expect(document.body.querySelector('[data-testid="parameter-help-image"]')?.getAttribute('src')).toBe(
+      'img/parameter-help-papoto-en.svg'
+    );
   });
 
   describe('isCalculating signal', () => {

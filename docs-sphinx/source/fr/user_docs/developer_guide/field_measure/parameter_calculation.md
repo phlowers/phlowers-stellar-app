@@ -15,7 +15,7 @@ L'onglet de calcul du paramètre est implémenté par les composants suivants (c
   - Affichage conditionnel du composant enfant selon la sélection
 - **Formulaire de mesure PAPOTO** : `presentation/components/calculus-setting/papoto/papoto.component.ts` et `.html`
   - Champs de saisie pour la longueur de portée, la différence d'altitude et 12 angles (HL, H1–H3, HR, VL, V1–V3, VR)
-  - Boîte de dialogue d'aide avec guidance visuelle (`papoto-help.webp`)
+  - Boîte de dialogue d'aide (`app-parameter-help-dialog`, déplaçable pour PAPOTO) affichant le diagramme PAPOTO
   - Section de résultats (paramètre, incertitude, paramètres 1–2, 2–3, 1–3, critère de validité à 0,5 %)
 - **Formulaire PEP** : `presentation/components/calculus-setting/pep/pep.component.ts` (résultat simulé), avec `pep.helpers.ts` (validation, options de support, valeurs par défaut), `pep.constantes.ts` (`PEP_FIELD_RULES`, `PEP_MOCK_RESULT`, `PEP_SIGHTS`) et `pep.interfaces.ts`
 - **Modèle de domaine** : `domain/types.ts` (exporte l'interface `FieldMeasure` avec les champs PAPOTO et `PapotoResult`)
@@ -156,6 +156,7 @@ Le rapport PDF (`buildPepRows`) et l'export JSON (`buildPepMethodExport`) lisent
 **Tests du composant Angular :**
 - `src/app/features/studio/field-measuring/presentation/components/calculus-setting/papoto/papoto.component.spec.ts`
 - `src/app/features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.component.spec.ts` et `pep.helpers.spec.ts` (règles PEP ci-dessus)
+- Specs de `src/app/features/studio/field-measuring/presentation/components/calculus-setting/parameter-help/` (diagramme par méthode et par langue, option draggable)
 - `src/app/features/studio/field-measuring/presentation/calculus-mode-reset.helpers.spec.ts`, `helpers.spec.ts`, `field-measure-export.helpers.spec.ts` et `services/field-measure-report/field-measure-report.helpers.spec.ts` (réinitialisation PEP, sortie active, export et rapport)
 
 **Tests Python backend :**
@@ -163,7 +164,7 @@ Le rapport PDF (`buildPepRows`) et l'export JSON (`buildPepMethodExport`) lisent
 
 ## Notes de conception
 
-- Le **bouton d'aide** ouvre une boîte de dialogue affichant un diagramme visuel (`papoto-help.webp`) expliquant la géométrie de mesure et l'étiquetage des points.
+- Le **bouton d'aide** ouvre `ParameterHelpDialogComponent` (`presentation/components/calculus-setting/parameter-help/`), partagé par les cinq méthodes : PAPOTO, les trois variantes de visées tangentes (via `TangentAimingHeaderComponent`, qui reçoit la variante en `calculationMethod`) et PEP. La boîte de dialogue affiche l'unique diagramme correspondant à la méthode (`PARAMETER_HELP_KEY_BY_METHOD`) et à la langue Transloco active (`getParameterHelpImage` : `public/img/parameter-help-<clé>-<fr|en>.svg`, français pour `fr`, anglais pour toute autre langue). Le diagramme occupe toute la boîte, qui n'est déplaçable que si son entrée `draggable` est renseignée (PAPOTO). Les textes et libellés aria sont sous `field-measuring.parameter-help.*`.
 - Le bouton « Import station's datas » est actuellement désactivé (espace réservé pour une future importation).
 - Un message d'information secondaire (« Tous les champs sont obligatoires pour le réglage du calcul ») est affiché pour guider les utilisateurs.
 - Deux champs supplémentaires en lecture seule affichent **des valeurs calculées** (à partir de l'analyse du terrain) :
