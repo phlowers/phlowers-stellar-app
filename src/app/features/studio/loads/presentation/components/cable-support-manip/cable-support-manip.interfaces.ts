@@ -21,7 +21,7 @@ export interface CableSupportManipFormControls {
   manip1Type: FormControl<SupportManipType | null>;
   /** Vertical cable displacement in meters (crane only). */
   vertDisplacement: FormControl<number | null>;
-  /** Anchoring type (crane only). */
+  /** Displacement type (crane only); always "without chain" and disabled (RG.MAN-SUP.DEP.3). */
   anchoring: FormControl<SupportAnchoringType | null>;
   /** Lateral distance in meters (crane only). */
   lateralDistance: FormControl<number | null>;
