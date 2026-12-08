@@ -62,7 +62,7 @@ describe('Pep component', () => {
             litData: signal({ output_parameters: { span_length: [100, 150, 200], elevation: [5.5, 10.75, -3.25] } })
           }
         },
-        { provide: WorkerPythonService, useValue: workerPythonServiceMock },
+        { provide: WorkerPythonService, useValue: workerPythonServiceMock }
       ]
     }).compileComponents();
 

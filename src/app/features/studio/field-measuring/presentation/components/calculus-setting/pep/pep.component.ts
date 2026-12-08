@@ -115,13 +115,10 @@ export class PepComponent {
         x3: data.xSight3 || 0,
         z3: data.ySight3 || 0
       };
-      console.log('inputs:', inputs);
-
       const { result, error } = await this.workerPythonService.runTask(Task.calculatePep, inputs);
       if (error) {
         this.pepError.set(true);
       }
-      console.log('result', result);
       this.measureData.update((d) => ({
         ...d,
         outputs: { ...d.outputs, pep: result }
