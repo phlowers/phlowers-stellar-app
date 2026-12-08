@@ -454,7 +454,7 @@ wheels = [
 
 [[package]]
 name = "mechaphlowers"
-version = "0.15.1"
+version = "0.15.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "certifi" },
@@ -469,9 +469,9 @@ dependencies = [
     { name = "thermohl" },
     { name = "xxhash" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/17/63/2fd303692e9523ad835777472d0b149619291bce6b21ab2f6d4469fc9e64/mechaphlowers-0.15.1.tar.gz", hash = "sha256:c0d60e10955b25a1c6f7c965d5cb6b7248311184a8c7299e15e2d8b263f2a9f0", size = 201008, upload-time = "2026-12-01T15:25:28.048Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a7/29/43041cbbd3334a2084dc1f76cff5c393eb1f834d8c8be82687421907c55e/mechaphlowers-0.15.2.tar.gz", hash = "sha256:73fe6883aa0b3179689ca64f4c2b578a9026101eb1f514e17b6902a24e0e756a", size = 201690, upload-time = "2026-12-08T09:39:04.398Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/de/77/8bbde722a542deeeedcde69d0d7481fd02064793178483ed612c3373c50a/mechaphlowers-0.15.1-py3-none-any.whl", hash = "sha256:2a07a564c3b3c9a5b4f7ea1ef4de08f606131718129465e54b66a94ea309ae26", size = 240742, upload-time = "2026-12-01T15:25:26.412Z" },
+    { url = "https://files.pythonhosted.org/packages/50/8b/bf2d962001984185847e5b93991743c89d423c77568a85fdd6894273bde2/mechaphlowers-0.15.2-py3-none-any.whl", hash = "sha256:e5f6ac2287824cb527a94178581c3ed3fb2342325f99bdf54bb06be600e7e59a", size = 241474, upload-time = "2026-12-08T09:39:02.991Z" },
 ]
 
 [[package]]
@@ -1072,7 +1072,7 @@ test = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "mechaphlowers", specifier = "==0.15.1" }]
+requires-dist = [{ name = "mechaphlowers", specifier = "==0.15.2" }]
 
 [package.metadata.requires-dev]
 dev = [
