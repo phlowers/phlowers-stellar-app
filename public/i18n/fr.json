@@ -372,6 +372,12 @@
     "debug-logs-off": "Désactivé"
   },
   "shared": {
+    "catalog-import-progress": {
+      "checking-title": "Vérification des données de référence",
+      "title": "Mise à jour des données de référence",
+      "received-of-total": "{{ received }} / {{ total }} Mo",
+      "received": "{{ received }} Mo"
+    },
     "catalog-update-service": {
       "import-failed": "Certaines données de référence n'ont pas pu être mises à jour : {{ catalogs }}"
     },

@@ -4,10 +4,10 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-import { inject, Injectable } from '@angular/core';
-import { StorageService } from '@services/storage/storage.service';
-import { BehaviorSubject, Subject } from 'rxjs';
-import { CsvImportClientService } from '@shared/catalog/csv-import';
+import { Injectable } from '@angular/core';
+import { Subject } from 'rxjs';
+import { CatalogBaseService } from '@shared/catalog/services/catalog-base.service';
+import { CatalogImporter } from '@shared/catalog/services/catalog-update.interfaces';
 
 /**
  * Service for managing electrical transmission line catalog data.
@@ -22,22 +22,12 @@ import { CsvImportClientService } from '@shared/catalog/csv-import';
 @Injectable({
   providedIn: 'root'
 })
-export class LinesService {
-  /** BehaviorSubject indicating whether the service is ready to use. */
-  public readonly ready = new BehaviorSubject<boolean>(false);
+export class LinesService extends CatalogBaseService {
+  protected readonly csvKey = 'lines';
 
   /** Emits after each successful `importFromFile()` call. */
   private readonly _imported$ = new Subject<void>();
   readonly imported$ = this._imported$.asObservable();
-
-  private readonly storageService = inject(StorageService);
-  private readonly csvImportClient = inject(CsvImportClientService);
-
-  constructor() {
-    this.storageService.ready$.subscribe((value) => {
-      this.ready.next(value);
-    });
-  }
 
   /** Get the total count of lines in the catalog. */
   async getLinesCount() {
@@ -49,11 +39,8 @@ export class LinesService {
     return this.storageService.db?.catLines.toArray();
   }
 
-  /**
-   * Import line catalog data from `lines.csv` via the generic Web Worker.
-   */
-  async importFromFile(expectedHash?: string): Promise<void> {
-    await this.csvImportClient.importCsv('lines', { expectedHash });
+  override async importFromFile(...args: Parameters<CatalogImporter>): Promise<void> {
+    await super.importFromFile(...args);
     this._imported$.next();
   }
 }

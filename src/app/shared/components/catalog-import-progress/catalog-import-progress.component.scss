@@ -1,0 +1,88 @@
+@use 'abstract.extracts' as app;
+
+.catalog-import-progress {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  color: var(--grey-900);
+  background-color: var(--grey-white);
+  // Hidden for its first 0.3 s, so that a manifest answered at once does not flash at every start.
+  animation: catalog-import-progress-appear 0s 0.3s both;
+
+  &__title {
+    @extend %heading-s;
+    margin: 0;
+  }
+
+  &__detail {
+    @extend %text-l-400;
+  }
+
+  // Native progress element, restyled: Chromium paints the track and the value through
+  // ::-webkit-progress-bar / ::-webkit-progress-value, Firefox the value through ::-moz-progress-bar.
+  &__bar {
+    width: min(24rem, 100%);
+    height: 0.5rem;
+    border: none;
+    border-radius: 0.25rem;
+    overflow: hidden;
+    appearance: none;
+    background-color: var(--grey-200);
+
+    &::-webkit-progress-bar {
+      background-color: var(--grey-200);
+    }
+
+    &::-webkit-progress-value {
+      background-color: var(--main-primary);
+      transition: width 0.3s ease-out;
+    }
+
+    // No value (total unknown): a band sweeps across the track. It spans 15% of a background twice as wide as the
+    // track, so 30% of the track, and moves from just past the left edge to just past the right one.
+    &:indeterminate {
+      background-image: linear-gradient(90deg, transparent 0 35%, var(--main-primary) 35% 50%, transparent 50% 100%);
+      background-size: 200% 100%;
+      animation: catalog-import-progress-sweep 1.5s linear infinite;
+
+      &::-webkit-progress-bar {
+        background-color: transparent;
+      }
+
+      // Without motion: a still band in the middle third, which does not read as a fill level.
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+        background-image: linear-gradient(90deg, transparent 0 35%, var(--main-primary) 35% 65%, transparent 65% 100%);
+        background-size: 100% 100%;
+        background-position: 0 0;
+      }
+    }
+  }
+}
+
+// The first keyframe applies during the delay (backwards fill), the last one after it (forwards fill).
+@keyframes catalog-import-progress-appear {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
+  }
+}
+
+@keyframes catalog-import-progress-sweep {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -30% 0;
+  }
+}

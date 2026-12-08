@@ -11,6 +11,7 @@ export type {
   CsvImportWorkerRequest,
   CsvImportWorkerResponse,
   CsvImportProgressMessage,
+  CsvImportDownloadProgressMessage,
   CsvImportDoneMessage,
   CsvImportErrorMessage
 } from './csv-import.worker.interfaces';

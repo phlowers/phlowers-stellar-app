@@ -30,6 +30,13 @@ Service de gestion des informations et préférences utilisateur.
 Services de catalogue
 ---------------------
 
+catalog-base.service
+^^^^^^^^^^^^^^^^^^^^
+
+Classe de base des services de catalogue : disponibilité et import du fichier.
+
+.. js:automodule:: catalog-base.service
+
 attachment.service
 ^^^^^^^^^^^^^^^^^^
 
