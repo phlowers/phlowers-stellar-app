@@ -5,7 +5,7 @@
   (visibleChange)="onVisibleChange($event)"
   [header]="entry?.title ?? ''"
   [modal]="true"
-  [dismissableMask]="true"
+  [dismissableMask]="false"
   [style]="dialogStyle()"
 >
   <div class="plugin-dialog" data-testid="plugin-dialog-body" [attr.aria-busy]="isLoading()">

@@ -6,7 +6,9 @@
  */
 import { ChangeDetectionStrategy, Component, inject, Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { TranslocoTestingModule } from '@jsverse/transloco';
+import { Dialog } from 'primeng/dialog';
 import { vi } from 'vitest';
 import { LoggerService } from '@core/services/logger/logger.service';
 import { PluginDialogComponent } from '@shared/plugin/components/plugin-dialog/plugin-dialog.component';
@@ -166,6 +168,12 @@ describe('PluginDialogComponent', () => {
       await openAndSettle(buildEntry());
 
       expect(document.body.textContent).toContain('Fake tool');
+    });
+
+    it('should not be dismissable by clicking the mask', () => {
+      const dialog = fixture.debugElement.query(By.directive(Dialog));
+
+      expect(dialog.componentInstance.dismissableMask).toBe(false);
     });
   });
 
