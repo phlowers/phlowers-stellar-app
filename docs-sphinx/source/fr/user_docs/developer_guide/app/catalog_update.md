@@ -27,6 +27,8 @@ flowchart TD
 Fichiers sources :
 
 - `stellar/src/app/shared/catalog/services/catalog-update.service.ts` — orchestrateur, et progression de l'import.
+- `stellar/src/app/shared/catalog/services/catalog-base.service.ts` — classe de base des six services de
+  catalogue : disponibilité et import du fichier.
 - `stellar/src/app/core/guards/catalog-ready.guard.ts` — retient les routes connectées jusqu'à la fin des imports du
   démarrage.
 - `stellar/src/app/shared/catalog/services/catalog-lock.service.ts` — Web Locks coordonnant les imports de plusieurs
@@ -130,7 +132,7 @@ un élément natif `<progress>` et les mégaoctets reçus.
 
 - Les octets viennent du worker : après chaque morceau, il poste un message
   `download-progress`, transmis par `onDownloadProgress` (`CsvImportClientService.importCsv()`,
-  puis `importFromFile()` de chaque service).
+  puis `CatalogBaseService.importFromFile()`).
 - Le total est la somme des `data_sizes` des catalogues importés à ce démarrage. Tous les
   catalogues sont planifiés avant le premier import, donc le total est connu dès le début.
   Quand le manifeste ne donne pas toutes les tailles (celui du serveur de développement n'en

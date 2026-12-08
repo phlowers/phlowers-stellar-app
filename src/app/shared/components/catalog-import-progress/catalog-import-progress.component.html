@@ -26,11 +26,10 @@
     >
       @if (totalMb() !== null) {
         {{
-          'shared.catalog-import-progress.received-of-total'
-            | transloco: { received: (receivedMb() | number: '1.1-1'), total: (totalMb() | number: '1.1-1') }
+          'shared.catalog-import-progress.received-of-total' | transloco: { received: receivedMb(), total: totalMb() }
         }}
       } @else {
-        {{ 'shared.catalog-import-progress.received' | transloco: { received: (receivedMb() | number: '1.1-1') } }}
+        {{ 'shared.catalog-import-progress.received' | transloco: { received: receivedMb() } }}
       }
     </p>
   }

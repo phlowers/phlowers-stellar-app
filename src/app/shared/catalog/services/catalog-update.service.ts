@@ -23,6 +23,7 @@ import { CatalogIntegrityError } from '@shared/catalog/csv-import/csv-import.err
 import { CATALOG_MANIFEST_TIMEOUT_MS, CATALOG_MANIFEST_URL } from './catalog-update.constantes';
 import { fetchCatalogManifest, planStaleCatalog } from './catalog-update.helpers';
 import { CatalogLockService } from './catalog-lock.service';
+import { CatalogBaseService } from './catalog-base.service';
 import {
   CatalogImporter,
   CatalogImportProgress,
@@ -69,24 +70,14 @@ export class CatalogUpdateService {
   private readonly obstaclesService = inject(ObstaclesService);
   private readonly catalogLocks = inject(CatalogLockService);
 
-  private readonly importers: Record<string, CatalogImporter>;
-
-  constructor() {
-    this.importers = {
-      'maintenance-teams.csv': (expectedHash, onDownloadProgress) =>
-        this.maintenanceService.importFromFile(expectedHash, onDownloadProgress),
-      'lines.csv': (expectedHash, onDownloadProgress) =>
-        this.linesService.importFromFile(expectedHash, onDownloadProgress),
-      'cables.csv': (expectedHash, onDownloadProgress) =>
-        this.cablesService.importFromFile(expectedHash, onDownloadProgress),
-      'chains.csv': (expectedHash, onDownloadProgress) =>
-        this.chainsService.importFromFile(expectedHash, onDownloadProgress),
-      'attachments.csv': (expectedHash, onDownloadProgress) =>
-        this.attachmentService.importFromFile(expectedHash, onDownloadProgress),
-      'obstacle_configuration.json': (expectedHash, onDownloadProgress) =>
-        this.obstaclesService.importFromFile(expectedHash, onDownloadProgress)
-    };
-  }
+  private readonly importers: Record<string, CatalogBaseService> = {
+    'maintenance-teams.csv': this.maintenanceService,
+    'lines.csv': this.linesService,
+    'cables.csv': this.cablesService,
+    'chains.csv': this.chainsService,
+    'attachments.csv': this.attachmentService,
+    'obstacle_configuration.json': this.obstaclesService
+  };
 
   /** Shared in-flight/settled startup run: every caller (app component, route guard) awaits the same imports. */
   private startupUpdate: Promise<void> | null = null;
@@ -248,8 +239,9 @@ export class CatalogUpdateService {
 
   /** Catalogs listed in the manifest whose stored hash is missing or differs from the latest one. */
   private async findStaleCatalogs(dataHashes: Record<string, string>): Promise<StaleCatalog[]> {
-    const candidates = Object.entries(this.importers).flatMap(([fileName, importFn]) => {
+    const candidates = Object.entries(this.importers).flatMap(([fileName, catalogService]) => {
       const latestHash = dataHashes[fileName];
+      const importFn: CatalogImporter = (...args) => catalogService.importFromFile(...args);
       return latestHash ? [{ fileName, latestHash, importFn }] : [];
     });
     const storedHashes = await Promise.all(

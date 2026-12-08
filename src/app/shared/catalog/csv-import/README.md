@@ -55,12 +55,12 @@ Generic streaming CSV → IndexedDB pipeline shared by all 6 catalog datasets
 3. **Declare the Dexie table** for the worker DB in `csv-import.worker-db.ts`
    (use a new schema version if you need a migration).
 
-The catalog service then becomes a thin wrapper:
+The catalog service then extends `CatalogBaseService`, which provides `ready`, `storageService` and
+`importFromFile()`, and is added to the `importers` of `CatalogUpdateService`:
 
 ```ts
-async importFromFile(): Promise<void> {
-  try { await this.csvImportClient.importCsv('<name>'); }
-  catch (err) { this.logger.error('Error importing <name>', err); }
+export class <Name>Service extends CatalogBaseService {
+  protected readonly csvKey = '<name>';
 }
 ```
 

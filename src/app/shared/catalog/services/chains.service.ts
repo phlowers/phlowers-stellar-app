@@ -4,10 +4,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-import { inject, Injectable } from '@angular/core';
-import { StorageService } from '@services/storage/storage.service';
-import { BehaviorSubject } from 'rxjs';
-import { CsvImportClientService } from '@shared/catalog/csv-import';
+import { Injectable } from '@angular/core';
+import { CatalogBaseService } from '@shared/catalog/services/catalog-base.service';
 
 /**
  * Service for managing insulator chain catalog data.
@@ -21,34 +19,11 @@ import { CsvImportClientService } from '@shared/catalog/csv-import';
 @Injectable({
   providedIn: 'root'
 })
-export class ChainsService {
-  /** BehaviorSubject indicating whether the service is ready to use. */
-  public readonly ready = new BehaviorSubject<boolean>(false);
-
-  private readonly storageService = inject(StorageService);
-  private readonly csvImportClient = inject(CsvImportClientService);
-
-  constructor() {
-    this.storageService.ready$.subscribe((value) => {
-      this.ready.next(value);
-    });
-  }
+export class ChainsService extends CatalogBaseService {
+  protected readonly csvKey = 'chains';
 
   /** Retrieve all insulator chains from the catalog. */
   async getChains() {
     return this.storageService.db?.catChains?.toArray();
-  }
-
-  /**
-   * Import chain catalog data from `chains.csv` via the generic Web Worker.
-   *
-   * @param expectedHash - SHA-256 hex digest the downloaded file must match
-   * (see `CatalogUpdateService`). Verified by the worker before any Dexie
-   * mutation; errors are propagated (never swallowed) so a caller can decide
-   * whether to continue with other catalogs.
-   * @param onDownloadProgress - Called after each downloaded chunk with the total bytes received so far.
-   */
-  async importFromFile(expectedHash?: string, onDownloadProgress?: (receivedBytes: number) => void): Promise<void> {
-    await this.csvImportClient.importCsv('chains', { expectedHash, onDownloadProgress });
   }
 }

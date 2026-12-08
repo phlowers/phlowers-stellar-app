@@ -5,11 +5,10 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
+import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
 import { CatalogImportProgressComponent } from './catalog-import-progress.component';
 import type { CatalogImportProgress } from '@shared/catalog/services/catalog-update.interfaces';
-
-const MB = 1024 * 1024;
+import { BYTES_PER_MEGABYTE as MB } from '@shared/constants/byte-units.constantes';
 
 describe('CatalogImportProgressComponent', () => {
   let fixture: ComponentFixture<CatalogImportProgressComponent>;
@@ -33,9 +32,10 @@ describe('CatalogImportProgressComponent', () => {
               'shared.catalog-import-progress.checking-title': 'Checking reference data',
               'shared.catalog-import-progress.received-of-total': '{{ received }} / {{ total }} MB',
               'shared.catalog-import-progress.received': '{{ received }} MB'
-            }
+            },
+            fr: { 'shared.catalog-import-progress.received-of-total': '{{ received }} / {{ total }} Mo' }
           },
-          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+          translocoConfig: { availableLangs: ['en', 'fr'], defaultLang: 'en' },
           preloadLangs: true
         }),
         CatalogImportProgressComponent
@@ -52,6 +52,15 @@ describe('CatalogImportProgressComponent', () => {
     expect(bar().tagName).toBe('PROGRESS');
     expect(bar().getAttribute('value')).toBe('25');
     expect(bar().max).toBe(100);
+  });
+
+  it('writes the figures with the decimal separator of the active language', () => {
+    render({ receivedBytes: 7.2 * MB, totalBytes: 29 * MB });
+
+    TestBed.inject(TranslocoService).setActiveLang('fr');
+    fixture.detectChanges();
+
+    expect(getByTestId('catalog-import-progress-detail')?.textContent?.trim()).toBe('7,2 / 29,0 Mo');
   });
 
   it('shows an indeterminate bar and only the megabytes received when the total is unknown', () => {
