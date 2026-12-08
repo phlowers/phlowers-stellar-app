@@ -248,7 +248,22 @@
   <div class="results" animate.enter="anim-expand-height">
     <hr class="results__separator" />
 
-    <h2 class="results__title">{{ 'common.results' | transloco }}</h2>
+    <div class="results__header">
+      <h2 class="results__title">{{ 'common.results' | transloco }}</h2>
+      @if (showHelp()) {
+        <button
+          app-btn
+          btnStyle="outlined"
+          type="button"
+          class="results__help-btn"
+          [attr.aria-label]="'studio.conformity.help-open-aria-label' | transloco"
+          (click)="isHelpOpen.set(true)"
+          data-testid="conformity-help-open-btn"
+        >
+          <app-icon icon="help" aria-hidden="true" />
+        </button>
+      }
+    </div>
 
     <figure class="results__figure">
       <figcaption class="sr-only">{{ 'studio.conformity.visualisation-graph-caption' | transloco }}</figcaption>
@@ -372,3 +387,27 @@
     </tr>
   }
 </ng-template>
+
+<p-dialog
+  [visible]="isHelpOpen()"
+  (visibleChange)="isHelpOpen.set($event)"
+  [modal]="true"
+  [closeAriaLabel]="'common.close' | transloco"
+  [style]="{ width: '80rem', maxWidth: '100%' }"
+  appendTo="body"
+  data-testid="conformity-help-dialog"
+>
+  <ng-template #header>
+    <p class="text-l-600 mb-0 flex gap-2">
+      <app-icon icon="help" aria-hidden="true" />
+      <span>{{ 'studio.conformity.help-title' | transloco }}</span>
+    </p>
+  </ng-template>
+
+  <img
+    class="conformity-help-image"
+    [src]="helpImageSrc()"
+    [alt]="'studio.conformity.help-image-alt' | transloco"
+    data-testid="conformity-help-image"
+  />
+</p-dialog>

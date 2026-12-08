@@ -193,10 +193,19 @@ legend {
     border-top-color: var(--star-dust-300);
   }
 
+  &__header {
+    @apply flex flex-1 min-w-full items-center gap-2 mb-3;
+  }
+
   &__title {
-    @apply flex-1 min-w-full mt-0 mb-3;
+    @apply flex-1 m-0;
     @extend %heading-s;
     color: var(--star-dust-950);
+  }
+
+  // Stays visible when the graph is enlarged (only the title is hidden), pushed to the right edge.
+  &__help-btn {
+    @apply ml-auto;
   }
 
   &__figure {
@@ -333,4 +342,15 @@ tr:has(td) {
       background-color: var(--error-600);
     }
   }
+}
+
+// The dialog is capped at 90vh by PrimeNG: reserve room for its header and paddings so the whole
+// diagram fits without scrolling, keeping its aspect ratio.
+.conformity-help-image {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: calc(90vh - 8rem);
+  object-fit: contain;
+  margin: 0 auto;
 }

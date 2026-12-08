@@ -38,16 +38,25 @@ Les chemins sont relatifs à `src/app/`, sauf pour `stellar-engine/`, relatif à
 | `core/services/worker_python/tasks/python-scripts/api.py` | Point d’entrée de la tâche `get_conformity()`, convertit les entrées JS |
 | `core/services/worker_python/tasks/types.ts` | `ConformityTaskInput` et `ConformityTaskOutput` |
 | `features/studio/obstacles/presentation/components/conformity/conformity.component.ts` | La modale : formulaire, construction des entrées, résultats |
-| `features/studio/obstacles/presentation/components/conformity/conformity.component.html` | Formulaire, tableau de résultats, conteneur de figure |
-| `features/studio/obstacles/presentation/components/conformity/conformity.constantes.ts` | Lignes du tableau, bornes du formulaire |
+| `features/studio/obstacles/presentation/components/conformity/conformity.component.html` | Formulaire, tableau de résultats, conteneur de figure, schéma d’aide |
+| `features/studio/obstacles/presentation/components/conformity/conformity.constantes.ts` | Lignes du tableau, bornes du formulaire, chemins et types du schéma d’aide |
 | `features/studio/obstacles/presentation/components/conformity/conformity.model.ts` | `ConformityRuleResult`, `ResultRow`, `ConformityOption` |
 | `features/studio/obstacles/presentation/components/conformity/conformity-plot.model.ts` | `ConformityPlotResponse` : contrat des données de la figure |
 | `features/studio/obstacles/presentation/components/conformity/helpers/createConformityPlot.ts` | Rendu Plotly de la figure |
 | `features/studio/obstacles/presentation/components/conformity/conformity-export.interfaces.ts` | Types du contrat JSON d’export |
 | `features/studio/obstacles/presentation/components/conformity/conformity-export.constantes.ts` | Préfixe du nom de fichier, unités, types du sélecteur de fichier |
 | `features/studio/obstacles/presentation/components/conformity/conformity-export.helpers.ts` | Constructeurs purs du JSON d’export et du nom de fichier |
+| `features/studio/obstacles/presentation/components/conformity/conformity.helpers.ts` | Contient `getConformityHelpImage` et `hasConformityHelp` (choix du schéma d’aide et éligibilité) |
+| `public/img/conformity-distances-help-{fr,en}.svg` | Schéma d’aide, un fichier par langue |
 | `features/studio/obstacles/presentation/components/obstaclesForm/obstaclesForm.component.ts` | Vérifications d’éligibilité et hôte de la modale |
 | `shared/domain/models/obstacle.model.ts` | `ConformityFormData`, données saisies enregistrées avec l’obstacle |
+
+Le **schéma d’aide** est un `p-dialog` hébergé par `ConformityComponent` (`isHelpOpen`), ouvert par un bouton « ? » à côté
+du titre **Résultats**. `showHelp` limite le bouton aux types `vegetation` et `cable_track` (`CONFORMITY_HELP_TYPES`, testé
+par `hasConformityHelp`) ; les deux types partagent un seul schéma. `helpImageSrc` suit la langue Transloco active
+(`getConformityHelpImage` : `public/img/conformity-distances-help-<fr|en>.svg`, français pour `fr`, anglais pour toute
+autre langue). La boîte de dialogue se ferme avec la modale (`clearResultsOnClose`). Les textes et libellés aria sont
+sous `studio.conformity.help-*` ; le libellé de fermeture est `common.close`.
 
 ---
 

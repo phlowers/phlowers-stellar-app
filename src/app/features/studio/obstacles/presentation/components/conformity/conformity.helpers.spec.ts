@@ -3,8 +3,10 @@ import { Support } from '@shared/domain/models/support.model';
 import {
   computeOverhangZoneWidth,
   getEffectiveWindPressure,
+  getConformityHelpImage,
   getElectricTensionLabel,
-  getVisibleConformityCommonRows
+  getVisibleConformityCommonRows,
+  hasConformityHelp
 } from './conformity.helpers';
 import { ResultRow } from './conformity.model';
 
@@ -79,5 +81,25 @@ describe('getElectricTensionLabel', () => {
     expect(getElectricTensionLabel('400 KV')).toBe('400 KV');
     expect(getElectricTensionLabel(undefined)).toBe('-');
     expect(getElectricTensionLabel(null)).toBe('-');
+  });
+});
+
+describe('getConformityHelpImage', () => {
+  it('returns the French diagram for fr', () => {
+    expect(getConformityHelpImage('fr')).toBe('img/conformity-distances-help-fr.svg');
+  });
+
+  it.each(['en', 'de'])('returns the English diagram for %s', (lang) => {
+    expect(getConformityHelpImage(lang)).toBe('img/conformity-distances-help-en.svg');
+  });
+});
+
+describe('hasConformityHelp', () => {
+  it.each(['vegetation', 'cable_track'])('is true for %s', (type) => {
+    expect(hasConformityHelp(type)).toBe(true);
+  });
+
+  it.each(['overhang', 'unknown', null, undefined])('is false for %s', (type) => {
+    expect(hasConformityHelp(type)).toBe(false);
   });
 });

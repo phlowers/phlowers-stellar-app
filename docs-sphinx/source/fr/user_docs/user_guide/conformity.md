@@ -219,6 +219,15 @@ qui donnent la *trajectoire* du câble. L’obstacle doit rester **hors** de tou
 **Agrandir la vue graphique** masque le formulaire et le tableau et donne tout l’espace à la figure.
 **Réduire la vue graphique** les fait réapparaître.
 
+### Schéma d’aide
+
+Pour un obstacle `vegetation` ou `cable_track`, un bouton **?** est affiché à côté du titre **Résultats**. Il
+ouvre, par-dessus la modale, un schéma expliquant les distances de conformité : le plan de coupe passant par
+l’obstacle, l’angle de balancement, les câbles en vent réduit et à la température de répartition, et la
+distance du support de référence à l’obstacle. Les textes du schéma suivent la langue de l’application
+(français pour le français, anglais sinon). Le bouton n’est pas affiché pour un obstacle `overhang`, et il reste
+disponible quand le graphique est agrandi.
+
 ---
 
 ## Exporter

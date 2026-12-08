@@ -239,6 +239,14 @@ obstacle must stay **outside** all the disks. The disks are fully opaque.
 **Enlarge graphic view** hides the form and the table and gives the whole dialog to the graph.
 **Reduce graphic view** brings them back.
 
+### Help diagram
+
+For a `vegetation` or `cable_track` obstacle, a **?** button sits next to the **Results** title. It opens, over
+the modal, a diagram explaining the conformity distances: the cutting plane through the obstacle, the swing
+angle, the cables at reduced wind and at repartition temperature, and the distance from the reference
+support to the obstacle. The diagram texts follow the application language (French for French, English
+otherwise). The button is not shown for an `overhang` obstacle, and it stays available when the graph is enlarged.
+
 ---
 
 ## Export
