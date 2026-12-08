@@ -155,10 +155,11 @@ Les erreurs du moteur sont journalisées et affichées dans un toast d'erreur (m
 | RG.PEP.CAL-BNT.2 / RES-CAD.1 | Les résultats ne s'affichent que si le formulaire est valide et `outputs.pep` renseigné ; `updateField` remet `outputs.pep` à `null` à chaque modification |
 | RG.PEP.CRI-RES | Critère 0,5 % affiché oui/non d'après `checkValidity` |
 | RG.PEP.ENR-BTN.1 | Toute modification d'une entrée PEP réactive Enregistrer ; `toUnsavedChangesComparable` applique `applyPepDefaults` pour que les valeurs par défaut d'une mesure ancienne ne soient pas vues comme des modifications |
+| RG.PEP.RAP-BTN / EXP-BTN | Même règle que PAPOTO et les visées tangentes (RG.MES.RAP-BTN.1, EXP-BTN.1) : `isParameterCalculationValid` utilise `isPepDataValid`, aucun résultat calculé exigé |
 
 Quand PEP est inactive, `CALCULUS_MODE_RESETTERS.pep` restaure `PEP_INPUT_DEFAULTS` (`pepLeftSupport: null`, entrées numériques à 0) et efface `outputs.pep`. `getActiveParameterOutput` renvoie `outputs.pep` pour la méthode PEP, ce qui alimente l'onglet 15 °C en mode « auto ».
 
-Le rapport PDF (`buildPepRows`) et l'export JSON (`buildPepMethodExport`) lisent `outputs.pep`, mais `canReportOrExport` reste faux avec PEP (`isParameterCalculationValid` renvoie faux) : aucun des deux ne peut encore être déclenché.
+Le rapport PDF (`buildPepRows`) et l'export JSON (`buildPepMethodExport`) lisent `outputs.pep`. Leurs boutons suivent la règle commune à PAPOTO et aux visées tangentes (RG.MES.EXP-BTN.1, RG.MES.RAP-BTN.1) : `canReportOrExport` est vrai quand le formulaire global et l'onglet affiché (`isParameterCalculationValid`, qui utilise `isPepDataValid` pour PEP) sont valides et que la mesure est enregistrée. Un résultat calculé n'est pas exigé : sans lui, l'export omet `calculatedParameter` et le rapport affiche `-`.
 
 ## Tests
 

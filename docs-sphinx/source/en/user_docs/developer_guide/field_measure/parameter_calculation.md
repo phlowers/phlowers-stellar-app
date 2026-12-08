@@ -155,10 +155,11 @@ Engine errors are logged and shown as an error toast (a generic message when no 
 | RG.PEP.CAL-BNT.2 / RES-CAD.1 | Results are shown only when the form is valid and `outputs.pep` is set; `updateField` resets `outputs.pep` to `null` on any edit |
 | RG.PEP.CRI-RES | 0.5% criterion shown as yes/no from `checkValidity` |
 | RG.PEP.ENR-BTN.1 | Any PEP input edit re-enables Save; `toUnsavedChangesComparable` applies `applyPepDefaults` so the defaults of a legacy measure are not seen as edits |
+| RG.PEP.RAP-BTN / EXP-BTN | Same rule as PAPOTO and tangent aiming (RG.MES.RAP-BTN.1, EXP-BTN.1): `isParameterCalculationValid` uses `isPepDataValid`, no calculated result required |
 
 When PEP is inactive, `CALCULUS_MODE_RESETTERS.pep` restores `PEP_INPUT_DEFAULTS` (`pepLeftSupport: null`, numeric inputs 0) and clears `outputs.pep`. `getActiveParameterOutput` returns `outputs.pep` for the PEP method, which feeds the 15°C tab in "auto" mode.
 
-The PDF report (`buildPepRows`) and the JSON export (`buildPepMethodExport`) read `outputs.pep`, but `canReportOrExport` stays false with PEP (`isParameterCalculationValid` returns false), so neither can be triggered yet.
+The PDF report (`buildPepRows`) and the JSON export (`buildPepMethodExport`) read `outputs.pep`. Their buttons follow the rule shared with PAPOTO and tangent aiming (RG.MES.EXP-BTN.1, RG.MES.RAP-BTN.1): `canReportOrExport` is true when the global form, the displayed tab (`isParameterCalculationValid`, which uses `isPepDataValid` for PEP) are valid and the measure is saved. A calculated result is not required: without it, the export omits `calculatedParameter` and the report shows `-`.
 
 ## Tests
 

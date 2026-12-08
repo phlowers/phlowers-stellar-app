@@ -136,7 +136,7 @@ Seul l'onglet **affiché** est contrôlé : pour vérifier un autre onglet, affi
 Pour la méthode **Visées tangentes**, `methodName` vaut `VISEES_TANGENTES` et `subMethodName` vaut `SUPPORT`, `INTERIEUR` ou `EXTERIEUR`. Le paramètre calculé est accompagné de son critère (`threshold` : 0,5 % pour PAPOTO, 1 % pour les visées tangentes ; `status` : critère respecté ou non). Le support de gauche est exporté avec le libellé affiché dans le formulaire.
 
 ```{note}
-La méthode **PEP** n'est pas encore disponible : son export sera ajouté avec la méthode.
+Pour la méthode **PEP**, le bloc `parameterCalculation` contient le support de gauche, la longueur et le dénivelé de portée, les trois points mesurés (X et Y), les paramètres 1, 2 et 3 et le paramètre calculé avec son critère (`threshold` : 0,5 %). Sans résultat calculé, les paramètres sont exportés vides.
 ```
 
 ## Conseils

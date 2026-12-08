@@ -711,14 +711,6 @@ describe('FieldMeasuringComponent', () => {
       expect(component.canReportOrExport()).toBe(false);
     });
 
-    it('should stay false with PEP on a valid terrain tab, and name the parameter calculation as the reason', async () => {
-      component.measureData.set({ ...validMeasure(), calculationMethod: 'pep' });
-      await component.onSave();
-      component.activeTab.set('terrainData');
-      expect(component.canReportOrExport()).toBe(false);
-      expect(component.reportExportBlockedReason()).toContain('field-measuring.report.blocked-invalid-tabs');
-    });
-
     it('should explain nothing when the buttons are active', async () => {
       component.measureData.set(validMeasure());
       await component.onSave();
@@ -790,6 +782,68 @@ describe('FieldMeasuringComponent', () => {
       await component.onSave();
       component.activeTab.set(tab);
       expect(component.canReportOrExport()).toBe(false);
+    });
+
+    describe('PEP method (same rule as PAPOTO and tangent aiming: RG.MES.EXP-BTN.1, RG.MES.RAP-BTN.1)', () => {
+      const validPep = () => ({
+        ...validMeasure(),
+        calculationMethod: 'pep' as const,
+        pepLeftSupport: '0',
+        lengthBetweenSightGD: 100,
+        elevationDifferenceBetweenSightGD: 5,
+        xSight1: 10,
+        xSight2: 20,
+        xSight3: 30,
+        ySight1: -1,
+        ySight2: -2,
+        ySight3: -3
+      });
+
+      it('should be true with valid PEP inputs once saved, without a calculated result', async () => {
+        component.measureData.set(validPep());
+        await component.onSave();
+        component.activeTab.set('parameterCalculation');
+        expect(component.measureData().outputs.pep).toBeNull();
+        expect(component.isParameterCalculationValid()).toBe(true);
+        expect(component.canReportOrExport()).toBe(true);
+        expect(component.reportExportBlockedReason()).toBeNull();
+      });
+
+      it('should stay true when a PEP result exists', async () => {
+        const base = validPep();
+        const pep = {
+          parameter: 1,
+          uncertainty: 1,
+          parameter_1: 1,
+          parameter_2: 1,
+          parameter_3: 1,
+          checkValidity: true
+        };
+        component.measureData.set({ ...base, outputs: { ...base.outputs, pep } });
+        await component.onSave();
+        component.activeTab.set('parameterCalculation');
+        expect(component.canReportOrExport()).toBe(true);
+      });
+
+      it.each([
+        ['without left support', { pepLeftSupport: null }],
+        ['with an input out of its bounds', { xSight1: 5001 }],
+        ['with an empty input', { ySight2: null }]
+      ] as const)('should be false %s, even once saved, and name the invalid tab', async (_label, invalid) => {
+        component.measureData.set({ ...validPep(), ...invalid });
+        await component.onSave();
+        component.activeTab.set('parameterCalculation');
+        expect(component.isParameterCalculationValid()).toBe(false);
+        expect(component.canReportOrExport()).toBe(false);
+        expect(component.reportExportBlockedReason()).toContain('field-measuring.report.blocked-invalid-tabs');
+      });
+
+      it('should be false when the PEP inputs are valid but not saved', () => {
+        component.measureData.set(validPep());
+        component.activeTab.set('parameterCalculation');
+        expect(component.canReportOrExport()).toBe(false);
+        expect(component.reportExportBlockedReason()).toContain('field-measuring.report.blocked-unsaved');
+      });
     });
 
     describe('manual 15°C tab (RG: all four fields required, uncertainties positive, cable temperature signed)', () => {
@@ -1155,28 +1209,6 @@ describe('FieldMeasuringComponent', () => {
       expect(saved?.ySight3).toBe(-5);
       expect(saved?.HL).toBeNull();
       expect(saved?.tangentSpanLength).not.toBe(400);
-    });
-
-    it('should keep the report and export inactive with PEP even when a result exists (RG.PEP.RAP-BTN.1, EXP-BTN.1)', async () => {
-      const base = createTestMeasureData({ name: 'Measure 1', calculationMethod: 'pep', pepLeftSupport: '0' });
-      component.measureData.set({
-        ...base,
-        outputs: {
-          ...base.outputs,
-          pep: {
-            parameter: 1,
-            uncertainty: 1,
-            parameter_1: 1,
-            parameter_2: 1,
-            parameter_3: 1,
-            checkValidity: true
-          }
-        }
-      });
-      await component.onSave();
-      component.activeTab.set('parameterCalculation');
-      expect(component.isParameterCalculationValid()).toBe(false);
-      expect(component.canReportOrExport()).toBe(false);
     });
   });
 
