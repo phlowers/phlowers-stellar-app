@@ -10,6 +10,7 @@ import { PEP_FIELD_RULES } from '@features/studio/field-measuring/presentation/c
 import { PepNumericField } from '@features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.interfaces';
 import { NumberInputErrorParams } from '@shared/helpers/formErrors.interfaces';
 import { formatSupportNumber } from '@shared/helpers/formatSupportNumber';
+import { Task, TaskInputs } from '@services/worker_python/tasks/types';
 
 const hasValidDecimals = (value: number, decimals: number): boolean =>
   Number.isInteger(Number((value * 10 ** decimals).toFixed(6)));
@@ -73,4 +74,20 @@ export const applyPepDefaults = (data: FieldMeasure, defaultLeftSupport: string 
   ...data,
   ...Object.fromEntries((Object.keys(PEP_FIELD_RULES) as PepNumericField[]).map((field) => [field, data[field] ?? 0])),
   pepLeftSupport: data.pepLeftSupport ?? defaultLeftSupport
+});
+
+/**
+ * Inputs of `Task.calculatePep` read from the measure; an empty input counts as 0.
+ * @param data - The field measure
+ * @returns The span and the three measured points sent to the engine
+ */
+export const buildPepTaskInputs = (data: FieldMeasure): TaskInputs[Task.calculatePep] => ({
+  spanLength: data.lengthBetweenSightGD || 0,
+  elevationDifference: data.elevationDifferenceBetweenSightGD || 0,
+  x1: data.xSight1 || 0,
+  z1: data.ySight1 || 0,
+  x2: data.xSight2 || 0,
+  z2: data.ySight2 || 0,
+  x3: data.xSight3 || 0,
+  z3: data.ySight3 || 0
 });

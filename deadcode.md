@@ -4,6 +4,14 @@
 
 ## Pending review
 
+### Unused `PEP_MOCK_RESULT` (PEP form)
+
+- **Sources**: `src/app/features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.constantes.ts` (`PEP_MOCK_RESULT`).
+- **Evidence**: `PepComponent.calculate` now runs `Task.calculatePep` (`stellar_engine/tools/pep.py`); no production code or spec imports the mock any more (`pep.component.spec.ts` defines its own `PEP_RESULT`).
+- **Removal impact**: Remove the constant and the `PepResult` import of `pep.constantes.ts` if it becomes unused; `PEP_FIELD_RULES` and `PEP_SIGHTS` stay used.
+- **Detected on**: 2026-12-08.
+- **Status**: PENDING REVIEW; deletion requires user validation.
+
 ### Unused `LoadFormsService.deleteSpanLoad`
 
 - **Sources**: `src/app/features/studio/loads/presentation/services/loadForms.service.ts` (`deleteSpanLoad`) and its `describe('deleteSpanLoad')` block in `loadForms.service.spec.ts`.

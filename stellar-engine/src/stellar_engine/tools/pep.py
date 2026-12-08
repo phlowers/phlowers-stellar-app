@@ -5,31 +5,78 @@
 # SPDX-License-Identifier: MPL-2.0
 
 
-import logging
-
 from mechaphlowers.data.measures import (
     PepParameterMeasure,
 )
+from mechaphlowers.entities.errors import MechaphlowersValueError
 
-from stellar_engine.utils import make_debug_log
+from stellar_engine.entities.errors import (
+    PepParameterOutOfRangeError,
+    PepPointNearSupportError,
+    PepPointOutOfSpanError,
+)
 
-logger = logging.getLogger("stellar_engine")
-debug_log = make_debug_log(logger, prefix="API")
+# Accepted range of the PEP parameters, in meters (RG.PEP.PAR-RES.1).
+# Single source of truth: not duplicated on the TypeScript side.
+PEP_PARAMETER_MIN = 20
+PEP_PARAMETER_MAX = 5000
 
 
-@debug_log
 def calculate_pep(inputs):
+    """Calculate the PEP parameter from three points measured on the cable.
+
+    Args:
+        inputs: dict with `spanLength`, `elevationDifference` and the measured
+            points `x1`, `z1`, `x2`, `z2`, `x3`, `z3` (meters).
+
+    Returns:
+        dict with `parameter`, `parameter_1`, `parameter_2`, `parameter_3`,
+        `uncertainty` (relative error, a fraction) and `checkValidity`.
+
+    Raises:
+        PepPointOutOfSpanError: a measured point is not strictly inside the span.
+        PepPointNearSupportError: a measured point is in the forbidden zone
+            near a support.
+        PepParameterOutOfRangeError: a parameter is outside
+            [PEP_PARAMETER_MIN, PEP_PARAMETER_MAX].
+    """
     pep = PepParameterMeasure()
-    pep(
-        span_length=inputs['spanLength'],
-        elevation_difference=inputs['elevationDifference'],
-        x1=inputs['x1'],
-        z1=inputs['z1'],
-        x2=inputs['x2'],
-        z2=inputs['z2'],
-        x3=inputs['x3'],
-        z3=inputs['z3'],
-    )
+    try:
+        pep(
+            span_length=inputs['spanLength'],
+            elevation_difference=inputs['elevationDifference'],
+            x1=inputs['x1'],
+            z1=inputs['z1'],
+            x2=inputs['x2'],
+            z2=inputs['z2'],
+            x3=inputs['x3'],
+            z3=inputs['z3'],
+        )
+    except MechaphlowersValueError as error:
+        # Subclasses (e.g. ShapeError) are not about the point position: keep them as is.
+        if type(error) is not MechaphlowersValueError:
+            raise
+        raise PepPointOutOfSpanError(str(error)) from error
+    except UserWarning as error:
+        # mechaphlowers raises (not warns) a UserWarning for a point in the forbidden zone.
+        raise PepPointNearSupportError(str(error)) from error
+
+    parameters = {
+        "parameter": pep.parameter,
+        "p1": pep.p1,
+        "p2": pep.p2,
+        "p3": pep.p3,
+    }
+    # Negated chained comparison so that NaN is rejected too.
+    if any(
+        not (PEP_PARAMETER_MIN <= value <= PEP_PARAMETER_MAX)
+        for value in parameters.values()
+    ):
+        raise PepParameterOutOfRangeError(
+            f"PEP parameters must be between {PEP_PARAMETER_MIN} and "
+            f"{PEP_PARAMETER_MAX}, got {parameters}"
+        )
+
     return {
         "parameter": pep.parameter,
         "parameter_1": pep.p1,

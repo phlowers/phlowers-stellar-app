@@ -217,7 +217,13 @@ export enum PythonErrorCode {
   // Raised when a conformity input (ground slicing, forest trenches...) is missing or invalid
   ConformityInputError = 'ConformityInputError',
   // Hidden engine options were overloaded (set from the console)
-  EngineConfigWarning = 'EngineConfigWarning'
+  EngineConfigWarning = 'EngineConfigWarning',
+  // Raised when a PEP measured point is not strictly inside the span
+  PepPointOutOfSpanError = 'PepPointOutOfSpanError',
+  // Raised when a PEP measured point is in the forbidden zone near a support
+  PepPointNearSupportError = 'PepPointNearSupportError',
+  // Raised when a calculated PEP parameter is outside the accepted range (RG.PEP.PAR-RES.1)
+  PepParameterOutOfRangeError = 'PepParameterOutOfRangeError'
 }
 
 /**
@@ -1167,7 +1173,7 @@ export interface TaskOutputs {
   [Task.calculatePapoto]: PapotoResult;
   // Output from calculateTangentAiming task
   [Task.calculateTangentAiming]: TangentAimingSupportResult;
-  // Output from calculatePapoto task
+  // Output from calculatePep task
   [Task.calculatePep]: PepResult;
   // Output from calculateGuying task
   [Task.calculateGuying]: {

@@ -24,11 +24,10 @@ export const PEP_FIELD_RULES: Record<PepNumericField, { min: number; max: number
 };
 
 /**
- * Mocked PEP result, returned whatever the inputs: the engine has no PEP calculation yet.
- * ponytail: replace by a `Task.calculatePep` call once the engine implements PEP.
+ * Unused since `PepComponent.calculate` runs `Task.calculatePep`; kept until its removal is validated
+ * (see "Unused `PEP_MOCK_RESULT`" in `deadcode.md`).
  */
 export const PEP_MOCK_RESULT: PepResult = {
-  // TODO: remove
   parameter: 2000,
   uncertainty: 5,
   parameter_1: 1990,

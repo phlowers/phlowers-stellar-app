@@ -205,6 +205,21 @@ describe('Task handlers', () => {
         'mechaphlowers.entities.errors.EstimateOnSplitSupportError: Span 0 is split by a virtual support',
         'EstimateOnSplitSupportError',
         'CALCULATION_ERROR'
+      ],
+      [
+        'stellar_engine.entities.errors.PepPointOutOfSpanError: Point x1 is not strictly inside the span',
+        'PepPointOutOfSpanError',
+        'CALCULATION_ERROR'
+      ],
+      [
+        'stellar_engine.entities.errors.PepPointNearSupportError: Point x1 is in the forbidden zone',
+        'PepPointNearSupportError',
+        'CALCULATION_ERROR'
+      ],
+      [
+        'stellar_engine.entities.errors.PepParameterOutOfRangeError: PEP parameters must be between 20 and 5000',
+        'PepParameterOutOfRangeError',
+        'CALCULATION_ERROR'
       ]
     ])('should extract the estimation error code from "%s"', async (rawText, code, taskError) => {
       vi.spyOn(console, 'error').mockReturnValue(undefined);

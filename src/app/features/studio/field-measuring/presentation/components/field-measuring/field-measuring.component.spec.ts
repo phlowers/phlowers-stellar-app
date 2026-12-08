@@ -1166,9 +1166,9 @@ describe('FieldMeasuringComponent', () => {
           pep: {
             parameter: 1,
             uncertainty: 1,
-            parameter_1_2: 1,
-            parameter_2_3: 1,
-            parameter_1_3: 1,
+            parameter_1: 1,
+            parameter_2: 1,
+            parameter_3: 1,
             checkValidity: true
           }
         }

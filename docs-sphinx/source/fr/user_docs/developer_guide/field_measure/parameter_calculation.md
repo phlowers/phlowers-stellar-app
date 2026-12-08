@@ -2,7 +2,7 @@
 
 ## Objectif
 
-L'onglet **Calcul du paramètre** fournit des méthodes de mesure de terrain pour calculer le paramètre électrique de fléchage à partir d'observations d'angle et de distance sur site. Les méthodes **PAPOTO** et **Tangent Aiming** (variantes Support, Intérieur, Extérieur ; voir {doc}`tangent_aiming`) sont implémentées ; la méthode PEP dispose de son formulaire et de l'affichage de ses résultats, mais son résultat est simulé (`PEP_MOCK_RESULT`) tant que le moteur n'implémente pas le calcul.
+L'onglet **Calcul du paramètre** fournit des méthodes de mesure de terrain pour calculer le paramètre électrique de fléchage à partir d'observations d'angle et de distance sur site. Les méthodes **PAPOTO** et **Tangent Aiming** (variantes Support, Intérieur, Extérieur ; voir {doc}`tangent_aiming`) sont implémentées ; la méthode PEP est calculée par le moteur (`Task.calculatePep`).
 
 Le paramètre calculé alimente ensuite l'onglet **Paramètre à 15 °C sans vent** en mode « auto », qui utilise le paramètre et l'incertitude de la méthode retenue (`getActiveParameterOutput()` : `outputs.papoto` ou les `outputs.tangentAiming*` de la variante sélectionnée) pour effectuer les calculs thermiques suivants.
 
@@ -17,7 +17,7 @@ L'onglet de calcul du paramètre est implémenté par les composants suivants (c
   - Champs de saisie pour la longueur de portée, la différence d'altitude et 12 angles (HL, H1–H3, HR, VL, V1–V3, VR)
   - Boîte de dialogue d'aide avec guidance visuelle (`papoto-help.webp`)
   - Section de résultats (paramètre, incertitude, paramètres 1–2, 2–3, 1–3, critère de validité à 0,5 %)
-- **Formulaire PEP** : `presentation/components/calculus-setting/pep/pep.component.ts` (résultat simulé), avec `pep.helpers.ts` (validation, options de support, valeurs par défaut), `pep.constantes.ts` (`PEP_FIELD_RULES`, `PEP_MOCK_RESULT`, `PEP_SIGHTS`) et `pep.interfaces.ts`
+- **Formulaire PEP** : `presentation/components/calculus-setting/pep/pep.component.ts`, avec `pep.helpers.ts` (validation, options de support, valeurs par défaut), `pep.constantes.ts` (`PEP_FIELD_RULES`, `PEP_SIGHTS`) et `pep.interfaces.ts`
 - **Modèle de domaine** : `domain/types.ts` (exporte l'interface `FieldMeasure` avec les champs PAPOTO et `PapotoResult`)
 - **Helpers** : `presentation/helpers.ts` et `presentation/constants.ts`
 - **Mesure de terrain principale** : `presentation/components/field-measuring/field-measuring.component.ts` (cycle de vie, validation, synchronisation des onglets)
@@ -133,7 +133,16 @@ Une fois la mesure enregistrée (voir {doc}`terrain_data`), les entrées et le r
 
 ## Méthode PEP
 
-Le formulaire PEP (`PepComponent`) écrit dans `measureData` (`model` bidirectionnel). Aucune tâche Python n'existe encore : `calculate()` stocke `PEP_MOCK_RESULT` dans `outputs.pep` (forme `PapotoResult`), quelles que soient les entrées. À remplacer par un appel `Task.calculatePep` quand le moteur implémentera PEP.
+Le formulaire PEP (`PepComponent`) écrit dans `measureData` (`model` bidirectionnel). `calculate()` efface `outputs.pep`, exécute `Task.calculatePep` (`calculate_pep` dans `stellar_engine/tools/pep.py`, entrées construites par `buildPepTaskInputs`) et stocke le `PepResult` dans `outputs.pep`. Le bouton est désactivé et la zone de résultats marquée `aria-busy` pendant le calcul du moteur. Un résultat est ignoré si la mesure, le support de gauche ou une entrée a changé entre-temps.
+
+Les erreurs du moteur sont journalisées et affichées dans un toast d'erreur (message générique si aucun code n'est reconnu, ou si la tâche est rejetée) :
+
+| Erreur Python | Cause |
+|---|---|
+| `PepPointOutOfSpanError` | Un X mesuré n'est pas strictement dans la portée (`0 < X < longueur de portée` ; `X = 0` ou `X = longueur de portée` inclus). Le formulaire ne le valide pas |
+| `PepPointNearSupportError` | Un X mesuré est dans la zone interdite près d'un support (10 % de la longueur de portée) |
+| `PepParameterOutOfRangeError` | Un paramètre (`parameter`, `parameter_1` à `parameter_3`) est hors de 20 à 5000 m (RG.PEP.PAR-RES.1) ; la plage n'existe que dans `pep.py` (`PEP_PARAMETER_MIN`, `PEP_PARAMETER_MAX`) |
+| `ConvergenceError` | La recherche du moteur n'a pas convergé |
 
 | Règle | Comportement |
 |---|---|

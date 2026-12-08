@@ -242,8 +242,8 @@ export class FieldMeasuringComponent implements OnDestroy {
   readonly isTangentAimingMethod = computed(() => !!TANGENT_AIMING_MODES[this.measureData().calculationMethod]);
 
   /**
-   * Validity of the "Parameter calculation" tab (RG.MES.EXP-BTN.2). Only the PAPOTO method has an
-   * implemented form to validate; the other methods (placeholders) are always considered valid.
+   * Validity of the "Parameter calculation" tab (RG.MES.EXP-BTN.2): the tangent aiming and PAPOTO inputs must be
+   * valid, and the PEP method is never reportable or exportable (RG.PEP.RAP-BTN.1, EXP-BTN.1).
    */
   readonly isParameterCalculationValid = computed(() => {
     const measureData = this.measureData();
@@ -257,7 +257,7 @@ export class FieldMeasuringComponent implements OnDestroy {
     return measureData.calculationMethod !== 'papoto' || isPapotoDataValid(measureData);
   });
 
-  /** PEP has no real result to report or export yet, whatever the displayed tab (RG.PEP.RAP-BTN.1, EXP-BTN.1). */
+  /** Report and export stay inactive with the PEP method in this scope, whatever the displayed tab (RG.PEP.RAP-BTN.1, EXP-BTN.1). */
   private readonly isParameterMethodReportable = computed(() => this.measureData().calculationMethod !== 'pep');
 
   /** Validity of the "Temperature calculation" tab (RG.MES.EXP-BTN.2). */

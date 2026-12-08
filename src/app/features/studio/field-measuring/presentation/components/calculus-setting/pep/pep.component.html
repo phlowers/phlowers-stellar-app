@@ -172,13 +172,19 @@
 </div>
 
 <div class="text-right">
-  <button app-btn (click)="calculate()" [disabled]="!isFormValid()" data-testid="pep-calculate-btn">
+  <button
+    app-btn
+    (click)="calculate()"
+    [btnLoading]="isCalculating()"
+    [disabled]="!isFormValid() || isCalculating()"
+    data-testid="pep-calculate-btn"
+  >
     <app-icon icon="rocket_launch" />
     <ng-container>{{ 'common.calculate' | transloco }}</ng-container>
   </button>
 </div>
 
-<output class="block">
+<output class="block" [attr.aria-busy]="isCalculating()">
   @if (isFormValid() && measureData().outputs.pep; as result) {
     <div class="pep__results" animate.enter="anim-expand-height" animate.leave="anim-collapse-height">
       <h2 class="pep__results__title">{{ 'common.results' | transloco }}</h2>

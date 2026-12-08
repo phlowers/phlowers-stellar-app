@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The **Parameter Calculation** tab provides field measurement methods to compute the electrical sag parameter from on-site angle and distance observations. The **PAPOTO** and **Tangent Aiming** methods (Support, Interior and Exterior variants; see {doc}`tangent_aiming`) are implemented; the PEP method has its form and its result display, but its result is mocked (`PEP_MOCK_RESULT`) until the engine implements the calculation.
+The **Parameter Calculation** tab provides field measurement methods to compute the electrical sag parameter from on-site angle and distance observations. The **PAPOTO** and **Tangent Aiming** methods (Support, Interior and Exterior variants; see {doc}`tangent_aiming`) are implemented; the PEP method is calculated by the engine (`Task.calculatePep`).
 
 The computed parameter feeds the **Parameter at 15°C without wind** tab in "auto" mode, which uses the parameter and uncertainty of the retained method (`getActiveParameterOutput()`: `outputs.papoto` or the `outputs.tangentAiming*` of the selected variant) to perform subsequent thermal calculations.
 
@@ -17,7 +17,7 @@ The parameter calculation tab is implemented by the following components (relati
   - Input fields for span length, elevation difference, and 12 angles (HL, H1–H3, HR, VL, V1–V3, VR)
   - Help dialog with visual guidance (`papoto-help.webp` image)
   - Results section (parameter, uncertainty, parameters 1–2, 2–3, 1–3, 0.5% validity criterion)
-- **PEP form**: `presentation/components/calculus-setting/pep/pep.component.ts` (mocked result), with `pep.helpers.ts` (validation, support options, defaults), `pep.constantes.ts` (`PEP_FIELD_RULES`, `PEP_MOCK_RESULT`, `PEP_SIGHTS`) and `pep.interfaces.ts`
+- **PEP form**: `presentation/components/calculus-setting/pep/pep.component.ts`, with `pep.helpers.ts` (validation, support options, defaults), `pep.constantes.ts` (`PEP_FIELD_RULES`, `PEP_SIGHTS`) and `pep.interfaces.ts`
 - **Domain model**: `domain/types.ts` (exports `FieldMeasure` interface with PAPOTO fields and `PapotoResult`)
 - **Helpers**: `presentation/helpers.ts` and `presentation/constants.ts`
 - **Main field measuring**: `presentation/components/field-measuring/field-measuring.component.ts` (lifecycle, validation, tab synchronization)
@@ -133,7 +133,16 @@ Once the measure is saved (see {doc}`terrain_data`), the PAPOTO inputs and resul
 
 ## PEP Method
 
-The PEP form (`PepComponent`) writes into `measureData` (two-way `model`). No Python task exists yet: `calculate()` stores `PEP_MOCK_RESULT` in `outputs.pep` (`PapotoResult` shape), whatever the inputs. Replace it by a `Task.calculatePep` call once the engine implements PEP.
+The PEP form (`PepComponent`) writes into `measureData` (two-way `model`). `calculate()` clears `outputs.pep`, runs `Task.calculatePep` (`calculate_pep` in `stellar_engine/tools/pep.py`, inputs built by `buildPepTaskInputs`) and stores the `PepResult` in `outputs.pep`. The button is disabled and the results area flagged `aria-busy` while the engine computes. A result is dropped when the measure, the left support or an input changed in the meantime.
+
+Engine errors are logged and shown as an error toast (a generic message when no code is recognized, or when the task is rejected):
+
+| Python error | Cause |
+|---|---|
+| `PepPointOutOfSpanError` | A measured X is not strictly inside the span (`0 < X < span length`; `X = 0` or `X = span length` included). The form does not validate it |
+| `PepPointNearSupportError` | A measured X is in the forbidden zone near a support (10 % of the span length) |
+| `PepParameterOutOfRangeError` | A parameter (`parameter`, `parameter_1` to `parameter_3`) is outside 20–5000 m (RG.PEP.PAR-RES.1); the range lives in `pep.py` only (`PEP_PARAMETER_MIN`, `PEP_PARAMETER_MAX`) |
+| `ConvergenceError` | The engine search did not converge |
 
 | Rule | Behaviour |
 |---|---|

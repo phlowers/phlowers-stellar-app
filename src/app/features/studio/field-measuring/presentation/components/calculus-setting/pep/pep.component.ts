@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, model, signal } from '@angular/core';
+import { LoggerService } from '@core/services/logger/logger.service';
+import { NotificationService } from '@core/services/notification/notification.service';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
@@ -6,15 +8,20 @@ import { InputTextModule } from 'primeng/inputtext';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { MessageModule } from 'primeng/message';
-import { TranslocoModule } from '@jsverse/transloco';
+import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
 import { ButtonComponent } from '@shared/components/atoms/button/button.component';
 import { FieldMeasure } from '@features/studio/field-measuring/domain/types';
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
+import { Task } from '@services/worker_python/tasks/types';
+import { formatPythonError } from '@services/worker_python/tasks/python-error-messages';
 import { clearAutoParameter15C } from '@features/studio/field-measuring/presentation/helpers';
 import { PlotService } from '@services/plot/plot.service';
 import { PlotSpanService } from '@services/plot/plot-span.service';
-import { getCalculatedSpanLength } from '@features/studio/field-measuring/presentation/components/calculus-setting/tangent-aiming-common/tangent-aiming-common.helpers';
+import {
+  getCalculatedSpanLength,
+  getCalculationContextKey
+} from '@features/studio/field-measuring/presentation/components/calculus-setting/tangent-aiming-common/tangent-aiming-common.helpers';
 import {
   PEP_FIELD_RULES,
   PEP_SIGHTS
@@ -22,11 +29,15 @@ import {
 import { PepNumericField } from '@features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.interfaces';
 import {
   buildPepSupportOptions,
+  buildPepTaskInputs,
   getPepFieldError,
   isPepDataValid
 } from '@features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.helpers';
-import { Task } from '@src/app/core/services/worker_python/tasks/types';
 
+/**
+ * Form of the PEP (Points d'Egalisation des Paramètres) calculation, which runs `Task.calculatePep`.
+ * Engine errors are shown as a toast.
+ */
 @Component({
   selector: 'app-pep',
   imports: [
@@ -45,7 +56,6 @@ import { Task } from '@src/app/core/services/worker_python/tasks/types';
   styleUrl: './pep.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-/** Form of the PEP (Points d'Egalisation des Paramètres) calculation. The result is mocked until the engine implements PEP. */
 export class PepComponent {
   /** Field measure data model bound two-way. */
   measureData = model.required<FieldMeasure>();
@@ -53,6 +63,9 @@ export class PepComponent {
   private readonly spanService = inject(PlotSpanService);
   private readonly plotService = inject(PlotService);
   private readonly workerPythonService = inject(WorkerPythonService);
+  private readonly logger = inject(LoggerService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly translocoService = inject(TranslocoService);
 
   readonly sights = PEP_SIGHTS;
 
@@ -60,7 +73,6 @@ export class PepComponent {
 
   readonly leftSupportOptions = computed(() => buildPepSupportOptions(this.supports()));
 
-  pepError = signal<boolean>(false);
   readonly isCalculating = signal(false);
 
   readonly isFormValid = computed(() => isPepDataValid(this.measureData()));
@@ -95,36 +107,45 @@ export class PepComponent {
     );
   }
 
+  /**
+   * Runs the PEP calculation on the current inputs. The previous result is cleared first. An engine error, or a
+   * rejected task, is logged and shown as a toast, and leaves the result empty. A result is dropped when the measure,
+   * the left support or an input changed while the engine was computing.
+   */
   async calculate() {
-    if (!this.isFormValid()) return;
-    this.pepError.set(false);
-    const data = this.measureData();
-    this.measureData.update((d) => ({
-      ...d,
-      outputs: { ...d.outputs, pep: null }
-    }));
+    if (!this.isFormValid() || this.isCalculating()) return;
+    const contextKey = this.getContextKey(this.measureData());
+    this.measureData.update((d) => ({ ...d, outputs: { ...d.outputs, pep: null } }));
     this.isCalculating.set(true);
     try {
-      const inputs = {
-        spanLength: data.lengthBetweenSightGD || 0,
-        elevationDifference: data.elevationDifferenceBetweenSightGD || 0,
-        x1: data.xSight1 || 0,
-        z1: data.ySight1 || 0,
-        x2: data.xSight2 || 0,
-        z2: data.ySight2 || 0,
-        x3: data.xSight3 || 0,
-        z3: data.ySight3 || 0
-      };
-      const { result, error } = await this.workerPythonService.runTask(Task.calculatePep, inputs);
-      if (error) {
-        this.pepError.set(true);
+      const { result, error, diagnostics } = await this.workerPythonService.runTask(
+        Task.calculatePep,
+        buildPepTaskInputs(this.measureData())
+      );
+      if (error || !result) {
+        this.logger.error('Failed to calculate the PEP parameter', error);
+        this.notifyFailure(diagnostics.find((d) => d.origin === 'exception')?.code ?? null);
+        return;
       }
-      this.measureData.update((d) => ({
-        ...d,
-        outputs: { ...d.outputs, pep: result }
-      }));
+      if (this.getContextKey(this.measureData()) !== contextKey) return;
+      this.measureData.update((d) => ({ ...d, outputs: { ...d.outputs, pep: result } }));
+    } catch (error) {
+      this.logger.error('Failed to calculate the PEP parameter', error);
+      this.notifyFailure(null);
     } finally {
       this.isCalculating.set(false);
     }
+  }
+
+  /** Identity of a calculation request: a result only belongs to the measure, left support and inputs it was computed from. */
+  private getContextKey(data: FieldMeasure): string {
+    return getCalculationContextKey(data, JSON.stringify([data.pepLeftSupport, buildPepTaskInputs(data)]));
+  }
+
+  /** Toast of the engine error matching the code, or the generic error message. */
+  private notifyFailure(code: Parameters<typeof formatPythonError>[0]): void {
+    this.notificationService.error(
+      formatPythonError(code, this.translocoService) ?? this.translocoService.translate('common.error-occurred-label')
+    );
   }
 }
