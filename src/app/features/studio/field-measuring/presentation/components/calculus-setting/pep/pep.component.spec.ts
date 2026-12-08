@@ -12,11 +12,13 @@ import { PlotSpanService } from '@services/plot/plot-span.service';
 import { FieldMeasure } from '@features/studio/field-measuring/domain/types';
 
 import { TranslocoTestingModule } from '@jsverse/transloco';
+import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 
 describe('Pep component', () => {
   let fixture: ComponentFixture<PepComponent>;
   let componentRef: ComponentRef<PepComponent>;
   let component: PepComponent;
+  let workerPythonServiceMock: vi.Mocked<WorkerPythonService>;
 
   const getByTestId = (testId: string): HTMLElement | null =>
     fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
@@ -30,6 +32,10 @@ describe('Pep component', () => {
   };
 
   beforeEach(async () => {
+    workerPythonServiceMock = {
+      runTask: vi.fn()
+    } as unknown as vi.Mocked<WorkerPythonService>;
+
     await TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
@@ -55,7 +61,8 @@ describe('Pep component', () => {
           useValue: {
             litData: signal({ output_parameters: { span_length: [100, 150, 200], elevation: [5.5, 10.75, -3.25] } })
           }
-        }
+        },
+        { provide: WorkerPythonService, useValue: workerPythonServiceMock },
       ]
     }).compileComponents();
 
