@@ -42,6 +42,7 @@ export type {
   FieldMeasureOutputs,
   PapotoResult,
   TangentAimingSupportResult,
+  PepResult,
   TemperatureCalculationResult,
   Parameter15CResult,
   ManualParameterCalculation15CWithoutWind

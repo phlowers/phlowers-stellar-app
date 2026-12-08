@@ -5,7 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { PapotoResult } from '@features/studio/field-measuring/domain/types';
+import { PepResult } from '@features/studio/field-measuring/domain/types';
 import {
   PepNumericField,
   PepSight
@@ -27,12 +27,13 @@ export const PEP_FIELD_RULES: Record<PepNumericField, { min: number; max: number
  * Mocked PEP result, returned whatever the inputs: the engine has no PEP calculation yet.
  * ponytail: replace by a `Task.calculatePep` call once the engine implements PEP.
  */
-export const PEP_MOCK_RESULT: PapotoResult = {
+export const PEP_MOCK_RESULT: PepResult = {
+  // TODO: remove
   parameter: 2000,
   uncertainty: 5,
-  parameter_1_2: 1990,
-  parameter_2_3: 2010,
-  parameter_1_3: 2000,
+  parameter_1: 1990,
+  parameter_2: 2010,
+  parameter_3: 2000,
   checkValidity: true
 };
 

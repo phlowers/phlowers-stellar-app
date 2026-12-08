@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, model, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
@@ -10,13 +10,13 @@ import { TranslocoModule } from '@jsverse/transloco';
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
 import { ButtonComponent } from '@shared/components/atoms/button/button.component';
 import { FieldMeasure } from '@features/studio/field-measuring/domain/types';
+import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 import { clearAutoParameter15C } from '@features/studio/field-measuring/presentation/helpers';
 import { PlotService } from '@services/plot/plot.service';
 import { PlotSpanService } from '@services/plot/plot-span.service';
 import { getCalculatedSpanLength } from '@features/studio/field-measuring/presentation/components/calculus-setting/tangent-aiming-common/tangent-aiming-common.helpers';
 import {
   PEP_FIELD_RULES,
-  PEP_MOCK_RESULT,
   PEP_SIGHTS
 } from '@features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.constantes';
 import { PepNumericField } from '@features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.interfaces';
@@ -25,6 +25,7 @@ import {
   getPepFieldError,
   isPepDataValid
 } from '@features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.helpers';
+import { Task } from '@src/app/core/services/worker_python/tasks/types';
 
 @Component({
   selector: 'app-pep',
@@ -51,12 +52,16 @@ export class PepComponent {
 
   private readonly spanService = inject(PlotSpanService);
   private readonly plotService = inject(PlotService);
+  private readonly workerPythonService = inject(WorkerPythonService);
 
   readonly sights = PEP_SIGHTS;
 
   private readonly supports = computed(() => this.spanService.section()?.supports ?? []);
 
   readonly leftSupportOptions = computed(() => buildPepSupportOptions(this.supports()));
+
+  pepError = signal<boolean>(false);
+  readonly isCalculating = signal(false);
 
   readonly isFormValid = computed(() => isPepDataValid(this.measureData()));
 
@@ -90,8 +95,39 @@ export class PepComponent {
     );
   }
 
-  calculate() {
+  async calculate() {
     if (!this.isFormValid()) return;
-    this.measureData.update((d) => ({ ...d, outputs: { ...d.outputs, pep: PEP_MOCK_RESULT } }));
+    this.pepError.set(false);
+    const data = this.measureData();
+    this.measureData.update((d) => ({
+      ...d,
+      outputs: { ...d.outputs, pep: null }
+    }));
+    this.isCalculating.set(true);
+    try {
+      const inputs = {
+        spanLength: data.lengthBetweenSightGD || 0,
+        elevationDifference: data.elevationDifferenceBetweenSightGD || 0,
+        x1: data.xSight1 || 0,
+        z1: data.ySight1 || 0,
+        x2: data.xSight2 || 0,
+        z2: data.ySight2 || 0,
+        x3: data.xSight3 || 0,
+        z3: data.ySight3 || 0
+      };
+      console.log('inputs:', inputs);
+
+      const { result, error } = await this.workerPythonService.runTask(Task.calculatePep, inputs);
+      if (error) {
+        this.pepError.set(true);
+      }
+      console.log('result', result);
+      this.measureData.update((d) => ({
+        ...d,
+        outputs: { ...d.outputs, pep: result }
+      }));
+    } finally {
+      this.isCalculating.set(false);
+    }
   }
 }

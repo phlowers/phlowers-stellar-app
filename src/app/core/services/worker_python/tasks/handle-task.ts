@@ -60,6 +60,10 @@ const tasks: Record<
     function: 'calculate_tangent_aiming',
     externalPackages: []
   },
+  [Task.calculatePep]: {
+    function: 'calculate_pep',
+    externalPackages: []
+  },
   [Task.calculateGuying]: {
     function: 'calculate_guying',
     externalPackages: []

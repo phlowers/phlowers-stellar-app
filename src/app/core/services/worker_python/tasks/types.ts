@@ -16,7 +16,8 @@ import {
   Section,
   SkyCover,
   SpanLoad,
-  TangentAimingSupportResult
+  TangentAimingSupportResult,
+  PepResult
 } from '@shared/domain';
 import { View } from '@shared/types/plot.types';
 import { Obstacle } from '@shared/domain/models/obstacle.model';
@@ -44,6 +45,8 @@ export enum Task {
   calculatePapoto = 'calculatePapoto',
   // Calculate the parameter by tangent aiming (ground measurement)
   calculateTangentAiming = 'calculateTangentAiming',
+  // Calculate PEP (field measurement) parameters
+  calculatePep = 'calculatePep',
   // Calculate guying forces and angles
   calculateGuying = 'calculateGuying',
   // Calculate sighting angles at mid-span sag for cable adjustment
@@ -420,6 +423,17 @@ export interface TaskInputs {
     spanLength: number;
     inputHeight: number;
     distance: number;
+  };
+  // Inputs for calculatePep task
+  [Task.calculatePep]: {
+    spanLength: number;
+    elevationDifference: number;
+    x1: number;
+    z1: number;
+    x2: number;
+    z2: number;
+    x3: number;
+    z3: number;
   };
   // Inputs for calculateGuying task
   [Task.calculateGuying]: {
@@ -1153,6 +1167,8 @@ export interface TaskOutputs {
   [Task.calculatePapoto]: PapotoResult;
   // Output from calculateTangentAiming task
   [Task.calculateTangentAiming]: TangentAimingSupportResult;
+  // Output from calculatePapoto task
+  [Task.calculatePep]: PepResult;
   // Output from calculateGuying task
   [Task.calculateGuying]: {
     tensionInGuy: number;
