@@ -63,7 +63,12 @@ export const appRoutes: Routes = [
       },
       {
         path: 'instruction-manual',
-        title: 'common.instruction-manual-label',
+        redirectTo: 'documentation',
+        pathMatch: 'full'
+      },
+      {
+        path: 'documentation',
+        title: 'common.documentation-label',
         loadChildren: () =>
           import('@features/instruction-manual/presentation/instruction-manual.routes').then(
             (m) => m.instructionManualRoutes

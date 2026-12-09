@@ -1,45 +1,105 @@
 <section class="instruction-manual">
   <app-card class="instruction-manual__card instruction-manual__card--intro" role="article">
     <h1>{{ 'instruction-manual.intro-title' | transloco }}</h1>
-    <p>{{ 'instruction-manual.intro-text' | transloco }}</p>
+    <p>{{ 'instruction-manual.intro-text' | transloco: { appName } }}</p>
   </app-card>
 
-  <app-card class="instruction-manual__card instruction-manual__card--item" role="article" data-testid="pdf-card">
-    <h2>{{ 'instruction-manual.pdf-title' | transloco }}</h2>
-    <dl class="instruction-manual__details">
-      <dt>{{ 'instruction-manual.pdf-file-name-label' | transloco }}</dt>
-      <dd data-testid="pdf-file-name">{{ pdfFileName }}</dd>
-      <dt>{{ 'instruction-manual.pdf-size-label' | transloco }}</dt>
-      <dd data-testid="pdf-size">{{ pdfSize() ?? '—' }}</dd>
-      <dt>{{ 'instruction-manual.pdf-update-date-label' | transloco }}</dt>
-      <dd data-testid="pdf-update-date">{{ (pdfInfo().lastModified | date: 'dd/MM/yyyy') ?? '—' }}</dd>
-    </dl>
-    <a [href]="pdfUrl()" [attr.download]="pdfFileName" app-btn data-testid="pdf-download-btn">
-      <app-icon icon="download" />
-      {{ 'instruction-manual.pdf-download-button' | transloco }}
-    </a>
-  </app-card>
+  <p-tabs [value]="tabs.manual">
+    <p-tablist>
+      <p-tab [value]="tabs.manual" data-testid="manual-tab">{{ 'instruction-manual.tab-manual' | transloco }}</p-tab>
+      <p-tab [value]="tabs.informationNotice" data-testid="information-notice-tab">{{
+        'instruction-manual.tab-information-notice' | transloco
+      }}</p-tab>
+      <p-tab [value]="tabs.accessibility" data-testid="accessibility-tab">{{
+        'instruction-manual.tab-accessibility' | transloco
+      }}</p-tab>
+    </p-tablist>
+    <p-tabpanels class="px-0">
+      <p-tabpanel [value]="tabs.manual">
+        <div class="instruction-manual__panel">
+          <app-card
+            class="instruction-manual__card instruction-manual__card--item"
+            role="article"
+            data-testid="pdf-card"
+          >
+            <h2>{{ 'instruction-manual.pdf-title' | transloco }}</h2>
+            <dl class="instruction-manual__details">
+              <dt>{{ 'instruction-manual.pdf-file-name-label' | transloco }}</dt>
+              <dd data-testid="pdf-file-name">{{ pdfFileName }}</dd>
+              <dt>{{ 'instruction-manual.pdf-size-label' | transloco }}</dt>
+              <dd data-testid="pdf-size">{{ pdfSize() ?? '—' }}</dd>
+              <dt>{{ 'instruction-manual.pdf-update-date-label' | transloco }}</dt>
+              <dd data-testid="pdf-update-date">{{ (pdfInfo().lastModified | date: 'dd/MM/yyyy') ?? '—' }}</dd>
+            </dl>
+            <div class="instruction-manual__actions">
+              <a [href]="pdfUrl()" [attr.download]="pdfFileName" app-btn data-testid="pdf-download-btn">
+                <app-icon icon="download" />
+                {{ 'instruction-manual.pdf-download-button' | transloco }}
+              </a>
+            </div>
+          </app-card>
 
-  <app-card class="instruction-manual__card instruction-manual__card--item" role="article" data-testid="online-card">
-    <h2>{{ 'instruction-manual.online-title' | transloco }}</h2>
-    <dl class="instruction-manual__details">
-      <dt>{{ 'instruction-manual.online-format-label' | transloco }}</dt>
-      <dd>{{ 'instruction-manual.online-format-value' | transloco }}</dd>
-      <dt>{{ 'instruction-manual.online-features-label' | transloco }}</dt>
-      <dd>{{ 'instruction-manual.online-features-value' | transloco }}</dd>
-      <dt>{{ 'instruction-manual.online-availability-label' | transloco }}</dt>
-      <dd>{{ 'instruction-manual.online-availability-value' | transloco }}</dd>
-    </dl>
-    <a
-      [href]="onlineManualUrl"
-      target="_blank"
-      rel="noopener noreferrer"
-      app-btn
-      btnStyle="outlined"
-      data-testid="online-manual-btn"
-    >
-      <app-icon icon="open_in_new" />
-      {{ 'instruction-manual.online-open-button' | transloco }}
-    </a>
-  </app-card>
+          <app-card
+            class="instruction-manual__card instruction-manual__card--item"
+            role="article"
+            data-testid="online-card"
+          >
+            <h2>{{ 'instruction-manual.online-title' | transloco }}</h2>
+            <dl class="instruction-manual__details">
+              <dt>{{ 'instruction-manual.online-format-label' | transloco }}</dt>
+              <dd>{{ 'instruction-manual.online-format-value' | transloco }}</dd>
+              <dt>{{ 'instruction-manual.online-features-label' | transloco }}</dt>
+              <dd>{{ 'instruction-manual.online-features-value' | transloco }}</dd>
+              <dt>{{ 'instruction-manual.online-availability-label' | transloco }}</dt>
+              <dd>{{ 'instruction-manual.online-availability-value' | transloco }}</dd>
+            </dl>
+            <div class="instruction-manual__actions">
+              <a
+                [href]="onlineManualUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                app-btn
+                btnStyle="outlined"
+                data-testid="online-manual-btn"
+              >
+                <app-icon icon="open_in_new" />
+                {{ 'instruction-manual.online-open-button' | transloco }}
+              </a>
+            </div>
+          </app-card>
+
+          <app-card
+            class="instruction-manual__card instruction-manual__card--item"
+            role="article"
+            data-testid="sharepoint-card"
+          >
+            <h2>{{ 'instruction-manual.sharepoint-title' | transloco }}</h2>
+            <p class="instruction-manual__description">{{ 'instruction-manual.sharepoint-description' | transloco }}</p>
+            <ul class="instruction-manual__list" data-testid="sharepoint-items">
+              @for (key of sharepointItemKeys; track key) {
+                <li>{{ key | transloco }}</li>
+              }
+            </ul>
+            <div class="instruction-manual__actions">
+              <a
+                [href]="sharepointUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                app-btn
+                btnStyle="outlined"
+                data-testid="sharepoint-btn"
+              >
+                <app-icon icon="open_in_new" />
+                {{ 'instruction-manual.sharepoint-open-button' | transloco }}
+              </a>
+            </div>
+          </app-card>
+        </div>
+      </p-tabpanel>
+      <p-tabpanel [value]="tabs.informationNotice" data-testid="information-notice-panel"> </p-tabpanel>
+      <p-tabpanel [value]="tabs.accessibility" data-testid="accessibility-panel">
+        <p>{{ 'instruction-manual.accessibility-placeholder' | transloco }}</p>
+      </p-tabpanel>
+    </p-tabpanels>
+  </p-tabs>
 </section>

@@ -2,10 +2,14 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
+import { TabsModule } from 'primeng/tabs';
 import { switchMap } from 'rxjs';
 import {
+  DOCUMENTATION_TABS,
   MANUAL_PDF_DOWNLOAD_FILE_NAME,
   ONLINE_MANUAL_URL,
+  SHAREPOINT_ITEM_KEYS,
+  SHAREPOINT_URL,
   UNKNOWN_PDF_INFO
 } from '@features/instruction-manual/infrastructure/services/instruction-manual.constantes';
 import { InstructionManualService } from '@features/instruction-manual/infrastructure/services/instruction-manual.service';
@@ -13,11 +17,16 @@ import { ButtonComponent } from '@shared/components/atoms/button/button.componen
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
 import { CardComponent } from '@src/app/shared/components/atoms/card/card.component';
 import { BYTES_PER_MEGABYTE } from '@shared/constants/byte-units.constantes';
+import { environment } from '@src/environments/environment';
 
-/** Help page offering the user manual as a downloadable PDF and as an online site. */
+/**
+ * Documentation portal page. Its "User manual" tab (opened by default) offers the manual as a downloadable PDF, as an
+ * online site and links to the Celeste SharePoint; the "Information notice" and "Accessibility" tabs hold the legal
+ * documents.
+ */
 @Component({
   selector: 'app-instruction-manual',
-  imports: [DatePipe, TranslocoModule, ButtonComponent, IconComponent, CardComponent],
+  imports: [DatePipe, TranslocoModule, TabsModule, ButtonComponent, IconComponent, CardComponent],
   templateUrl: './instruction-manual.component.html',
   styleUrl: './instruction-manual.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -30,8 +39,12 @@ export class InstructionManualComponent {
     initialValue: this.transloco.getActiveLang()
   });
 
+  readonly appName = environment.appName;
   readonly pdfFileName = MANUAL_PDF_DOWNLOAD_FILE_NAME;
   readonly onlineManualUrl = ONLINE_MANUAL_URL;
+  readonly sharepointUrl = SHAREPOINT_URL;
+  readonly sharepointItemKeys = SHAREPOINT_ITEM_KEYS;
+  readonly tabs = DOCUMENTATION_TABS;
   readonly pdfUrl = computed(() => this.instructionManualService.getPdfUrl(this.activeLang()));
 
   readonly pdfInfo = toSignal(

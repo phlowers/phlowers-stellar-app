@@ -45,10 +45,10 @@ export class LoggedLayoutComponent {
       ],
       footer: [
         {
-          id: 'sideB-instruction-manual',
-          label: this.translocoService.translate('common.instruction-manual-label'),
-          shortLabel: this.translocoService.translate('common.manual-label'),
-          route: '/instruction-manual',
+          id: 'sideB-documentation',
+          label: this.translocoService.translate('common.documentation-label'),
+          shortLabel: this.translocoService.translate('common.documentation-short-label'),
+          route: '/documentation',
           icon: 'help'
         },
         {
