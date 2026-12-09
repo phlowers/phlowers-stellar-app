@@ -9,7 +9,7 @@
   border-radius: 0.5rem;
 
   &__body {
-    @include markdown-body.markdown-body;
+    @extend %markdown-body;
   }
 
   &__error {

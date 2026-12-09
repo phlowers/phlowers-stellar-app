@@ -1,5 +1,5 @@
 @use 'abstract.extracts' as app;
-@use '../../styles/markdown-body';
+@use '../../styles/markdown-body' as MD;
 
 .external-link-card {
   display: block;
@@ -15,7 +15,7 @@
   }
 
   &__description {
-    @include markdown-body.markdown-body;
+    @extend %markdown-body;
     margin-bottom: 0.75rem;
   }
 

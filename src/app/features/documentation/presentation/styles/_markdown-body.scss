@@ -2,7 +2,8 @@
 
 /// Typography of a rendered markdown document (headings, paragraphs, lists, links). The markdown is injected as HTML,
 /// so the elements are styled from the host element of the `<markdown>` tag.
-@mixin markdown-body {
+/// Consumers pull it in with `@extend %markdown-body` after `@use '../../styles/markdown-body'`.
+%markdown-body {
   display: block;
 
   h1,
