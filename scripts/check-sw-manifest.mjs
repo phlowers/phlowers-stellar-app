@@ -22,6 +22,7 @@ const EXCLUDED_PATTERNS = [
   /^\/assets_list\.json$/,
   /^\/catalog-manifest\.json$/,
   /^\/assets\/config\//,
+  /^\/content\/documentation\//,
   /^\/data\//,
   /^\/docs\//,
   /\.map$/

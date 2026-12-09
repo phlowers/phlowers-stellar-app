@@ -39,8 +39,8 @@ describe('LoggedLayoutComponent', () => {
               'common.tools-label': 'Tools',
               'common.home-label': 'Home',
               'common.studies-label': 'Studies',
-              'common.instruction-manual-label': 'Instruction manual',
-              'common.manual-label': 'Manual',
+              'common.documentation-label': 'Documentation',
+              'common.documentation-short-label': 'Docs',
               'shared.logged-layout.ver-maj': 'Ver.MAJ',
               'shared.logged-layout.version-maj': 'Version / MAJ'
             }
@@ -121,14 +121,14 @@ describe('LoggedLayoutComponent', () => {
     expect(toolsItem?.icon).toBe('build');
   });
 
-  it('should put the instruction manual in the footer as an internal link, not in the main links', () => {
+  it('should put the documentation in the footer as an internal link, not in the main links', () => {
     const { main, footer } = component.sideBarNav();
-    const manualItem = footer.find((item) => item.id === 'sideB-instruction-manual');
+    const documentationItem = footer.find((item) => item.id === 'sideB-documentation');
 
-    expect(main.some((item) => item.id === 'sideB-instruction-manual')).toBe(false);
-    expect(manualItem?.label).toBe('Instruction manual');
-    expect(manualItem?.shortLabel).toBe('Manual');
-    expect(manualItem?.route).toBe('/instruction-manual');
-    expect(manualItem?.externalUrl).toBeUndefined();
+    expect(main.some((item) => item.id === 'sideB-documentation')).toBe(false);
+    expect(documentationItem?.label).toBe('Documentation');
+    expect(documentationItem?.shortLabel).toBe('Docs');
+    expect(documentationItem?.route).toBe('/documentation');
+    expect(documentationItem?.externalUrl).toBeUndefined();
   });
 });

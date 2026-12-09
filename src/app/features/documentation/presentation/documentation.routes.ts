@@ -6,10 +6,9 @@
  */
 import { Routes } from '@angular/router';
 
-export const instructionManualRoutes: Routes = [
+export const documentationRoutes: Routes = [
   {
     path: '',
-    loadComponent: () =>
-      import('./pages/instruction-manual/instruction-manual.component').then((m) => m.InstructionManualComponent)
+    loadComponent: () => import('./pages/documentation/documentation.component').then((m) => m.DocumentationComponent)
   }
 ];

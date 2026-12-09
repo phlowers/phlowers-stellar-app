@@ -37,6 +37,8 @@
     "distance-label": "Distance",
     "distance-to-reference-support-label": "Distance au support de référence",
     "distances-label": "Distances",
+    "documentation-label": "Documentation",
+    "documentation-short-label": "Doc.",
     "duplicate": "Dupliquer",
     "edit": "Modifier",
     "eel-label": "EEL",
@@ -55,7 +57,6 @@
     "ice-thickness-after-support-frontier": "Épaisseur du givre après le support frontière",
     "ice-thickness-before-support-frontier": "Épaisseur du givre avant le support frontière",
     "initial-condition-label": "Condition initiale",
-    "instruction-manual-label": "Manuel d'utilisation",
     "lateral-distance-temperature-label": "Temp. de distance latérale",
     "latitude-label": "Latitude",
     "line-angle-label": "Angle en ligne",
@@ -313,9 +314,15 @@
   "news": {
     "empty": "Aucune actualité"
   },
+  "documentation": {
+    "intro-title": "Aide et documentation",
+    "intro-text": "Consultez le manuel utilisateur pour prendre en main {{ appName }} : création des études, gestion des cantons et export des résultats. Vous trouverez aussi ici la mention d'information sur la protection des données personnelles (RGPD) et la déclaration d'accessibilité de l'application.",
+    "tab-manual": "Manuel utilisateur",
+    "tab-information-notice": "Mention d'information",
+    "tab-accessibility": "Accessibilité",
+    "content-unavailable": "Ce contenu est momentanément indisponible."
+  },
   "instruction-manual": {
-    "intro-title": "Bienvenue sur l'espace d'aide et de documentation",
-    "intro-text": "Toutes les ressources essentielles pour utiliser l'application {APP_NAME} efficacement : prise en main, préparation des études, gestion des cantons, configuration des outils et export des résultats. Choisir simplement le format de consultation souhaité.",
     "pdf-title": "Télécharger le manuel PDF",
     "pdf-file-name-label": "Nom du fichier",
     "pdf-size-label": "Taille estimée",

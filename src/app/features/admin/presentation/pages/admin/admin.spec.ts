@@ -266,11 +266,12 @@ describe('AdminComponent', () => {
       });
     });
 
-    it('should delete the app caches (Workbox precache, catalogs, previous system) and reload when confirmed', async () => {
+    it('should delete the app caches (Workbox precache, runtime content, previous system) and reload when confirmed', async () => {
       // Setup caches.keys() to return a mix of app and other caches.
       const cacheNames = [
         'workbox-precache-v2-https://stellar.test/',
         'stellar-catalogs-v1',
+        'stellar-documentation-content-v1',
         'app-assets',
         'app-assets-control',
         'app-assets-v-abc123',
@@ -296,6 +297,7 @@ describe('AdminComponent', () => {
       // Verify that only app-related caches are deleted.
       expect(globalThis.caches.delete).toHaveBeenCalledWith('workbox-precache-v2-https://stellar.test/');
       expect(globalThis.caches.delete).toHaveBeenCalledWith('stellar-catalogs-v1');
+      expect(globalThis.caches.delete).toHaveBeenCalledWith('stellar-documentation-content-v1');
       expect(globalThis.caches.delete).toHaveBeenCalledWith('app-assets');
       expect(globalThis.caches.delete).toHaveBeenCalledWith('app-assets-control');
       expect(globalThis.caches.delete).toHaveBeenCalledWith('app-assets-v-abc123');

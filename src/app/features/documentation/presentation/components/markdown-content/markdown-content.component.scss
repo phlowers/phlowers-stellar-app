@@ -1,0 +1,20 @@
+@use 'abstract.extracts' as app;
+@use '../../styles/markdown-body';
+
+.markdown-content {
+  display: block;
+  padding: 1.25rem;
+  box-shadow: none;
+  border: 1px solid var(--star-dust-300);
+  border-radius: 0.5rem;
+
+  &__body {
+    @extend %markdown-body;
+  }
+
+  &__error {
+    @extend %text-m-400;
+    color: var(--star-dust-900);
+    margin-bottom: 0;
+  }
+}

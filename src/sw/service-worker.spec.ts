@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { NavigationRoute, Route } from 'workbox-routing';
-import { CacheFirst } from 'workbox-strategies';
+import { CacheFirst, NetworkFirst } from 'workbox-strategies';
 
 const precaching = vi.hoisted(() => {
   const controller = {
@@ -72,14 +72,17 @@ describe('service worker entry point', () => {
     ]);
   });
 
-  it('registers the catalog route, the shell navigation route (serving /index.html) then the precache route', async () => {
-    expect(routing.registerRoute).toHaveBeenCalledTimes(3);
+  it('registers the catalog and documentation content routes, the shell navigation route (serving /index.html) then the precache route', async () => {
+    expect(routing.registerRoute).toHaveBeenCalledTimes(4);
     const catalogRoute = routing.registerRoute.mock.calls[0][0] as Route;
     expect(catalogRoute).toBeInstanceOf(Route);
     expect(catalogRoute.handler).toBeInstanceOf(CacheFirst);
-    const navigationRoute = routing.registerRoute.mock.calls[1][0] as NavigationRoute;
+    const documentationRoute = routing.registerRoute.mock.calls[1][0] as Route;
+    expect(documentationRoute).toBeInstanceOf(Route);
+    expect(documentationRoute.handler).toBeInstanceOf(NetworkFirst);
+    const navigationRoute = routing.registerRoute.mock.calls[2][0] as NavigationRoute;
     expect(navigationRoute).toBeInstanceOf(NavigationRoute);
-    expect(routing.registerRoute.mock.calls[2][0]).toMatchObject({ kind: 'precache-route' });
+    expect(routing.registerRoute.mock.calls[3][0]).toMatchObject({ kind: 'precache-route' });
 
     const shell = new Response('shell');
     precaching.controller.matchPrecache.mockResolvedValueOnce(shell);
