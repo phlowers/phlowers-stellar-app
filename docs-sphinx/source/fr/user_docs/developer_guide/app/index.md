@@ -22,4 +22,5 @@ Styles et thèmes <theme_styles>
 Conversion vitesse / pression <wind_conversion>
 Pipeline d'import générique <generic_import_pipeline>
 Adaptateurs d'import de canton <section_import_adapters>
+Plugins d'outils <plugins>
 ```
