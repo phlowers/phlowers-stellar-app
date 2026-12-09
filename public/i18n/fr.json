@@ -335,15 +335,7 @@
     "online-features-value": "Recherche globale, index",
     "online-availability-label": "Disponibilité",
     "online-availability-value": "Instantanée",
-    "online-open-button": "Ouvrir le manuel en ligne",
-    "sharepoint-title": "Accéder au sharepoint Céleste",
-    "sharepoint-description": "Des informations sont disponibles sur le sharepoint Céleste avec :",
-    "sharepoint-item-news": "Les actualités",
-    "sharepoint-item-faq": "Les réponses aux questions les plus fréquentes",
-    "sharepoint-item-documents": "Les documents (fiches Memo) et liens vers d'autres documents techniques",
-    "sharepoint-item-webinars": "Les enregistrements des webinaires",
-    "sharepoint-item-training-materials": "Les supports d'animation",
-    "sharepoint-open-button": "Accéder au sharepoint Céleste"
+    "online-open-button": "Ouvrir le manuel en ligne"
   },
   "admin": {
     "app-version": "Version de l'application",

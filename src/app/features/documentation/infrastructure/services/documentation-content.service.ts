@@ -3,10 +3,15 @@ import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, throwError } from 'rxjs';
 import { environment } from '@src/environments/environment';
 import { DEFAULT_DOCUMENTATION_CONTENT_LANG } from './documentation-content.constantes';
-import { applyDocumentationPlaceholders, buildDocumentationContentUrl } from './documentation-content.helpers';
-import { DocumentationContentName } from './documentation-content.interfaces';
+import {
+  applyDocumentationPlaceholders,
+  buildDocumentationContentUrl,
+  buildDocumentationLinksUrl,
+  parseExternalLinks
+} from './documentation-content.helpers';
+import { DocumentationContentName, ExternalLink } from './documentation-content.interfaces';
 
-/** Loads the markdown documents (information notice, accessibility...) displayed by the documentation page. */
+/** Loads the markdown documents and the link cards displayed by the documentation page. */
 @Injectable({ providedIn: 'root' })
 export class DocumentationContentService {
   private readonly http = inject(HttpClient);
@@ -20,17 +25,29 @@ export class DocumentationContentService {
    * @returns an observable emitting the markdown, in error when neither file can be loaded
    */
   getContent(name: DocumentationContentName, lang: string): Observable<string> {
-    return this.fetch(name, lang).pipe(
-      catchError((error: unknown) => {
-        return lang === DEFAULT_DOCUMENTATION_CONTENT_LANG
-          ? throwError(() => error)
-          : this.fetch(name, DEFAULT_DOCUMENTATION_CONTENT_LANG);
-      }),
-      map((markdown) => applyDocumentationPlaceholders(markdown, environment.appName))
+    return this.withLangFallback(lang, (fileLang) =>
+      this.http.get(buildDocumentationContentUrl(name, fileLang), { responseType: 'text' })
+    ).pipe(map((markdown) => applyDocumentationPlaceholders(markdown, environment.appName)));
+  }
+
+  /**
+   * Fetches the link cards of the user manual tab in the given language, falling back to the default language when
+   * that file does not exist. Invalid entries of the file are dropped (see `parseExternalLinks`).
+   *
+   * @param lang language of the file (active language of the app)
+   * @returns an observable emitting the valid links, in error when neither file can be loaded
+   */
+  getLinks(lang: string): Observable<ExternalLink[]> {
+    return this.withLangFallback(lang, (fileLang) => this.http.get<unknown>(buildDocumentationLinksUrl(fileLang))).pipe(
+      map((raw) => parseExternalLinks(raw, environment.appName))
     );
   }
 
-  private fetch(name: DocumentationContentName, lang: string): Observable<string> {
-    return this.http.get(buildDocumentationContentUrl(name, lang), { responseType: 'text' });
+  private withLangFallback<T>(lang: string, load: (fileLang: string) => Observable<T>): Observable<T> {
+    return load(lang).pipe(
+      catchError((error: unknown) =>
+        lang === DEFAULT_DOCUMENTATION_CONTENT_LANG ? throwError(() => error) : load(DEFAULT_DOCUMENTATION_CONTENT_LANG)
+      )
+    );
   }
 }

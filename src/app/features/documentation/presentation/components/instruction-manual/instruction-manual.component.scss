@@ -9,19 +9,6 @@
     grid-template-columns: 1fr;
   }
 
-  &__description {
-    @extend %text-s-400;
-    margin-bottom: 0.25rem;
-  }
-
-  &__list {
-    margin: 0 0 0.75rem;
-    padding-left: 1rem;
-    list-style: '- ';
-    @extend %text-s-400;
-    color: var(--star-dust-900);
-  }
-
   &__actions {
     display: flex;
     justify-content: flex-end;

@@ -7,3 +7,5 @@ export const DOCUMENTATION_CONTENT_FOLDER = 'content/documentation';
 export const DEFAULT_DOCUMENTATION_CONTENT_LANG = 'fr';
 /** Documents displayed by the documentation page; the type `DocumentationContentName` is derived from this list. */
 export const DOCUMENTATION_CONTENT_NAMES = ['information-notice', 'accessibility'] as const;
+/** Name of the JSON file (one per language) listing the link cards of the user manual tab. */
+export const DOCUMENTATION_LINKS_FILE_NAME = 'external-links';

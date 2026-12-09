@@ -1,0 +1,19 @@
+<app-card class="external-link-card" role="article" [attr.data-testid]="'link-card-' + link().id">
+  <h2 class="external-link-card__title">{{ link().title }}</h2>
+  @if (link().description) {
+    <markdown class="external-link-card__description" [data]="link().description" />
+  }
+  <div class="external-link-card__actions">
+    <a
+      [href]="link().url"
+      target="_blank"
+      rel="noopener noreferrer"
+      app-btn
+      btnStyle="outlined"
+      [attr.data-testid]="'link-btn-' + link().id"
+    >
+      <app-icon icon="open_in_new" />
+      {{ link().buttonLabel }}
+    </a>
+  </div>
+</app-card>

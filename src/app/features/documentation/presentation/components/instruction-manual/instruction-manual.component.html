@@ -42,26 +42,7 @@
     </div>
   </app-card>
 
-  <app-card class="instruction-manual__card" role="article" data-testid="sharepoint-card">
-    <h2>{{ 'instruction-manual.sharepoint-title' | transloco }}</h2>
-    <p class="instruction-manual__description">{{ 'instruction-manual.sharepoint-description' | transloco }}</p>
-    <ul class="instruction-manual__list" data-testid="sharepoint-items">
-      @for (key of sharepointItemKeys; track key) {
-        <li>{{ key | transloco }}</li>
-      }
-    </ul>
-    <div class="instruction-manual__actions">
-      <a
-        [href]="sharepointUrl"
-        target="_blank"
-        rel="noopener noreferrer"
-        app-btn
-        btnStyle="outlined"
-        data-testid="sharepoint-btn"
-      >
-        <app-icon icon="open_in_new" />
-        {{ 'instruction-manual.sharepoint-open-button' | transloco }}
-      </a>
-    </div>
-  </app-card>
+  @for (link of links(); track link.id) {
+    <app-external-link-card [link]="link" />
+  }
 </div>

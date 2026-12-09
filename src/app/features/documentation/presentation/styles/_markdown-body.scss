@@ -1,0 +1,56 @@
+@use 'abstract.extracts' as app;
+
+/// Typography of a rendered markdown document (headings, paragraphs, lists, links). The markdown is injected as HTML,
+/// so the elements are styled from the host element of the `<markdown>` tag.
+@mixin markdown-body {
+  display: block;
+
+  h1,
+  h2 {
+    @extend %heading-xs;
+    color: var(--star-dust-950);
+    margin-bottom: 1rem;
+  }
+
+  h3,
+  h4 {
+    @extend %text-s-400;
+    font-weight: 600;
+    color: var(--star-dust-950);
+    margin: 1rem 0 0.25rem;
+  }
+
+  p,
+  li {
+    @extend %text-s-400;
+    color: var(--star-dust-900);
+  }
+
+  p {
+    margin-bottom: 0.5rem;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 0.5rem;
+    padding-left: 1rem;
+  }
+
+  ul {
+    list-style: '- ';
+  }
+
+  ol {
+    list-style: decimal;
+  }
+
+  strong {
+    font-weight: 600;
+    color: var(--star-dust-950);
+  }
+
+  a {
+    color: var(--star-dust-900);
+    text-decoration: underline;
+  }
+}

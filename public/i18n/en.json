@@ -335,15 +335,7 @@
     "online-features-value": "Global search, index",
     "online-availability-label": "Availability",
     "online-availability-value": "Instant",
-    "online-open-button": "Open the online manual",
-    "sharepoint-title": "Access the Celeste SharePoint",
-    "sharepoint-description": "Information is available on the Celeste SharePoint, with:",
-    "sharepoint-item-news": "News",
-    "sharepoint-item-faq": "Answers to the most frequently asked questions",
-    "sharepoint-item-documents": "Documents (Memo sheets) and links to other technical documents",
-    "sharepoint-item-webinars": "Webinar recordings",
-    "sharepoint-item-training-materials": "Training materials",
-    "sharepoint-open-button": "Access the Celeste SharePoint"
+    "online-open-button": "Open the online manual"
   },
   "admin": {
     "app-version": "App version",

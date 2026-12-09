@@ -10,12 +10,12 @@ import { DocumentationComponent } from './documentation.component';
 describe('DocumentationComponent', () => {
   let fixture: ComponentFixture<DocumentationComponent>;
   let element: HTMLElement;
-  let contentServiceMock: { getContent: ReturnType<typeof vi.fn> };
+  let contentServiceMock: { getContent: ReturnType<typeof vi.fn>; getLinks: ReturnType<typeof vi.fn> };
 
   const getByTestId = (id: string): HTMLElement | null => element.querySelector(`[data-testid="${id}"]`);
 
   beforeEach(async () => {
-    contentServiceMock = { getContent: vi.fn(() => of('Content')) };
+    contentServiceMock = { getContent: vi.fn(() => of('Content')), getLinks: vi.fn(() => of([])) };
     const serviceMock = {
       getPdfUrl: vi.fn(() => '/docs/en/manual.pdf'),
       getPdfInfo: vi.fn(() => of({ sizeBytes: null, lastModified: null }))
