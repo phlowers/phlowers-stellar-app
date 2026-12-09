@@ -63,10 +63,10 @@ export class MarkdownContentComponent {
   /** Opens the links to other sites in a new tab, which markdown cannot express. */
   openExternalLinksInNewTab(): void {
     this.host.nativeElement.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((link) => {
-       if (['http:', 'https:'].includes(link.protocol) && link.origin !== globalThis.location.origin) {
-         link.target = '_blank';
-         link.rel = 'noopener noreferrer';
-       }
+      if (['http:', 'https:'].includes(link.protocol) && link.origin !== globalThis.location.origin) {
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+      }
     });
   }
 }
