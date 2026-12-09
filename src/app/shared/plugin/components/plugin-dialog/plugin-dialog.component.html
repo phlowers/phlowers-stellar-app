@@ -5,6 +5,7 @@
   (visibleChange)="onVisibleChange($event)"
   [header]="entry?.title ?? ''"
   [modal]="true"
+  [closeAriaLabel]="'common.close' | transloco"
   [dismissableMask]="false"
   [style]="dialogStyle()"
 >

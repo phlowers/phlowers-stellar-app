@@ -93,6 +93,7 @@ describe('PluginDialogComponent', () => {
         TranslocoTestingModule.forRoot({
           langs: {
             en: {
+              'common.close': 'Close',
               'common.loading': 'Loading',
               'shared.plugin-dialog.load-error': 'The tool could not be loaded.'
             }
@@ -168,6 +169,12 @@ describe('PluginDialogComponent', () => {
       await openAndSettle(buildEntry());
 
       expect(document.body.textContent).toContain('Fake tool');
+    });
+
+    it('should label the close button with the translated close text', () => {
+      const dialog = fixture.debugElement.query(By.directive(Dialog));
+
+      expect(dialog.componentInstance.closeAriaLabel).toBe('Close');
     });
 
     it('should not be dismissable by clicking the mask', () => {
