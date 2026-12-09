@@ -106,8 +106,8 @@ pour rendre l'espace. La page affiche « Espace de stockage insuffisant » une f
   La disponibilité du mode hors ligne en cache est conservée.
 - Page admin : version en cours et sa date de build (lue dans `/version.json`, réseau uniquement), état hors ligne,
   débit mesuré et seuil, usage et quota de stockage, dernier refus, bouton « Vérifier les mises à jour ».
-  « Réinitialiser l'application » désenregistre le service worker et supprime les caches de l'application ;
-  IndexedDB est conservée.
+  « Réinitialiser l'application » désenregistre le service worker et supprime tous les caches de l'application
+  (précache, catalogues et contenu documentaire) ; IndexedDB est conservée.
 
 ## Ce que sert le service worker
 

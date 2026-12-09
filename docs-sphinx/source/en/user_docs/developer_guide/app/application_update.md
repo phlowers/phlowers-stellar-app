@@ -99,7 +99,8 @@ the space back. The page shows "Not enough storage space" once per start.
   API health is tracked separately. Cached offline-mode readiness is preserved.
 - Admin page: running version and its build date (read from `/version.json`, network only), offline state, measured
   downlink and threshold, storage usage and quota, last refusal, "Check for updates" button. "Reset application"
-  unregisters the service worker and deletes the application caches; IndexedDB is kept.
+  unregisters the service worker and deletes all application caches (precache, catalogs and documentation content);
+  IndexedDB is kept.
 
 ## What the service worker serves
 

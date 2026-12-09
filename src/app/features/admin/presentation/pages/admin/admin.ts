@@ -196,7 +196,7 @@ export class AdminComponent implements OnInit {
         const registrations = await navigator.serviceWorker.getRegistrations();
         await Promise.all(registrations.map((registration) => registration.unregister()));
 
-        // Delete the application caches (Workbox precache, catalog files, previous update system).
+        // Delete the application caches (Workbox precache, runtime content, previous update system).
         // IndexedDB (studies, imported catalogs) is preserved.
         const cacheNames = await caches.keys();
         await Promise.all(cacheNames.filter(isAppCacheName).map((name) => caches.delete(name)));

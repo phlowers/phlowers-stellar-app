@@ -109,9 +109,10 @@ describe('app-update helpers', () => {
   });
 
   describe('isAppCacheName', () => {
-    it('recognizes the Workbox, catalog and previous-system caches only', () => {
+    it('recognizes the Workbox, runtime content and previous-system caches only', () => {
       expect(isAppCacheName('workbox-precache-v2-https://stellar.test/')).toBe(true);
       expect(isAppCacheName('stellar-catalogs-v1')).toBe(true);
+      expect(isAppCacheName('stellar-documentation-content-v1')).toBe(true);
       expect(isAppCacheName('app-assets-v-abc1234')).toBe(true);
       expect(isAppCacheName('third-party-cache')).toBe(false);
     });

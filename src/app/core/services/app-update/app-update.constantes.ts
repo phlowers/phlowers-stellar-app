@@ -18,8 +18,13 @@ export const VERSION_FILE_TIMEOUT_MS = 5000;
 
 export const APP_UPDATE_LOG_PREFIX = '[AppUpdate]';
 
-/** Workbox precache, catalog cache and the caches of the previous update system. */
-export const APP_CACHE_NAME_PREFIXES: readonly string[] = ['workbox-precache', 'stellar-catalogs', 'app-assets'];
+/** Workbox precache, runtime content caches and the caches of the previous update system. */
+export const APP_CACHE_NAME_PREFIXES: readonly string[] = [
+  'workbox-precache',
+  'stellar-catalogs',
+  'stellar-documentation-content',
+  'app-assets'
+];
 
 /** i18n key of each offline status label; `ready` and `waiting-network` reuse the shared `common.*` texts. */
 export const OFFLINE_STATUS_I18N_KEYS: Record<OfflineStatusKind, string> = {

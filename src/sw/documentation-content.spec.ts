@@ -1,6 +1,7 @@
 import { Route } from 'workbox-routing';
 import { DOCUMENTATION_CONTENT_CACHE_NAME } from './service-worker.constantes';
 import {
+  createDocumentationContentCachePlugin,
   createDocumentationContentRoute,
   createDocumentationContentStrategy,
   isDocumentationContentUrl
@@ -27,6 +28,36 @@ describe('service worker documentation content', () => {
     ['https://other.test/content/documentation/file.md', false]
   ])('isDocumentationContentUrl %s -> %s', (url, expected) => {
     expect(isDocumentationContentUrl(new URL(url, ORIGIN), ORIGIN)).toBe(expected);
+  });
+
+  describe('createDocumentationContentCachePlugin', () => {
+    const cacheWillUpdate = createDocumentationContentCachePlugin().cacheWillUpdate!;
+    const call = (response: Response) =>
+      cacheWillUpdate({
+        response,
+        request: new Request(`${ORIGIN}/content/documentation/information-notice.fr.md`),
+        event: {} as ExtendableEvent,
+        state: {}
+      });
+
+    it('rejects HTML responses, including content types with parameters and mixed casing', async () => {
+      const response = new Response('<html></html>', {
+        headers: { 'Content-Type': 'Text/HTML; charset=utf-8' }
+      });
+
+      expect(await call(response)).toBeNull();
+    });
+
+    it.each(['text/markdown', 'application/json', undefined])(
+      'accepts non-HTML or missing content type %s',
+      async (contentType) => {
+        const response = new Response('documentation', {
+          headers: contentType ? { 'Content-Type': contentType } : undefined
+        });
+
+        expect(await call(response)).toBe(response);
+      }
+    );
   });
 
   it('routes only documentation content GET requests to a network-first strategy using its own cache', () => {
