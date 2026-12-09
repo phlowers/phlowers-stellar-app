@@ -1,6 +1,7 @@
 /**
  * Folder of the markdown documents, relative to the base href like the translation files. Documents are static
- * assets of `public/` (precached with the app) named `<name>.<lang>.md`.
+ * assets of `public/` named `<name>.<lang>.md`. They can be edited at deployment, so the service worker does not
+ * precache them: it serves them network first with a runtime cache for offline use (`src/sw/documentation-content.ts`).
  */
 export const DOCUMENTATION_CONTENT_FOLDER = 'content/documentation';
 /** Language of the document used when the one of the active language does not exist. */

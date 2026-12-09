@@ -58,6 +58,33 @@ describe('DocumentationContentService', () => {
     expect(result).toBe('Contenu');
   });
 
+  it('should fall back to the French document when the requested language is answered with the SPA HTML shell', () => {
+    let result = '';
+    service.getContent('accessibility', 'de').subscribe((markdown) => (result = markdown));
+
+    http
+      .expectOne('content/documentation/accessibility.de.md')
+      .flush('<!doctype html><html></html>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    http
+      .expectOne('content/documentation/accessibility.fr.md')
+      .flush('Contenu', { headers: { 'Content-Type': 'text/markdown' } });
+
+    expect(result).toBe('Contenu');
+  });
+
+  it('should fail when the French document is answered with the SPA HTML shell', () => {
+    let failed = false;
+    let emitted = false;
+    service.getContent('accessibility', 'fr').subscribe({ next: () => (emitted = true), error: () => (failed = true) });
+
+    http
+      .expectOne('content/documentation/accessibility.fr.md')
+      .flush('<!doctype html><html></html>', { headers: { 'Content-Type': 'text/html' } });
+
+    expect(emitted).toBe(false);
+    expect(failed).toBe(true);
+  });
+
   it('should fail when the French document cannot be loaded either', () => {
     let failed = false;
     service.getContent('accessibility', 'fr').subscribe({ error: () => (failed = true) });

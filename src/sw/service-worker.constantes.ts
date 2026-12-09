@@ -16,6 +16,7 @@ export const NAVIGATION_DENYLIST: readonly RegExp[] = [
   /^\/docs(\/|$)/,
   /^\/data\//,
   /^\/assets\/config\//,
+  /^\/content\/documentation\//,
   /^\/assets_list\.json$/,
   /^\/catalog-manifest\.json$/,
   /^\/version\.json$/
@@ -27,6 +28,18 @@ export {
   SW_INSTALL_REFUSED_MESSAGE_TYPE,
   SW_LOG_MESSAGE_TYPE
 } from '@services/app-update/sw-messages.constantes';
+
+/**
+ * Deployment-editable documentation notices and link cards (`content/documentation/**`). They are excluded from the
+ * precache (see `PRECACHE_IGNORES`) because editing them after the manifest is generated would break the pinned
+ * integrity; they are cached at runtime instead (network first, cache when offline).
+ */
+export const DOCUMENTATION_CONTENT_PATH_PREFIX = '/content/documentation/';
+export const DOCUMENTATION_CONTENT_CACHE_NAME = 'stellar-documentation-content-v1';
+/** 6 files today (information notice, accessibility and link cards, in 2 languages); room for new documents. */
+export const DOCUMENTATION_CONTENT_CACHE_MAX_ENTRIES = 20;
+/** Seconds before an unresponsive network falls back to the cached copy. */
+export const DOCUMENTATION_CONTENT_NETWORK_TIMEOUT_SECONDS = 3;
 
 /** 6 catalogs x 2 versions (the active one and the one prefetched for the next start). */
 export const CATALOG_CACHE_MAX_ENTRIES = 12;

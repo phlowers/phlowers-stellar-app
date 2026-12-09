@@ -16,6 +16,13 @@ export const buildDocumentationLinksUrl = (lang: string): string =>
 export const applyDocumentationPlaceholders = (markdown: string, appName: string): string =>
   markdown.replaceAll(/\{\{\s*appName\s*\}\}/g, appName);
 
+/**
+ * True when a `Content-Type` header announces an HTML page. A server falling back to the SPA shell answers a missing
+ * markdown file with `200` and HTML, which must not be mistaken for the document. A missing header is not HTML.
+ */
+export const isHtmlContentType = (contentType: string | null): boolean =>
+  contentType?.toLowerCase().includes('text/html') ?? false;
+
 const isNonEmptyString = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
 
 /** Only `http(s)` targets are allowed, so a customized file can never inject a `javascript:` link. */

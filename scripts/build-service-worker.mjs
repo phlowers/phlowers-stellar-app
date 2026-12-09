@@ -14,7 +14,8 @@ const SW_TSCONFIG = path.join(ROOT, 'tsconfig.sw.json');
 const SW_DEST = path.join(DIST_DIR, 'service-worker.js');
 // Workbox silently skips files above this limit (default 2 MiB would drop Pyodide); largest file today ~27 MB.
 const MAXIMUM_FILE_SIZE_BYTES = 100 * 1024 * 1024;
-// Never precached: network-only manifests and config, catalogs (own cache), docs, source maps, old SW leftovers.
+// Never precached: network-only manifests and config, catalogs (own cache), docs, source maps, old SW leftovers,
+// and the documentation content editable at deployment (runtime cache, see src/sw/documentation-content.ts).
 const PRECACHE_IGNORES = [
   'service-worker.js',
   'service-worker.interfaces.js',
@@ -22,6 +23,7 @@ const PRECACHE_IGNORES = [
   'assets_list.json',
   'catalog-manifest.json',
   'assets/config/**',
+  'content/documentation/**',
   'data/**',
   'docs/**',
   '**/*.map'

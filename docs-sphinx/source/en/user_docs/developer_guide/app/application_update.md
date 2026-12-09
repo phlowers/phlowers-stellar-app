@@ -107,8 +107,9 @@ the space back. The page shows "Not enough storage space" once per start.
 |---|---|
 | Precached file | From the precache (`workbox-precache-v2-*`) |
 | Navigation (root and deep links) | The cached `/index.html` shell, without waiting for the network. Without a cached shell: the network, and a raw `401`/`403` is redirected to `/auth/relogin` (see the authentication page) |
-| Navigation to `/auth/**`, `/docs/**`, `/data/**`, `/assets/config/**`, `/assets_list.json`, `/catalog-manifest.json`, `/version.json` | Not intercepted (`NAVIGATION_DENYLIST`) |
+| Navigation to `/auth/**`, `/docs/**`, `/data/**`, `/assets/config/**`, `/content/documentation/**`, `/assets_list.json`, `/catalog-manifest.json`, `/version.json` | Not intercepted (`NAVIGATION_DENYLIST`) |
 | Versioned catalog `/data/<file>?v=<sha>` | Cache first, `stellar-catalogs-v1` cache (see [Catalog Update Process](catalog_update.md)) |
+| Documentation content `/content/documentation/<file>` (notices, link cards) | Network first (3 s timeout), `stellar-documentation-content-v1` cache used when offline. Not precached: these files can be edited at deployment, after the manifest integrity is generated |
 | Anything else (API, `/auth/**`, `/version.json`, `/catalog-manifest.json`...) | Not intercepted: network |
 
 Source files:
@@ -118,6 +119,7 @@ Source files:
 | `src/sw/service-worker.ts` | Wiring of the service worker |
 | `src/sw/service-worker.helpers.ts` | Installation guard, activation, refusal of redirected or non-OK responses, navigation handler, logger |
 | `src/sw/catalogs.ts` | Catalog route and prefetch |
+| `src/sw/documentation-content.ts` | Runtime cache route of the documentation content |
 | `src/app/core/services/app-update/` | `AppUpdateService`, network and storage rules, service worker message contract |
 | `scripts/build-service-worker.mjs`, `scripts/check-sw-manifest.mjs` | Generation and check of the service worker |
 | `ops/kill-switch/service-worker.js` | Emergency kill-switch (not part of `dist/`) |
@@ -134,7 +136,7 @@ Source files:
 3. `npm run build:sw` (`scripts/build-service-worker.mjs`): bundles `src/sw/service-worker.ts` with esbuild, then
    `workbox-build` (`injectManifest`) lists every file of `dist/` with its revision, `integrity` (SHA-256) and
    `sizeBytes`, computed on the final bytes. Excluded: `version.json`, `assets_list.json`, `catalog-manifest.json`,
-   `assets/config/**`, `data/**`, `docs/**`, `*.map`. The size limit is raised to 100 MB so that Pyodide is never
+   `assets/config/**`, `content/documentation/**`, `data/**`, `docs/**`, `*.map`. The size limit is raised to 100 MB so that Pyodide is never
    silently left out;
 4. `npm run create-assets-list-for-service-worker`: writes `catalog-manifest.json` (`app_version`, `data_hashes`)
    and `assets_list.json`, kept for the workstations still on the previous update system.
@@ -153,7 +155,7 @@ they are precached like any other file.
   `Legacy caches deleted: ...`, `Catalog prefetch ...`.
 - `chrome://serviceworker-internals`, or DevTools > Application > Service workers: active and waiting versions,
   "Update" and "Unregister" buttons, console of the service worker.
-- DevTools > Application > Cache storage: `workbox-precache-v2-<origin>` and `stellar-catalogs-v1`. A remaining
+- DevTools > Application > Cache storage: `workbox-precache-v2-<origin>`, `stellar-catalogs-v1` and `stellar-documentation-content-v1`. A remaining
   `app-assets*` cache means the Workbox version has not been activated yet on this workstation.
 - DevTools > Application > Storage: usage and quota.
 - Admin page: see User interface above.

@@ -5,6 +5,7 @@ import type { NetworkConnectionLike } from '@services/app-update/network-rule.in
 import type { SizedManifestEntry } from '@services/app-update/storage-rule.interfaces';
 import { CATALOG_CACHE_NAME, SHELL_URL } from './service-worker.constantes';
 import type { CatalogCacheLike } from './service-worker.interfaces';
+import { createDocumentationContentRoute, createDocumentationContentStrategy } from './documentation-content';
 import { createCatalogRoute, createCatalogStrategy, isPrefetchCatalogsMessage, prefetchCatalogs } from './catalogs';
 import {
   createSafeResponsePlugin,
@@ -41,6 +42,7 @@ const probe = (): Promise<number | null> =>
 const controller = new PrecacheController({ plugins: [createSafeResponsePlugin(), createDownloadLogPlugin(logger)] });
 controller.addToCacheList(manifest.map(toPrecacheEntry));
 const catalogStrategy = createCatalogStrategy();
+const documentationContentStrategy = createDocumentationContentStrategy();
 
 sw.addEventListener('install', (event) => {
   event.waitUntil(
@@ -83,6 +85,7 @@ sw.addEventListener('message', (event) => {
 });
 
 registerRoute(createCatalogRoute(sw.location.origin, catalogStrategy));
+registerRoute(createDocumentationContentRoute(sw.location.origin, documentationContentStrategy));
 // The navigation route must come first: PrecacheRoute also matches `/` and `/index.html` (default index mapping)
 // and would bypass the 401/403 → /auth/relogin recovery when the cached shell is missing.
 registerRoute(

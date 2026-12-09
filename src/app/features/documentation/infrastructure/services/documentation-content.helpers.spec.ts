@@ -2,6 +2,7 @@ import {
   applyDocumentationPlaceholders,
   buildDocumentationContentUrl,
   buildDocumentationLinksUrl,
+  isHtmlContentType,
   parseExternalLinks
 } from './documentation-content.helpers';
 
@@ -67,6 +68,14 @@ describe('documentation content helpers', () => {
     expect(buildDocumentationContentUrl('information-notice', 'fr')).toBe(
       'content/documentation/information-notice.fr.md'
     );
+  });
+
+  it('should detect an HTML content type and accept any other or missing one', () => {
+    expect(isHtmlContentType('text/html; charset=utf-8')).toBe(true);
+    expect(isHtmlContentType('TEXT/HTML')).toBe(true);
+    expect(isHtmlContentType('text/markdown')).toBe(false);
+    expect(isHtmlContentType('text/plain')).toBe(false);
+    expect(isHtmlContentType(null)).toBe(false);
   });
 
   it('should replace every appName placeholder, whatever the inner spacing', () => {

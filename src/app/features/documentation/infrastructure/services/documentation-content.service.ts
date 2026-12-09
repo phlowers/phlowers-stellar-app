@@ -7,6 +7,7 @@ import {
   applyDocumentationPlaceholders,
   buildDocumentationContentUrl,
   buildDocumentationLinksUrl,
+  isHtmlContentType,
   parseExternalLinks
 } from './documentation-content.helpers';
 import { DocumentationContentName, ExternalLink } from './documentation-content.interfaces';
@@ -18,7 +19,8 @@ export class DocumentationContentService {
 
   /**
    * Fetches a markdown document in the given language, falling back to the default language when that file does
-   * not exist. The `{{ appName }}` placeholder is already replaced in the emitted markdown.
+   * not exist or is answered with an HTML page (SPA shell served with `200` for a missing file). The
+   * `{{ appName }}` placeholder is already replaced in the emitted markdown.
    *
    * @param name document to load
    * @param lang language of the document (active language of the app)
@@ -26,7 +28,7 @@ export class DocumentationContentService {
    */
   getContent(name: DocumentationContentName, lang: string): Observable<string> {
     return this.withLangFallback(lang, (fileLang) =>
-      this.http.get(buildDocumentationContentUrl(name, fileLang), { responseType: 'text' })
+      this.loadMarkdown(buildDocumentationContentUrl(name, fileLang))
     ).pipe(map((markdown) => applyDocumentationPlaceholders(markdown, environment.appName)));
   }
 
@@ -40,6 +42,17 @@ export class DocumentationContentService {
   getLinks(lang: string): Observable<ExternalLink[]> {
     return this.withLangFallback(lang, (fileLang) => this.http.get<unknown>(buildDocumentationLinksUrl(fileLang))).pipe(
       map((raw) => parseExternalLinks(raw, environment.appName))
+    );
+  }
+
+  private loadMarkdown(url: string): Observable<string> {
+    return this.http.get(url, { responseType: 'text', observe: 'response' }).pipe(
+      map((response) => {
+        if (isHtmlContentType(response.headers.get('Content-Type'))) {
+          throw new Error(`Expected markdown but received an HTML page for ${url}`);
+        }
+        return response.body ?? '';
+      })
     );
   }
 
