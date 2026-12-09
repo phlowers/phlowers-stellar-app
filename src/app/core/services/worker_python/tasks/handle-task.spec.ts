@@ -5,7 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 import { handleTask, PyodideAPI } from './handle-task';
-// import functions from './python-scripts/functions.py';
+// import bootstrap from './python-scripts/bootstrap.py';
 import { Task } from './types';
 
 // Mock the pyodide module
@@ -14,7 +14,7 @@ vi.mock('pyodide', () => ({
 }));
 
 // Mock the python script bundle
-vi.mock('./python-scripts/functions.py', () => 'mock functions script');
+vi.mock('./python-scripts/bootstrap.py', () => 'mock bootstrap script');
 
 describe('Task handlers', () => {
   let mockPyodide: vi.Mocked<PyodideAPI>;
@@ -110,6 +110,23 @@ describe('Task handlers', () => {
       expect(mockPyodide.globals.get).toHaveBeenCalledWith(pythonFunction);
       expect(result.result).toEqual(mockResult);
       expect(result.error).toBeNull();
+    });
+
+    it('should answer the convertWindSpeedToPressure task with the mock, without calling Python', async () => {
+      const inputs = {
+        gustSpeed: 100,
+        windIncidence: 90,
+        terrainRoughness: 'II',
+        supportHeight: 30,
+        constructionVoltage: '225-400',
+        forceCoefficient: 'weak'
+      } as const;
+
+      const result = await handleTask(mockPyodide, Task.convertWindSpeedToPressure, inputs);
+
+      expect(result).toMatchObject({ result: { engineeringSpeed: 8.1, cablePressure: 90 }, error: null });
+      expect(mockPyodide.globals.get).not.toHaveBeenCalled();
+      expect(mockPyodide.loadPackage).not.toHaveBeenCalled();
     });
 
     it('should handle unknown task', async () => {

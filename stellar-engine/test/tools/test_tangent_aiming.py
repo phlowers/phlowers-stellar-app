@@ -32,6 +32,14 @@ EXTERIOR_INPUTS = {
 }
 
 
+@pytest.fixture
+def tangential_sighting_threshold():
+    options = cfg.measure_uncertainty.tangential_sighting
+    initial = (options.threshold_active, options.threshold_value)
+    yield options
+    options.threshold_active, options.threshold_value = initial
+
+
 def _expected_parameter(inputs):
     measure = TangentialSightingParameterMeasure()
     measure.measure_method(
@@ -89,3 +97,44 @@ def test_tangent_aiming_without_distance_nor_height_raises():
 
     with pytest.raises(MechaphlowersValueError):
         calculate_tangent_aiming(inputs)
+
+
+@pytest.mark.parametrize("inputs", [SUPPORT_INPUTS, EXTERIOR_INPUTS])
+@pytest.mark.parametrize("threshold_value", [0.01, 0.05])
+def test_tangent_aiming_with_threshold_uncertainty_active(
+    tangential_sighting_threshold, inputs, threshold_value
+):
+    tangential_sighting_threshold.threshold_active = True
+    tangential_sighting_threshold.threshold_value = threshold_value
+
+    result = calculate_tangent_aiming(inputs)
+
+    # Static uncertainty: threshold_value * parameter
+    np.testing.assert_allclose(
+        result["uncertainty"], threshold_value * result["parameter"], atol=0.1
+    )
+
+
+def test_tangent_aiming_threshold_inactive_ignores_threshold_value(
+    tangential_sighting_threshold,
+):
+    tangential_sighting_threshold.threshold_active = False
+    tangential_sighting_threshold.threshold_value = 0.05
+
+    result = calculate_tangent_aiming(SUPPORT_INPUTS)
+
+    # Computed uncertainty, far below the static 0.05 * parameter
+    assert result["uncertainty"] < 0.05 * result["parameter"] / 2
+
+
+def test_tangent_aiming_threshold_does_not_change_parameter(
+    tangential_sighting_threshold,
+):
+    reference = calculate_tangent_aiming(SUPPORT_INPUTS)
+    tangential_sighting_threshold.threshold_active = True
+
+    result = calculate_tangent_aiming(SUPPORT_INPUTS)
+
+    assert result["parameter"] == reference["parameter"]
+    assert result["criterion"] == reference["criterion"]
+    assert result["checkValidity"] == reference["checkValidity"]

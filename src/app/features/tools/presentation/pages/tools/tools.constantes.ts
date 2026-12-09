@@ -1,6 +1,9 @@
 import { ToolItem } from './tools.interfaces';
 
-/** Sample tools, to be replaced by the real ones. */
+/**
+ * Tools of the page. Only `wind-pressure` has its component (see `tools.component.html`); the other ones are sample
+ * tools showing a "coming soon" placeholder, to be replaced by the real ones.
+ */
 export const TOOLS: readonly ToolItem[] = [
   {
     id: 'ist-reduction',

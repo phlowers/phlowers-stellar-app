@@ -6,17 +6,21 @@ import { PluginDialogComponent } from '@shared/plugin/components/plugin-dialog/p
 import { PluginDialogService } from '@shared/plugin/plugin-dialog.service';
 import { StellarPluginRegistryService } from '@shared/plugin/stellar-plugin-registry.service';
 import { StellarPluginEntry } from '@shared/plugin/stellar-plugin.interfaces';
+import { WindPressureConversionComponent } from '@features/tools/presentation/components/wind-pressure-conversion/wind-pressure-conversion.component';
 import { TOOLS } from './tools.constantes';
 import { ToolItem } from './tools.interfaces';
 
 @Component({
   selector: 'app-tools',
-  imports: [CardInfoComponent, DialogModule, PluginDialogComponent, TranslocoPipe],
+  imports: [CardInfoComponent, DialogModule, PluginDialogComponent, TranslocoPipe, WindPressureConversionComponent],
   templateUrl: './tools.component.html',
   styleUrl: './tools.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-/** Tools page listing external tools and home plugins as cards, each opening in a modal. */
+/**
+ * Tools page listing the tools and home plugins as cards, each opening in a modal. The wind speed / pressure
+ * conversion is implemented; the other tools still show a "coming soon" placeholder.
+ */
 export class ToolsComponent {
   readonly #pluginDialogService = inject(PluginDialogService);
 

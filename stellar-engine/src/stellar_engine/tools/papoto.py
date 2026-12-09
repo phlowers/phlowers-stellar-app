@@ -38,7 +38,8 @@ def calculate_papoto(inputs):
         V3=V3,
     )
 
-    uncertainty = papoto.uncertainty()
+    # A scalar with Monte Carlo, a 1-element array with the static threshold
+    uncertainty = np.atleast_1d(papoto.uncertainty())[0]
 
     return {
         "parameter": float(
@@ -54,5 +55,5 @@ def calculate_papoto(inputs):
             np.round(np.atleast_1d(papoto.parameter_1_3)[0], DECIMAL_PRECISION)
         ),
         "checkValidity": bool(papoto.check_validity()[0]),
-        "uncertainty": float(np.round(float(uncertainty), DECIMAL_PRECISION)),
+        "uncertainty": float(np.round(uncertainty, DECIMAL_PRECISION)),
     }

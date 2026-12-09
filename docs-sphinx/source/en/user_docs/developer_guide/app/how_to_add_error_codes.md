@@ -130,7 +130,7 @@ Python (Pyodide worker)
   │        │                            │
   │        ▼                            ▼
   │  try/except in            warnings.showwarning hook
-  │  handleTask()              (functions.py, _capture_warning)
+  │  handleTask()              (bootstrap.py, _capture_warning)
   │        │                            │
   │        │                    appended to _captured_warnings[]
   │        │                            │
@@ -159,7 +159,7 @@ normally and are caught by the `try/catch` in
 
 **Warnings** would otherwise be printed to stderr and lost, since
 `warnings.warn()` does not raise. To capture them,
-`functions.py` (`src/app/core/services/worker_python/tasks/python-scripts/functions.py`)
+`bootstrap.py` (`src/app/core/services/worker_python/tasks/python-scripts/bootstrap.py`)
 installs a global hook at worker startup:
 
 ```python

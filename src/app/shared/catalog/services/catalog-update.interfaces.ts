@@ -1,5 +1,18 @@
-/** Imports one catalog; when `expectedHash` is given, the downloaded content is verified against it. */
-export type CatalogImporter = (expectedHash?: string) => Promise<void>;
+/**
+ * Imports one catalog; when `expectedHash` is given, the downloaded content is verified against it.
+ * `onDownloadProgress` is called after each downloaded chunk with the total bytes received so far.
+ */
+export type CatalogImporter = (
+  expectedHash?: string,
+  onDownloadProgress?: (receivedBytes: number) => void
+) => Promise<void>;
+
+/** Download progress of the catalogs imported at this start, shown while the app waits for them. */
+export interface CatalogImportProgress {
+  receivedBytes: number;
+  // Sum of the manifest sizes of those catalogs; null when the manifest does not give them all.
+  totalBytes: number | null;
+}
 
 /** `dist/catalog-manifest.json`. */
 export interface CatalogManifest {
@@ -33,6 +46,15 @@ export interface StaleCatalogPlan {
   importNow: boolean;
   // Download it in the background for the next start.
   prefetch: boolean;
+}
+
+// One stale catalog of this start, with its versioned URL and what to do with it.
+export interface PlannedStaleCatalog {
+  catalog: StaleCatalog;
+  url: string;
+  // The versioned file is already in the service worker catalog cache.
+  cached: boolean;
+  plan: StaleCatalogPlan;
 }
 
 /** Outcome of processing the stale catalogs of one start. */

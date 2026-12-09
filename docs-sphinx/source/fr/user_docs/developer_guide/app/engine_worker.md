@@ -26,7 +26,19 @@ Une fois la fonction python exécutée, le résultat du calcul est lu par le cod
 
 ## Configuration cachée du moteur
 
-Certaines options de mechaphlowers restent modifiables mais ne sont pas exposées dans l'interface. Elles sont surchargées depuis la console du navigateur, appliquées immédiatement puis de nouveau à chaque démarrage du worker.
+### Constantes figées
+
+Chaque option de mechaphlowers (chemin pointé dans l'objet `options` de mechaphlowers, entrées de dictionnaire comprises) est figée à la valeur utilisée par Stellar dans `ENGINE_CONFIG_CONSTANTS` (`stellar_engine/core/config/constants.py`). Elles sont appliquées une fois au démarrage du worker (`init_config()` dans `bootstrap.py` appelle `init_engine_config()`), ainsi un changement silencieux de valeur par défaut dans mechaphlowers ne modifie pas les résultats de Stellar.
+
+Lorsque mechaphlowers définit une option absente de `ENGINE_CONFIG_CONSTANTS`, elle garde sa valeur par défaut de mechaphlowers ; lorsqu'une constante n'existe plus dans mechaphlowers, elle est ignorée. Dans les deux cas, seul un log d'avertissement est émis dans la console du navigateur (aucun message à l'utilisateur), et le test `test_constants_match_mechaphlowers_options` échoue tant que `ENGINE_CONFIG_CONSTANTS` n'est pas mis à jour.
+
+Pour ajouter ou modifier une constante, modifiez `ENGINE_CONFIG_CONSTANTS`, puis reconstruisez le wheel du moteur avec `npm run set-up-mechaphlowers:engine-only`.
+
+### Surcharge à chaud
+
+Certaines options de mechaphlowers restent modifiables mais ne sont pas exposées dans l'interface. Elles sont surchargées depuis la console du navigateur, appliquées immédiatement sur les `options` de mechaphlowers puis de nouveau à chaque démarrage du worker.
+
+Il s'agit d'une fonctionnalité d'expert / de débogage : modifier ou réinitialiser une option ne met pas à jour les solveurs déjà conservés par une section ouverte. Les valeurs `solver.<params>.*` sont copiées dans les instances de solveur lors de leur construction ; après les avoir modifiées ou réinitialisées, rechargez Stellar (puis rouvrez la section) avant de vous fier aux nouvelles valeurs.
 
 ### Commandes de la console
 
@@ -36,7 +48,7 @@ La console expose deux commandes sur l'objet global `stellarConfig`.
 stellarConfig.setEngineConfig({ 'solver.acceleration.banded_jacobian.active': false })
 ```
 
-`setEngineConfig(config)` stocke l'objet `config` au format JSON dans la clé `engineConfig` du `localStorage` du navigateur et l'applique immédiatement. Chaque option surchargeable est d'abord restaurée à sa valeur par défaut de mechaphlowers, le résultat ne dépend donc que de `config`. Pour réinitialiser, appliquez un objet vide :
+`setEngineConfig(config)` stocke l'objet `config` au format JSON dans la clé `engineConfig` du `localStorage` du navigateur et l'applique immédiatement. Chaque option surchargeable est d'abord restaurée à sa constante Stellar, le résultat ne dépend donc que de `config`. Pour réinitialiser, appliquez un objet vide :
 
 ```js
 stellarConfig.setEngineConfig({})
@@ -58,13 +70,34 @@ Les clés correspondent au chemin pointé de l'option dans l'objet `options` de 
 | Clé | Type | Option mechaphlowers |
 |---|---|---|
 | `solver.acceleration.banded_jacobian.active` | booléen | `BandedJacobianConfig.active` |
+| `log.perfs` | booléen | `LogConfig.perfs` |
+| `solver.<params>.perturb` | nombre dans ]0, inf[ | `SolverConfig.<params>["perturb"]` |
+| `solver.<params>.stop_condition` | nombre dans ]0, inf[ | `SolverConfig.<params>["stop_condition"]` |
+| `solver.<params>.relax_ratio` | nombre dans [0, 1[ | `SolverConfig.<params>["relax_ratio"]` |
+| `solver.<params>.relax_power` | entier dans [0, inf[ | `SolverConfig.<params>["relax_power"]` |
+| `measure_uncertainty.papoto.threshold_value` | nombre dans [0, 1] | `PapotoMeasureConfig.threshold_value` |
+| `measure_uncertainty.papoto.threshold_active` | booléen | `PapotoMeasureConfig.threshold_active` |
+| `measure_uncertainty.tangential_sighting.threshold_value` | nombre dans [0, 1] | `TangentialSightingMeasureConfig.threshold_value` |
+| `measure_uncertainty.tangential_sighting.threshold_active` | booléen | `TangentialSightingMeasureConfig.threshold_active` |
+
+`<params>` vaut `balance_solver_change_state_params`, `balance_solver_adjustment_params` ou `balance_solver_load_params`. Après avoir modifié ou réinitialisé une clé `solver.<params>.*`, rechargez Stellar (voir « Surcharge à chaud »). Booléens et nombres ne sont jamais confondus (`1` n'est pas un booléen, `true` n'est pas un nombre) et les nombres doivent être finis.
 
 ### Fonctionnement de l'application
 
-1. Le worker charge Pyodide, puis `functions.py` exécute `init_config()` et `api.py` est chargé.
-2. Une fois le worker prêt (et à chaque appel de `setEngineConfig` depuis la console), `WorkerPythonService` lit la clé `engineConfig` du localStorage et exécute la tâche `setEngineConfig`, qui appelle la fonction python `set_engine_config` (`stellar_engine/core/engine_config.py`).
-3. Toutes les options surchargeables sont d'abord restaurées à leur valeur par défaut. Si la configuration stockée est vide, rien d'autre n'est modifié et un log d'information « No engine configuration overload » est émis. Si le contenu stocké n'est pas un objet JSON, un log d'avertissement est émis dans la console et une configuration vide est envoyée.
-4. Sinon, chaque clé/valeur est validée : clé exacte, type et contenu de la valeur. Les entrées invalides sont ignorées et un log d'avertissement « Wrong engine configuration loaded ... check or reset it » est émis.
+1. Le worker charge Pyodide, puis `bootstrap.py` exécute `init_config()` et `api.py` est chargé.
+2. Une fois le worker prêt (et à chaque appel de `setEngineConfig` depuis la console), `WorkerPythonService` lit la clé `engineConfig` du localStorage et exécute la tâche `setEngineConfig`, qui appelle la fonction python `set_engine_config` (`stellar_engine/core/config/engine.py`).
+3. Toutes les options surchargeables sont d'abord restaurées à leur constante Stellar. Si la configuration stockée est vide, rien d'autre n'est modifié et un log d'information « No engine configuration overload » est émis. Si le contenu stocké n'est pas un objet JSON, un log d'avertissement est émis dans la console et une configuration vide est envoyée.
+4. Sinon, chaque clé/valeur est validée : clé exacte, type et contenu de la valeur, et l'option doit toujours exister dans mechaphlowers. Les entrées invalides, ainsi que les valeurs refusées par mechaphlowers, sont ignorées et un log d'avertissement « Wrong engine configuration loaded: clé=valeur (raison), check or reset it » est émis.
 5. Les entrées validées sont appliquées sur les `options` de mechaphlowers. Un log d'avertissement liste chaque option surchargée avec sa valeur, et un avertissement python `EngineConfigWarning` est levé. Il est affiché une fois à l'utilisateur sous forme de toast (voir [ajouter des codes d'erreur](how_to_add_error_codes.md)).
 
-Pour rendre une nouvelle option surchargeable, ajoutez son chemin pointé et une fonction de validation à `ENGINE_CONFIG_VALIDATORS` dans `engine_config.py`, puis reconstruisez le wheel du moteur avec `npm run set-up-mechaphlowers:engine-only`.
+### Ajouter un paramètre à la surcharge à chaud
+
+Pour rendre une option de mechaphlowers surchargeable à chaud :
+
+1. Vérifiez que le chemin pointé existe dans l'objet `options` de mechaphlowers. Sinon, la clé est refusée à l'étape 4 de l'application.
+2. Ajoutez le chemin pointé à `ENGINE_CONFIG_VALIDATORS` dans `stellar_engine/core/config/validators.py`, avec la vérification adaptée : `_boolean` pour un booléen, `_number(low, high, integer=..., open_low=..., open_high=...)` pour un nombre. Une vérification retourne un message d'erreur ou `None`.
+3. Ajoutez la même clé à `ENGINE_CONFIG_CONSTANTS`, avec une valeur qui passe la vérification. Les tests échouent sinon.
+4. Ajoutez une ligne au tableau « Options disponibles » de cette page (versions française et anglaise).
+5. Reconstruisez le wheel du moteur avec `npm run set-up-mechaphlowers:engine-only`.
+
+Aucune modification côté TypeScript n'est nécessaire : les clés acceptées proviennent uniquement de `ENGINE_CONFIG_VALIDATORS`.
