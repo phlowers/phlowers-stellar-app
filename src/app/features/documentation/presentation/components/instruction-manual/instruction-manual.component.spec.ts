@@ -2,13 +2,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { InstructionManualComponent } from './instruction-manual.component';
-import { InstructionManualService } from '@features/instruction-manual/infrastructure/services/instruction-manual.service';
+import { InstructionManualService } from '@features/documentation/infrastructure/services/instruction-manual.service';
 import {
   MANUAL_PDF_DOWNLOAD_FILE_NAME,
   MANUAL_PDF_URL_FILE_NAME
-} from '@features/instruction-manual/infrastructure/services/instruction-manual.constantes';
-import { ManualPdfInfo } from '@features/instruction-manual/infrastructure/services/instruction-manual.model';
-import { environment } from '@src/environments/environment';
+} from '@features/documentation/infrastructure/services/instruction-manual.constantes';
+import { ManualPdfInfo } from '@features/documentation/infrastructure/services/instruction-manual.model';
 
 describe('InstructionManualComponent', () => {
   let fixture: ComponentFixture<InstructionManualComponent>;
@@ -32,12 +31,8 @@ describe('InstructionManualComponent', () => {
       imports: [
         TranslocoTestingModule.forRoot({
           langs: {
-            en: {
-              'instruction-manual.intro-title': 'Welcome',
-              'instruction-manual.intro-text': 'Get started with {{ appName }}.',
-              'instruction-manual.pdf-title': 'Download the PDF manual'
-            },
-            fr: { 'instruction-manual.intro-title': 'Bienvenue' }
+            en: { 'instruction-manual.pdf-title': 'Download the PDF manual' },
+            fr: { 'instruction-manual.pdf-title': 'Télécharger le manuel PDF' }
           },
           translocoConfig: { availableLangs: ['en', 'fr'], defaultLang: 'en' },
           preloadLangs: true
@@ -48,18 +43,11 @@ describe('InstructionManualComponent', () => {
     }).compileComponents();
   });
 
-  it('should render the intro card and the three cards of the user manual tab', async () => {
+  it('should render the PDF, online manual and SharePoint cards', async () => {
     const element = await render({ sizeBytes: null, lastModified: null });
 
-    expect(element.querySelectorAll('app-card')).toHaveLength(4);
-    expect(element.querySelector('h1')?.textContent).toContain('Welcome');
-  });
-
-  it('should inject the application name into the intro text', async () => {
-    const element = await render({ sizeBytes: null, lastModified: null });
-    expect(element.querySelector('.instruction-manual__card--intro p')?.textContent).toBe(
-      `Get started with ${environment.appName}.`
-    );
+    expect(element.querySelectorAll('app-card')).toHaveLength(3);
+    expect(element.querySelector('[data-testid="pdf-card"] h2')?.textContent).toContain('Download the PDF manual');
   });
 
   it('should link the download button to the PDF of the active language', async () => {
@@ -107,28 +95,5 @@ describe('InstructionManualComponent', () => {
     const element = await render({ sizeBytes: null, lastModified: null });
 
     expect(element.querySelectorAll('[data-testid="sharepoint-items"] li')).toHaveLength(5);
-  });
-
-  it('should show the three tabs with the user manual selected by default', async () => {
-    const element = await render({ sizeBytes: null, lastModified: null });
-    const tabs = ['manual-tab', 'information-notice-tab', 'accessibility-tab'].map((id) =>
-      element.querySelector<HTMLElement>(`[data-testid="${id}"]`)
-    );
-
-    expect(tabs.every((tab) => tab !== null)).toBe(true);
-    expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
-    expect(tabs[1]?.getAttribute('aria-selected')).toBe('false');
-    expect(tabs[2]?.getAttribute('aria-selected')).toBe('false');
-  });
-
-  it('should show the accessibility placeholder message when opening the accessibility tab', async () => {
-    const element = await render({ sizeBytes: null, lastModified: null });
-
-    element.querySelector<HTMLElement>('[data-testid="accessibility-tab"]')?.click();
-    fixture.detectChanges();
-
-    expect(element.querySelector('[data-testid="accessibility-panel"]')?.textContent).toContain(
-      'instruction-manual.accessibility-placeholder'
-    );
   });
 });

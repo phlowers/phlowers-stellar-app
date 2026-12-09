@@ -1,0 +1,17 @@
+<app-card
+  class="markdown-content"
+  role="article"
+  [attr.data-testid]="contentName() + '-card'"
+  [attr.aria-busy]="state().status === 'loading'"
+>
+  @switch (state().status) {
+    @case ('ready') {
+      <markdown class="markdown-content__body" [data]="state().markdown" (ready)="openExternalLinksInNewTab()" />
+    }
+    @case ('error') {
+      <p class="markdown-content__error" role="alert" data-testid="content-error">
+        {{ 'documentation.content-unavailable' | transloco }}
+      </p>
+    }
+  }
+</app-card>

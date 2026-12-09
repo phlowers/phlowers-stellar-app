@@ -70,9 +70,7 @@ export const appRoutes: Routes = [
         path: 'documentation',
         title: 'common.documentation-label',
         loadChildren: () =>
-          import('@features/instruction-manual/presentation/instruction-manual.routes').then(
-            (m) => m.instructionManualRoutes
-          )
+          import('@features/documentation/presentation/documentation.routes').then((m) => m.documentationRoutes)
       },
       {
         path: 'studio',

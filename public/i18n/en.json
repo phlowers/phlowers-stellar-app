@@ -314,12 +314,15 @@
   "news": {
     "empty": "No news found"
   },
-  "instruction-manual": {
+  "documentation": {
     "intro-title": "Help and documentation",
     "intro-text": "Read the user manual to get started with {{ appName }}: creating studies, managing sections and exporting results. You will also find here the information notice on personal data protection (GDPR) and the accessibility statement of the application.",
     "tab-manual": "User manual",
     "tab-information-notice": "Information notice",
     "tab-accessibility": "Accessibility",
+    "content-unavailable": "This content is currently unavailable."
+  },
+  "instruction-manual": {
     "pdf-title": "Download the PDF manual",
     "pdf-file-name-label": "File name",
     "pdf-size-label": "Estimated size",
@@ -340,8 +343,7 @@
     "sharepoint-item-documents": "Documents (Memo sheets) and links to other technical documents",
     "sharepoint-item-webinars": "Webinar recordings",
     "sharepoint-item-training-materials": "Training materials",
-    "sharepoint-open-button": "Access the Celeste SharePoint",
-    "accessibility-placeholder": "This page will soon be updated with the accessibility statement."
+    "sharepoint-open-button": "Access the Celeste SharePoint"
   },
   "admin": {
     "app-version": "App version",
