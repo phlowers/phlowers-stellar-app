@@ -12,7 +12,7 @@ import {
   ReferenceSupport
 } from '@shared/domain/models/obstacle.model';
 import { SectionService } from '@services/section/section.service';
-import { MessageService } from 'primeng/api';
+import { NotificationService } from '@services/notification/notification.service';
 import { v4 as uuidv4 } from 'uuid';
 import { ObstaclesService } from '@services/obstacles/obstacles.service';
 import { ObstacleStateService } from '@services/obstacle-state/obstacle-state.service';
@@ -49,7 +49,7 @@ export class ObstacleFormService {
   private readonly obstaclesService = inject(ObstaclesService);
   private readonly obstacleStateService = inject(ObstacleStateService);
   private readonly sectionService = inject(SectionService);
-  private readonly messageService = inject(MessageService);
+  private readonly notificationService = inject(NotificationService);
   private readonly logger = inject(LoggerService);
   private readonly translocoService = inject(TranslocoService);
 
@@ -369,22 +369,16 @@ export class ObstacleFormService {
       await this.sectionService.createOrUpdateSection(study, updatedSection);
       this.spanService.section.set(updatedSection);
 
-      this.messageService.add({
-        severity: 'success',
-        summary: this.translocoService.translate('common.success'),
-        detail: this.translocoService.translate('shared.obstacle-form-service.delete-detail')
-      });
+      this.notificationService.success(this.translocoService.translate('shared.obstacle-form-service.delete-detail'));
       return true;
     } catch {
       // Roll back in-memory section to avoid diverging from persisted data on failure.
       this.spanService.section.set(section);
       this.plotService.litData.set(previousLitData);
       await this.resyncWorkerAfterDeleteRollback(section.obstacles ?? [], plotOptions);
-      this.messageService.add({
-        severity: 'error',
-        summary: this.translocoService.translate('common.error'),
-        detail: this.translocoService.translate('shared.obstacle-form-service.delete-error-detail')
-      });
+      this.notificationService.error(
+        this.translocoService.translate('shared.obstacle-form-service.delete-error-detail')
+      );
       return false;
     }
   }
@@ -424,11 +418,9 @@ export class ObstacleFormService {
     const updatedSection = { ...section, obstacles: updatedObstacles };
     await this.sectionService.createOrUpdateSection(study, updatedSection);
     this.spanService.section.set(updatedSection);
-    this.messageService.add({
-      severity: 'success',
-      summary: this.translocoService.translate('common.success'),
-      detail: this.translocoService.translate('shared.obstacle-form-service.conformity-saved-detail')
-    });
+    this.notificationService.success(
+      this.translocoService.translate('shared.obstacle-form-service.conformity-saved-detail')
+    );
   }
 
   async calculateAndSave(): Promise<void> {
@@ -472,11 +464,9 @@ export class ObstacleFormService {
       this.calculationError.set(
         this.translocoService.translate('studio.conformity.calculation-failed-error', { errorMessage })
       );
-      this.messageService.add({
-        severity: 'error',
-        summary: this.translocoService.translate('common.error'),
-        detail: this.translocoService.translate('shared.obstacle-form-service.distance-calculation-error-detail')
-      });
+      this.notificationService.error(
+        this.translocoService.translate('shared.obstacle-form-service.distance-calculation-error-detail')
+      );
     } finally {
       this.isCalculatingObstacle.set(false);
     }
@@ -527,11 +517,7 @@ export class ObstacleFormService {
       return;
     }
     await this.sectionService.createOrUpdateSection(study, section);
-    this.messageService.add({
-      severity: 'success',
-      summary: this.translocoService.translate('common.success'),
-      detail: this.translocoService.translate('shared.obstacle-form-service.save-detail')
-    });
+    this.notificationService.success(this.translocoService.translate('shared.obstacle-form-service.save-detail'));
   }
 
   getErrorIds(controlName: string, errorTypes: string[]): string | null {
