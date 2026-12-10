@@ -7,10 +7,10 @@
   appendTo="body"
   data-testid="parameter-help-dialog"
 >
-  <ng-template #header>
+  <ng-template #header let-ariaLabelledBy="ariaLabelledBy">
     <p class="parameter-help__header" [class.parameter-help__header--draggable]="draggable()">
       <app-icon icon="help" aria-hidden="true" />
-      <span>{{ titleKey() | transloco }}</span>
+      <span [id]="ariaLabelledBy">{{ titleKey() | transloco }}</span>
     </p>
   </ng-template>
 

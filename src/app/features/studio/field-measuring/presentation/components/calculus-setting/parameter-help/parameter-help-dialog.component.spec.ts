@@ -73,6 +73,17 @@ describe('ParameterHelpDialogComponent', () => {
     expect(getImage()?.alt).toBe('PEP diagram');
   });
 
+  it('names the dialog after its visible title', async () => {
+    await render('pep');
+
+    const labelledBy = document.body.querySelector('[role="dialog"]')?.getAttribute('aria-labelledby');
+
+    expect(labelledBy).toBeTruthy();
+    expect(document.getElementById(labelledBy!)?.textContent).toContain(
+      'Cable measurements for parameter calculation by the PEP method'
+    );
+  });
+
   it('switches to the French diagram when the active language becomes fr', async () => {
     await render('pep');
 

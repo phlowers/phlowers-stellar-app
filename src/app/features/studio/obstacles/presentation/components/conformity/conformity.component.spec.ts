@@ -1205,6 +1205,16 @@ describe('ConformityComponent', () => {
       expect(getHelpImage()?.alt).toBe('Conformity distances diagram');
     });
 
+    it('should name the dialog after its visible title', async () => {
+      await calculateWithType('vegetation');
+      await openHelp();
+
+      const labelledBy = getHelpImage()?.closest('[role="dialog"]')?.getAttribute('aria-labelledby');
+
+      expect(labelledBy).toBeTruthy();
+      expect(document.getElementById(labelledBy!)?.textContent).toContain('Distances of conformity to an obstacle');
+    });
+
     it('should show the English diagram, then the French one when the language becomes fr', async () => {
       await calculateWithType('cable_track');
       await openHelp();

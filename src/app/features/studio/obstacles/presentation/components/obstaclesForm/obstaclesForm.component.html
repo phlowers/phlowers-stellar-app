@@ -482,10 +482,10 @@
   appendTo="body"
   data-testid="distances-help-dialog"
 >
-  <ng-template #header>
+  <ng-template #header let-ariaLabelledBy="ariaLabelledBy">
     <p class="text-l-600 mb-0 flex gap-2">
       <app-icon icon="help" aria-hidden="true" />
-      <span>{{ 'studio.obstacles-form.distances-help-title' | transloco }}</span>
+      <span [id]="ariaLabelledBy">{{ 'studio.obstacles-form.distances-help-title' | transloco }}</span>
     </p>
   </ng-template>
 

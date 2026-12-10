@@ -399,10 +399,10 @@
   appendTo="body"
   data-testid="conformity-help-dialog"
 >
-  <ng-template #header>
+  <ng-template #header let-ariaLabelledBy="ariaLabelledBy">
     <p class="text-l-600 mb-0 flex gap-2">
       <app-icon icon="help" aria-hidden="true" />
-      <span>{{ 'studio.conformity.help-title' | transloco }}</span>
+      <span [id]="ariaLabelledBy">{{ 'studio.conformity.help-title' | transloco }}</span>
     </p>
   </ng-template>
 

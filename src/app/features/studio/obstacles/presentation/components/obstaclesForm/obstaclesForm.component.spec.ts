@@ -1274,6 +1274,15 @@ describe('ObstaclesFormComponent', () => {
       expect(getImage()?.alt).toBe('Distances diagram');
     });
 
+    it('should name the dialog after its visible title', async () => {
+      await openHelp();
+
+      const labelledBy = getImage()?.closest('[role="dialog"]')?.getAttribute('aria-labelledby');
+
+      expect(labelledBy).toBeTruthy();
+      expect(document.getElementById(labelledBy!)?.textContent).toContain('Distances to an obstacle');
+    });
+
     it('should close the dialog with its close button', async () => {
       await openHelp();
 
