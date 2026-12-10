@@ -54,6 +54,8 @@ available, whether or not a calculation has been run.
   span axis.
 - The diagram texts follow the **language of the application**: French when the application is in
   French, English otherwise. Changing the language while the overlay is open updates the diagram.
+- The overlay header shows the title of the diagram, "Distances to an obstacle" (French: "Les distances à un
+  obstacle"), also displayed in a tooltip when hovering the **"?"** button.
 - Close the overlay with the cross or the `Esc` key.
 
 ## Obstacles table

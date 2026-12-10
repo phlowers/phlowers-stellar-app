@@ -10,7 +10,7 @@
   <ng-template #header>
     <p class="parameter-help__header" [class.parameter-help__header--draggable]="draggable()">
       <app-icon icon="help" aria-hidden="true" />
-      <span>{{ 'field-measuring.parameter-help.titles.' + helpKey() | transloco }}</span>
+      <span>{{ titleKey() | transloco }}</span>
     </p>
   </ng-template>
 

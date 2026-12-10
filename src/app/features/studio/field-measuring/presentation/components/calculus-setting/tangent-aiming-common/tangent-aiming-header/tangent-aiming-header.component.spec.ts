@@ -11,7 +11,12 @@ describe('TangentAimingHeader component', () => {
     await TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
-          langs: { en: { 'common.tangent-aiming-mandatory-msg': 'All data are mandatory' } },
+          langs: {
+            en: {
+              'common.tangent-aiming-mandatory-msg': 'All data are mandatory',
+              'field-measuring.parameter-help.titles.tangent-aiming-exterior': 'Exterior diagram title'
+            }
+          },
           translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
           preloadLangs: true
         }),
@@ -39,6 +44,15 @@ describe('TangentAimingHeader component', () => {
       'img/parameter-help-tangent-aiming-exterior-en.svg'
     );
     expect((fixture.debugElement.query(By.directive(Dialog)).componentInstance as Dialog).draggable).toBe(false);
+  });
+
+  it('should show the title of the variant diagram in a tooltip when hovering the help button', () => {
+    const button = fixture.nativeElement.querySelector('[data-testid="help-btn"]') as HTMLButtonElement;
+
+    button.dispatchEvent(new MouseEvent('mouseenter'));
+    fixture.detectChanges();
+
+    expect(document.body.querySelector('.p-tooltip')?.textContent).toContain('Exterior diagram title');
   });
 
   it('should render the mandatory message with the given id', () => {

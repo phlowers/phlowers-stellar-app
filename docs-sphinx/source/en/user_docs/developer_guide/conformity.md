@@ -53,7 +53,8 @@ The **help diagram** is a `p-dialog` hosted by `ConformityComponent` (`isHelpOpe
 **Results** title. `showHelp` limits the button to the `vegetation` and `cable_track` types (`CONFORMITY_HELP_TYPES`, tested
 by `hasConformityHelp`); both types share one diagram. `helpImageSrc` follows the active Transloco language
 (`getConformityHelpImage`: `public/img/conformity-distances-help-<fr|en>.svg`, French for `fr`, English for any other
-language). The dialog closes with the modal (`clearResultsOnClose`). Texts and aria labels live under
+language). The dialog closes with the modal (`clearResultsOnClose`). The dialog header and the tooltip of the "?" button
+both show the diagram title `studio.conformity.help-title`. Texts and aria labels live under
 `studio.conformity.help-*`; the close label is `common.close`.
 
 ---

@@ -1256,6 +1256,13 @@ describe('ObstaclesFormComponent', () => {
       expect(button?.getAttribute('aria-label')).toBe('open obstacle distances help');
     });
 
+    it('should show the diagram title in a tooltip when hovering the "?" button', () => {
+      getByTestId('open-distances-help')?.dispatchEvent(new MouseEvent('mouseenter'));
+      fixture.detectChanges();
+
+      expect(document.body.querySelector('.p-tooltip')?.textContent).toContain('Distances to an obstacle');
+    });
+
     it('should keep the dialog closed until the "?" button is clicked, then open it', async () => {
       expect(component.isDistancesHelpOpen()).toBe(false);
       expect(getImage()).toBeNull();

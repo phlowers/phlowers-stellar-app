@@ -1,6 +1,9 @@
 import { FieldMeasure } from '@features/studio/field-measuring/domain/types';
 import { PARAMETER_HELP_KEY_BY_METHOD } from '@features/studio/field-measuring/presentation/components/calculus-setting/parameter-help/parameter-help.constantes';
-import { getParameterHelpImage } from '@features/studio/field-measuring/presentation/components/calculus-setting/parameter-help/parameter-help.helpers';
+import {
+  getParameterHelpImage,
+  getParameterHelpTitleKey
+} from '@features/studio/field-measuring/presentation/components/calculus-setting/parameter-help/parameter-help.helpers';
 
 describe('parameter-help helpers', () => {
   const methods = Object.keys(PARAMETER_HELP_KEY_BY_METHOD) as FieldMeasure['calculationMethod'][];
@@ -24,5 +27,15 @@ describe('parameter-help helpers', () => {
   it('returns the English image for en and any other language', () => {
     expect(getParameterHelpImage('pep', 'en')).toBe('img/parameter-help-pep-en.svg');
     expect(getParameterHelpImage('pep', 'de')).toBe('img/parameter-help-pep-en.svg');
+  });
+
+  it.each([
+    ['papoto', 'field-measuring.parameter-help.titles.papoto'],
+    ['tangente-aiming', 'field-measuring.parameter-help.titles.tangent-aiming-support'],
+    ['tangente-aiming-exterior', 'field-measuring.parameter-help.titles.tangent-aiming-exterior'],
+    ['tangente-aiming-interior', 'field-measuring.parameter-help.titles.tangent-aiming-interior'],
+    ['pep', 'field-measuring.parameter-help.titles.pep']
+  ] as [FieldMeasure['calculationMethod'], string][])('returns the title i18n key of %s', (method, expected) => {
+    expect(getParameterHelpTitleKey(method)).toBe(expected);
   });
 });

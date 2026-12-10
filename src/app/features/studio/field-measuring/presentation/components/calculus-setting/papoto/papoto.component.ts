@@ -4,6 +4,7 @@ import { SelectModule } from 'primeng/select';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
+import { TooltipModule } from 'primeng/tooltip';
 import { ParameterHelpDialogComponent } from '@features/studio/field-measuring/presentation/components/calculus-setting/parameter-help/parameter-help-dialog.component';
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
 import { ButtonComponent } from '@shared/components/atoms/button/button.component';
@@ -30,6 +31,7 @@ import { TranslocoModule } from '@jsverse/transloco';
     ButtonComponent,
     ParameterHelpDialogComponent,
     CommonModule,
+    TooltipModule,
     TranslocoModule
   ],
   templateUrl: './papoto.component.html',

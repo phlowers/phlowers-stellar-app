@@ -21,7 +21,7 @@ Chemins relatifs à `src/app/features/studio/field-measuring/presentation/` :
 - `components/calculus-setting/tangent-aiming-common/` : logique partagée par les trois variantes.
   - `tangent-aiming-form.base.ts` : `TangentAimingFormBase`, directive abstraite portant l'état du formulaire, le suivi du support de gauche et le déroulement de `calculate()`. Chaque composant fournit uniquement un `TangentAimingFormConfig`.
   - `tangent-aiming-common.constantes.ts` : `TANGENT_AIMING_FIELD_RULES` (bornes / décimales / défaut de chaque type de saisie) et `TANGENT_AIMING_CALCULATION_TYPE`.
-  - `tangent-aiming-header/`, `tangent-aiming-number-field/`, `tangent-aiming-results/` : composants de présentation partagés (l'en-tête porte le bouton d'aide, qui ouvre le diagramme de la variante reçue en `calculationMethod` via `ParameterHelpDialogComponent` ; le composant de résultats affiche paramètre, incertitude et critère 1 %).
+  - `tangent-aiming-header/`, `tangent-aiming-number-field/`, `tangent-aiming-results/` : composants de présentation partagés (l'en-tête porte le bouton d'aide, dont l'info-bulle affiche le titre du diagramme, qui ouvre le diagramme de la variante reçue en `calculationMethod` via `ParameterHelpDialogComponent` ; le composant de résultats affiche paramètre, incertitude et critère 1 %).
 - `tangent-aiming-modes.constantes.ts` : `TANGENT_AIMING_MODES`, comportement de chaque variante (clé de sortie, validité, valeurs par défaut, invalidation du résultat, réinitialisation des champs masqués) retrouvé via `calculationMethod`.
 
 ## Modèle persisté

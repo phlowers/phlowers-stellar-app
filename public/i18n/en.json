@@ -797,11 +797,11 @@
       "open-aria-label": "open parameter calculation help",
       "close-aria-label": "close parameter calculation help",
       "titles": {
-        "papoto": "Help (PAPOTO)",
-        "tangent-aiming-support": "Help (Tangent aiming at the support)",
-        "tangent-aiming-exterior": "Help (Tangent aiming outside the span)",
-        "tangent-aiming-interior": "Help (Tangent aiming inside the span)",
-        "pep": "Help (PEP)"
+        "papoto": "Cable measurements for parameter calculation by the PAPOTO method",
+        "tangent-aiming-support": "Cable measurements for parameter calculation by the Tangent Sights method to the support",
+        "tangent-aiming-exterior": "Cable measurements for parameter calculation by the Tangent Sights method outside the span",
+        "tangent-aiming-interior": "Cable measurements for parameter calculation by the Tangent Sights method within the span",
+        "pep": "Cable measurements for parameter calculation by the PEP method"
       },
       "image-alts": {
         "papoto": "Diagram of the PAPOTO method: vertical and horizontal angles to the cable attachments of the left and right supports, and horizontal span.",
@@ -1109,7 +1109,7 @@
       "results-updated-text": "Conformity results updated.",
       "visualisation-graph-caption": "Conformity visualisation graph",
       "help-open-aria-label": "open conformity distances help",
-      "help-title": "Help: conformity distances",
+      "help-title": "Distances of conformity to an obstacle",
       "help-image-alt": "Diagram explaining the conformity distances: cutting plane perpendicular to the span axis and passing through the obstacle, swing angle, rope between two girder attachments, reduced wind cable, cable at distributed temperature, and distance from the reference support (x) to the obstacle.",
       "overhang-column-suffix": "overhang",
       "lateral-column-suffix": "lateral",

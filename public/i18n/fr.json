@@ -797,11 +797,11 @@
       "open-aria-label": "ouvrir l'aide du calcul du paramètre",
       "close-aria-label": "fermer l'aide du calcul du paramètre",
       "titles": {
-        "papoto": "Aide (PAPOTO)",
-        "tangent-aiming-support": "Aide (Visées tangentes au support)",
-        "tangent-aiming-exterior": "Aide (Visées tangentes à l'extérieur)",
-        "tangent-aiming-interior": "Aide (Visées tangentes à l'intérieur)",
-        "pep": "Aide (PEP)"
+        "papoto": "Mesures du câble pour le calcul du paramètre selon la méthode PAPOTO",
+        "tangent-aiming-support": "Mesures du câble pour le calcul du paramètre par la méthode des Visées Tangentes au support",
+        "tangent-aiming-exterior": "Mesures du câble pour le calcul du paramètre par la méthode des Visées Tangentes à l'extérieur",
+        "tangent-aiming-interior": "Mesures du câble pour le calcul du paramètre par la méthode des Visées Tangentes à l'intérieur",
+        "pep": "Mesures du câble pour le calcul du paramètre selon la méthode PEP"
       },
       "image-alts": {
         "papoto": "Schéma de la méthode PAPOTO : angles vertical et horizontal à l'accrochage câble des supports gauche et droit, et portée horizontale.",
@@ -1092,7 +1092,7 @@
       "single-condition-warning-summary": "Vous ne pouvez pas ouvrir le contrôle de conformité car cette condition n'est pas remplie :",
       "multiple-conditions-warning-summary": "Vous ne pouvez pas ouvrir le contrôle de conformité car ces conditions ne sont pas remplies :",
       "distances-help-open-aria-label": "ouvrir l'aide sur les distances à l'obstacle",
-      "distances-help-title": "Distances à un obstacle",
+      "distances-help-title": "Les distances à un obstacle",
       "distances-help-image-alt": "Schéma expliquant les distances à un obstacle : distance latérale (y), distance du support de référence (x), altitude (z), et distances oblique, verticale et horizontale mesurées dans le plan de coupe perpendiculaire à l'axe de la portée."
     },
     "conformity": {
@@ -1109,7 +1109,7 @@
       "results-updated-text": "Résultats de la conformité mis à jour.",
       "visualisation-graph-caption": "Graphique de visualisation de la conformité",
       "help-open-aria-label": "ouvrir l'aide sur les distances de conformité",
-      "help-title": "Aide : distances de conformité",
+      "help-title": "Les distances de conformité à un obstacle",
       "help-image-alt": "Schéma expliquant les distances de conformité : plan de coupe perpendiculaire à l'axe de la portée et passant par l'obstacle, angle de balancement, corde entre deux accrochages de console, câble en vent réduit, câble à la répartition, et distance du support de référence (x) à l'obstacle.",
       "overhang-column-suffix": "Surplomb",
       "lateral-column-suffix": "Latéral",

@@ -59,7 +59,7 @@ Record angles from two to three observation points along the cable. All angles a
 - **Vertical angles (V)** are measured in the vertical plane containing the span
 - Angles are signed (positive/negative) depending on the observation point's direction
 
-The **Help** button (with a ? icon) opens a visual diagram showing how these angles are measured and labeled. Every calculation method (PAPOTO, Tangent aiming Support / Interior / Exterior, PEP) has the same button, opening the diagram of the selected method with its texts in the language of the application (French, or English for any other language). The PAPOTO window can be moved by its title bar; the other ones are fixed.
+The **Help** button (with a ? icon) opens a visual diagram showing how these angles are measured and labeled. Every calculation method (PAPOTO, Tangent aiming Support / Interior / Exterior, PEP) has the same button, opening the diagram of the selected method with its texts in the language of the application (French, or English for any other language). The PAPOTO window can be moved by its title bar; the other ones are fixed. The header of the window shows the title of the diagram in the language of the application (for example "Cable measurements for parameter calculation by the PAPOTO method"), also displayed in a tooltip when hovering the **Help** button.
 
 ## Running the Calculation
 

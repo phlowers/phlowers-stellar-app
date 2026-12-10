@@ -245,7 +245,8 @@ For a `vegetation` or `cable_track` obstacle, a **?** button sits next to the **
 the modal, a diagram explaining the conformity distances: the cutting plane through the obstacle, the swing
 angle, the cables at reduced wind and at repartition temperature, and the distance from the reference
 support to the obstacle. The diagram texts follow the application language (French for French, English
-otherwise). The button is not shown for an `overhang` obstacle, and it stays available when the graph is enlarged.
+otherwise). The modal header shows the title of the diagram, "Distances of conformity to an obstacle" (French: "Les
+distances de conformité à un obstacle"), also displayed in a tooltip when hovering the button. The button is not shown for an `overhang` obstacle, and it stays available when the graph is enlarged.
 
 ---
 

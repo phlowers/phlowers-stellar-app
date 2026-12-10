@@ -267,7 +267,7 @@ describe('ConformityComponent', () => {
               'studio.conformity.unknown-compliance-label': 'Unknown',
               'studio.conformity.visualisation-graph-caption': 'Conformity visualisation graph',
               'studio.conformity.help-open-aria-label': 'open conformity distances help',
-              'studio.conformity.help-title': 'Help: conformity distances',
+              'studio.conformity.help-title': 'Distances of conformity to an obstacle',
               'studio.conformity.help-image-alt': 'Conformity distances diagram',
               'common.close': 'Close',
               'common.wind-minus-label': 'Wind -',
@@ -1166,6 +1166,17 @@ describe('ConformityComponent', () => {
 
       expect(getHelpButton()).toBeTruthy();
       expect(getHelpButton()?.getAttribute('aria-label')).toBe('open conformity distances help');
+    });
+
+    it('should show the diagram title in a tooltip when hovering the "?" button', async () => {
+      await calculateWithType('vegetation');
+
+      getHelpButton()!.dispatchEvent(new MouseEvent('mouseenter'));
+      fixture.detectChanges();
+
+      expect(document.body.querySelector('.p-tooltip')?.textContent).toContain(
+        'Distances of conformity to an obstacle'
+      );
     });
 
     it('should not show the "?" button for overhang', async () => {

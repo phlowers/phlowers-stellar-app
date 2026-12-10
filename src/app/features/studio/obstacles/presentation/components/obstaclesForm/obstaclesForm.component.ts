@@ -27,6 +27,7 @@ import { ObstacleFormService } from '@services/obstacles-form/obstaclesForm.serv
 import { distinctUntilChanged, filter } from 'rxjs';
 import { PlotService } from '@services/plot/plot.service';
 import { DialogModule } from 'primeng/dialog';
+import { TooltipModule } from 'primeng/tooltip';
 import { ConformityComponent } from '../conformity/conformity.component';
 import { NotificationService } from '@services/notification/notification.service';
 import { StorageService } from '@services/storage/storage.service';
@@ -56,6 +57,7 @@ import { getObstacleDistancesHelpImage } from '@features/studio/obstacles/presen
     DecimalPipe,
     DialogModule,
     ConformityComponent,
+    TooltipModule,
     TranslocoModule,
     FreePositioningToggleComponent
   ],

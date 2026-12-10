@@ -55,7 +55,8 @@ Le **schéma d’aide** est un `p-dialog` hébergé par `ConformityComponent` (`
 du titre **Résultats**. `showHelp` limite le bouton aux types `vegetation` et `cable_track` (`CONFORMITY_HELP_TYPES`, testé
 par `hasConformityHelp`) ; les deux types partagent un seul schéma. `helpImageSrc` suit la langue Transloco active
 (`getConformityHelpImage` : `public/img/conformity-distances-help-<fr|en>.svg`, français pour `fr`, anglais pour toute
-autre langue). La boîte de dialogue se ferme avec la modale (`clearResultsOnClose`). Les textes et libellés aria sont
+autre langue). La boîte de dialogue se ferme avec la modale (`clearResultsOnClose`). L'entête de la boîte et l'info-bulle
+du bouton « ? » affichent le même titre de schéma `studio.conformity.help-title`. Les textes et libellés aria sont
 sous `studio.conformity.help-*` ; le libellé de fermeture est `common.close`.
 
 ---

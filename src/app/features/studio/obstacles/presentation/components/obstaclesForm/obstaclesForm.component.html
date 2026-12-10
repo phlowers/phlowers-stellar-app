@@ -358,6 +358,8 @@
           btnStyle="outlined"
           type="button"
           [attr.aria-label]="'studio.obstacles-form.distances-help-open-aria-label' | transloco"
+          [pTooltip]="'studio.obstacles-form.distances-help-title' | transloco"
+          tooltipPosition="bottom"
           (click)="isDistancesHelpOpen.set(true)"
           data-testid="open-distances-help"
         >

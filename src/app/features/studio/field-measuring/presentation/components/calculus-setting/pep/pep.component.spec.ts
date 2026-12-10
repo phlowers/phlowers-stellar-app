@@ -34,7 +34,7 @@ describe('Pep component', () => {
     await TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
-          langs: { en: {} },
+          langs: { en: { 'field-measuring.parameter-help.titles.pep': 'PEP diagram title' } },
           translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
           preloadLangs: true
         }),
@@ -86,6 +86,13 @@ describe('Pep component', () => {
       'img/parameter-help-pep-en.svg'
     );
     expect((fixture.debugElement.query(By.directive(Dialog)).componentInstance as Dialog).draggable).toBe(false);
+  });
+
+  it('should show the PEP diagram title in a tooltip when hovering the help button', () => {
+    getByTestId('pep-help-btn')?.dispatchEvent(new MouseEvent('mouseenter'));
+    fixture.detectChanges();
+
+    expect(document.body.querySelector('.p-tooltip')?.textContent).toContain('PEP diagram title');
   });
 
   it('should render one x and one y input per sight', () => {

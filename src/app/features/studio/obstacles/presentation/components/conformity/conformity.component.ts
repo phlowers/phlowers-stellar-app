@@ -27,6 +27,7 @@ import { ObstacleConformityType } from '@infrastructure/database/entities/catalo
 import { OBSTACLE_CONFORMITY_CONFIG_KEY } from '@infrastructure/database';
 import { CatalogObstacleDistanceEntity, CatalogObstacleRuleDefinitionEntity } from '@infrastructure/database/entities';
 import { DialogModule } from 'primeng/dialog';
+import { TooltipModule } from 'primeng/tooltip';
 import { SelectModule } from 'primeng/select';
 import { CheckboxModule } from 'primeng/checkbox';
 import { MultiSelectModule } from 'primeng/multiselect';
@@ -96,6 +97,7 @@ import { Task, TaskInputs } from '@services/worker_python/tasks/types';
     DecimalPipe,
     NgTemplateOutlet,
     IconComponent,
+    TooltipModule,
     TranslocoModule
   ],
   templateUrl: './conformity.component.html',

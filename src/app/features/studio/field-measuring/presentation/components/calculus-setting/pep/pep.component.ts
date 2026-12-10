@@ -6,6 +6,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { MessageModule } from 'primeng/message';
+import { TooltipModule } from 'primeng/tooltip';
 import { TranslocoModule } from '@jsverse/transloco';
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
 import { ButtonComponent } from '@shared/components/atoms/button/button.component';
@@ -40,6 +41,7 @@ import {
     IconComponent,
     ButtonComponent,
     ParameterHelpDialogComponent,
+    TooltipModule,
     TranslocoModule
   ],
   templateUrl: './pep.component.html',

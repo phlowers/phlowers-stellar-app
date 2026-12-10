@@ -45,7 +45,7 @@ describe('Papoto component', () => {
     await TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
-          langs: { en: {} },
+          langs: { en: { 'field-measuring.parameter-help.titles.papoto': 'PAPOTO diagram title' } },
           translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
           preloadLangs: true
         }),
@@ -124,6 +124,13 @@ describe('Papoto component', () => {
     expect(document.body.querySelector('[data-testid="parameter-help-image"]')?.getAttribute('src')).toBe(
       'img/parameter-help-papoto-en.svg'
     );
+  });
+
+  it('should show the PAPOTO diagram title in a tooltip when hovering the help button', () => {
+    fixture.nativeElement.querySelector('[data-testid="help-btn"]').dispatchEvent(new MouseEvent('mouseenter'));
+    fixture.detectChanges();
+
+    expect(document.body.querySelector('.p-tooltip')?.textContent).toContain('PAPOTO diagram title');
   });
 
   describe('isCalculating signal', () => {

@@ -257,6 +257,8 @@
           type="button"
           class="results__help-btn"
           [attr.aria-label]="'studio.conformity.help-open-aria-label' | transloco"
+          [pTooltip]="'studio.conformity.help-title' | transloco"
+          tooltipPosition="bottom"
           (click)="isHelpOpen.set(true)"
           data-testid="conformity-help-open-btn"
         >

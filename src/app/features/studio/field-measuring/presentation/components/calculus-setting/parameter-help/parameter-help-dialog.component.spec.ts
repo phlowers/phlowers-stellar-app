@@ -29,7 +29,8 @@ describe('ParameterHelpDialogComponent', () => {
           langs: {
             en: {
               'field-measuring.parameter-help.close-aria-label': 'close help',
-              'field-measuring.parameter-help.titles.pep': 'Help (PEP)',
+              'field-measuring.parameter-help.titles.pep':
+                'Cable measurements for parameter calculation by the PEP method',
               'field-measuring.parameter-help.image-alts.pep': 'PEP diagram'
             },
             fr: {}
@@ -68,7 +69,7 @@ describe('ParameterHelpDialogComponent', () => {
   it('shows the translated title and alt of the method', async () => {
     await render('pep');
 
-    expect(getHeader()?.textContent).toContain('Help (PEP)');
+    expect(getHeader()?.textContent).toContain('Cable measurements for parameter calculation by the PEP method');
     expect(getImage()?.alt).toBe('PEP diagram');
   });
 

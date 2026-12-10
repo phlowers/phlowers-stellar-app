@@ -55,6 +55,8 @@ disponible, qu'un calcul ait été lancé ou non.
 - Les textes du schéma suivent la **langue de l'application** : français si l'application est en
   français, anglais sinon. Changer de langue pendant que la surimpression est ouverte met à jour le
   schéma.
+- L'entête de la surimpression affiche le titre du schéma, « Les distances à un obstacle » (anglais :
+  « Distances to an obstacle »), également affiché dans une info-bulle au survol du bouton **« ? »**.
 - Fermez la surimpression avec la croix ou la touche `Échap`.
 
 ## Tableau d'obstacles

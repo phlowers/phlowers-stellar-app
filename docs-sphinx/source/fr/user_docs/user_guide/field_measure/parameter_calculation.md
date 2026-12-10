@@ -59,7 +59,7 @@ Enregistrez les angles de deux à trois points d'observation le long du câble. 
 - **Les angles verticaux (V)** sont mesurés dans le plan vertical contenant la portée
 - Les angles sont signés (positifs / négatifs) selon la direction du point d'observation
 
-Le bouton **Aide** (avec une icône ?) ouvre un diagramme visuel montrant comment ces angles sont mesurés et étiquetés. Chaque méthode de calcul (PAPOTO, Visées tangentes Support / Intérieur / Extérieur, PEP) dispose du même bouton, qui ouvre le diagramme de la méthode sélectionnée avec ses textes dans la langue de l'application (français, ou anglais pour toute autre langue). La fenêtre PAPOTO peut être déplacée par sa barre de titre ; les autres sont fixes.
+Le bouton **Aide** (avec une icône ?) ouvre un diagramme visuel montrant comment ces angles sont mesurés et étiquetés. Chaque méthode de calcul (PAPOTO, Visées tangentes Support / Intérieur / Extérieur, PEP) dispose du même bouton, qui ouvre le diagramme de la méthode sélectionnée avec ses textes dans la langue de l'application (français, ou anglais pour toute autre langue). La fenêtre PAPOTO peut être déplacée par sa barre de titre ; les autres sont fixes. L'entête de la fenêtre affiche le titre du schéma dans la langue de l'application (par exemple « Mesures du câble pour le calcul du paramètre selon la méthode PAPOTO »), également affiché dans une info-bulle au survol du bouton **Aide**.
 
 ## Exécution du calcul
 

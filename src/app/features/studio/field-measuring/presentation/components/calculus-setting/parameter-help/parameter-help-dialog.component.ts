@@ -12,11 +12,15 @@ import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
 import { FieldMeasure } from '@features/studio/field-measuring/domain/types';
 import { PARAMETER_HELP_KEY_BY_METHOD } from '@features/studio/field-measuring/presentation/components/calculus-setting/parameter-help/parameter-help.constantes';
-import { getParameterHelpImage } from '@features/studio/field-measuring/presentation/components/calculus-setting/parameter-help/parameter-help.helpers';
+import {
+  getParameterHelpImage,
+  getParameterHelpTitleKey
+} from '@features/studio/field-measuring/presentation/components/calculus-setting/parameter-help/parameter-help.helpers';
 
 /**
  * Modal showing the help diagram of a parameter calculation method (PAPOTO, tangent aiming support / exterior /
- * interior, PEP), in the active language (French, English for any other language).
+ * interior, PEP), in the active language (French, English for any other language). Its header shows the title of the
+ * diagram in the same language.
  * The diagram fills the dialog; the dialog can be dragged only when `draggable` is set.
  */
 @Component({
@@ -41,6 +45,8 @@ export class ParameterHelpDialogComponent {
 
   /** Key of the method in the diagram file names and the i18n entries. */
   readonly helpKey = computed(() => PARAMETER_HELP_KEY_BY_METHOD[this.calculationMethod()]);
+  /** i18n key of the diagram title shown in the header. */
+  readonly titleKey = computed(() => getParameterHelpTitleKey(this.calculationMethod()));
   /** Diagram matching the method and the active language. */
   readonly imageSrc = computed(() => getParameterHelpImage(this.calculationMethod(), this.activeLang()));
 }

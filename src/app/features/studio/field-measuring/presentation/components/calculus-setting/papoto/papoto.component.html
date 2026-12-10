@@ -2,6 +2,8 @@
   <button
     app-btn
     [attr.aria-label]="'field-measuring.parameter-help.open-aria-label' | transloco"
+    [pTooltip]="'field-measuring.parameter-help.titles.papoto' | transloco"
+    tooltipPosition="bottom"
     (click)="openHelp()"
     data-testid="help-btn"
   >

@@ -16,3 +16,11 @@ import { PARAMETER_HELP_KEY_BY_METHOD } from '@features/studio/field-measuring/p
  */
 export const getParameterHelpImage = (method: FieldMeasure['calculationMethod'], lang: string): string =>
   `img/parameter-help-${PARAMETER_HELP_KEY_BY_METHOD[method]}-${lang === 'fr' ? 'fr' : 'en'}.svg`;
+
+/**
+ * Returns the i18n key of the parameter help diagram title of a calculation method. The same title is shown in the
+ * header of the help dialog and in the tooltip of the button opening it.
+ * @param method Calculation method (the tangent aiming variants each have their own title).
+ */
+export const getParameterHelpTitleKey = (method: FieldMeasure['calculationMethod']): string =>
+  `field-measuring.parameter-help.titles.${PARAMETER_HELP_KEY_BY_METHOD[method]}`;
