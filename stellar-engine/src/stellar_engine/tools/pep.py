@@ -19,7 +19,7 @@ from stellar_engine.entities.errors import (
 # Accepted range of the PEP parameters, in meters (RG.PEP.PAR-RES.1).
 # Single source of truth: not duplicated on the TypeScript side.
 PEP_PARAMETER_MIN = 20
-PEP_PARAMETER_MAX = 5000
+PEP_PARAMETER_MAX = 4000
 
 
 def calculate_pep(inputs):
@@ -53,9 +53,7 @@ def calculate_pep(inputs):
             z3=inputs['z3'],
         )
     except MechaphlowersValueError as error:
-        # Subclasses (e.g. ShapeError) are not about the point position: keep them as is.
-        if type(error) is not MechaphlowersValueError:
-            raise
+        # mechaphlowers raises it only when a measured point is not strictly inside the span.
         raise PepPointOutOfSpanError(str(error)) from error
     except UserWarning as error:
         # mechaphlowers raises (not warns) a UserWarning for a point in the forbidden zone.

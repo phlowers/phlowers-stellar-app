@@ -173,8 +173,10 @@ class PepPointNearSupportError(ValueError):
     """Raised when a PEP measured point is too close to a support.
 
     The point lies in the forbidden zone defined by
-    `options.measure_uncertainty.pep.forbidden_zone_percentage` (10 % of the
-    span length). The class name is matched on the frontend (PythonErrorCode).
+    `options.measure_uncertainty.pep.forbidden_zone_percentage`. The class name
+    is matched on the frontend (PythonErrorCode).
+
+    Note: if this setting is set to 0.0 (as in Stellar), this error is never raised.
     """
 
 

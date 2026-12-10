@@ -5,7 +5,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { PepResult } from '@features/studio/field-measuring/domain/types';
 import {
   PepNumericField,
   PepSight
@@ -21,19 +20,6 @@ export const PEP_FIELD_RULES: Record<PepNumericField, { min: number; max: number
   ySight1: { min: -1000, max: 1000, decimals: 2 },
   ySight2: { min: -1000, max: 1000, decimals: 2 },
   ySight3: { min: -1000, max: 1000, decimals: 2 }
-};
-
-/**
- * Unused since `PepComponent.calculate` runs `Task.calculatePep`; kept until its removal is validated
- * (see "Unused `PEP_MOCK_RESULT`" in `deadcode.md`).
- */
-export const PEP_MOCK_RESULT: PepResult = {
-  parameter: 2000,
-  uncertainty: 5,
-  parameter_1: 1990,
-  parameter_2: 2010,
-  parameter_3: 2000,
-  checkValidity: true
 };
 
 /** Sights 1 to 3 displayed by the PEP form, in display order. */

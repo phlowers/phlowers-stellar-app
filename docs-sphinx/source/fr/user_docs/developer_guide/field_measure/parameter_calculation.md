@@ -140,8 +140,8 @@ Les erreurs du moteur sont journalisées et affichées dans un toast d'erreur (m
 | Erreur Python | Cause |
 |---|---|
 | `PepPointOutOfSpanError` | Un X mesuré n'est pas strictement dans la portée (`0 < X < longueur de portée` ; `X = 0` ou `X = longueur de portée` inclus). Le formulaire ne le valide pas |
-| `PepPointNearSupportError` | Un X mesuré est dans la zone interdite près d'un support (10 % de la longueur de portée) |
-| `PepParameterOutOfRangeError` | Un paramètre (`parameter`, `parameter_1` à `parameter_3`) est hors de 20 à 5000 m (RG.PEP.PAR-RES.1) ; la plage n'existe que dans `pep.py` (`PEP_PARAMETER_MIN`, `PEP_PARAMETER_MAX`) |
+| `PepPointNearSupportError` | Un X mesuré est dans la zone interdite près d'un support (`measure_uncertainty.pep.forbidden_zone_percentage`, 0 % dans Stellar : jamais levée) |
+| `PepParameterOutOfRangeError` | Un paramètre (`parameter`, `parameter_1` à `parameter_3`) est hors de 20 à 4000 m (RG.PEP.PAR-RES.1) ; la plage n'existe que dans `pep.py` (`PEP_PARAMETER_MIN`, `PEP_PARAMETER_MAX`) |
 | `ConvergenceError` | La recherche du moteur n'a pas convergé |
 
 | Règle | Comportement |

@@ -140,8 +140,8 @@ Engine errors are logged and shown as an error toast (a generic message when no 
 | Python error | Cause |
 |---|---|
 | `PepPointOutOfSpanError` | A measured X is not strictly inside the span (`0 < X < span length`; `X = 0` or `X = span length` included). The form does not validate it |
-| `PepPointNearSupportError` | A measured X is in the forbidden zone near a support (10 % of the span length) |
-| `PepParameterOutOfRangeError` | A parameter (`parameter`, `parameter_1` to `parameter_3`) is outside 20–5000 m (RG.PEP.PAR-RES.1); the range lives in `pep.py` only (`PEP_PARAMETER_MIN`, `PEP_PARAMETER_MAX`) |
+| `PepPointNearSupportError` | A measured X is in the forbidden zone near a support (`measure_uncertainty.pep.forbidden_zone_percentage`, 0 % in Stellar: never raised) |
+| `PepParameterOutOfRangeError` | A parameter (`parameter`, `parameter_1` to `parameter_3`) is outside 20–4000 m (RG.PEP.PAR-RES.1); the range lives in `pep.py` only (`PEP_PARAMETER_MIN`, `PEP_PARAMETER_MAX`) |
 | `ConvergenceError` | The engine search did not converge |
 
 | Rule | Behaviour |

@@ -7,7 +7,7 @@ import { signal, WritableSignal } from '@angular/core';
 import { FieldMeasuringComponent } from './field-measuring.component';
 import { ToolbarDialogService } from '@features/studio/toolbar/presentation/services/toolbar-dialog.service';
 import { createTestMeasureData } from '../../helpers';
-import { FieldMeasure } from '../../../domain/types';
+import { FieldMeasure, PepResult } from '../../../domain/types';
 import { MessageService } from 'primeng/api';
 import { SectionService } from '@services/section/section.service';
 import { StudiesService } from '@services/studies/studies.service';
@@ -828,6 +828,7 @@ describe('FieldMeasuringComponent', () => {
       it.each([
         ['without left support', { pepLeftSupport: null }],
         ['with an input out of its bounds', { xSight1: 5001 }],
+        ['with an input below its lower bound', { xSight1: -0.01 }],
         ['with an empty input', { ySight2: null }]
       ] as const)('should be false %s, even once saved, and name the invalid tab', async (_label, invalid) => {
         component.measureData.set({ ...validPep(), ...invalid });
@@ -836,6 +837,14 @@ describe('FieldMeasuringComponent', () => {
         expect(component.isParameterCalculationValid()).toBe(false);
         expect(component.canReportOrExport()).toBe(false);
         expect(component.reportExportBlockedReason()).toContain('field-measuring.report.blocked-invalid-tabs');
+      });
+
+      it.each([0, 5000])('should be true with an input exactly on its bound (xSight1 = %s)', async (xSight1) => {
+        component.measureData.set({ ...validPep(), xSight1 });
+        await component.onSave();
+        component.activeTab.set('parameterCalculation');
+        expect(component.isParameterCalculationValid()).toBe(true);
+        expect(component.canReportOrExport()).toBe(true);
       });
 
       it('should be false when the PEP inputs are valid but not saved', () => {
@@ -1627,6 +1636,38 @@ describe('FieldMeasuringComponent', () => {
         cableTangentAngle: 0,
         cableParameter: 1500
       });
+    });
+    it('should drop the mocked PEP result of a measure saved before the PEP calculation existed', async () => {
+      const spanService = TestBed.inject(PlotSpanService);
+      const sectionSignal = spanService.section as ReturnType<typeof signal<Section | null>>;
+      const section = sectionSignal() as Section;
+      const base = createTestMeasureData({ uuid: 'legacy-pep', calculationMethod: 'pep', pepLeftSupport: '0' });
+      const legacyPep = {
+        parameter: 2000,
+        parameter_1_2: 1990,
+        parameter_2_3: 2010,
+        parameter_1_3: 2000,
+        checkValidity: true,
+        uncertainty: 5
+      } as unknown as PepResult;
+      const legacy: FieldMeasure = {
+        ...base,
+        outputs: {
+          ...base.outputs,
+          pep: legacyPep,
+          parameter15C: { parameter15CMinusUncertainty: 1, parameter15C: 2, parameter15CPlusUncertainty: 3 }
+        }
+      };
+      sectionSignal.set({ ...section, field_measures: [legacy], selected_field_measure_uuid: 'legacy-pep' });
+
+      toolbarDialogService.openTool('field-measuring');
+      toolbarDialogService.proceedToMainComponent();
+      toolbarDialogService.completePendingTransition();
+      fixture.detectChanges();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(component.measureData().outputs.pep).toBeNull();
+      expect(component.measureData().outputs.parameter15C).toBeNull();
     });
   });
 

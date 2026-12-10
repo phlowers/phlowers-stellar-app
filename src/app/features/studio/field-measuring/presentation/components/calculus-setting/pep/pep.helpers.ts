@@ -8,6 +8,7 @@
 import { FieldMeasure } from '@features/studio/field-measuring/domain/types';
 import { PEP_FIELD_RULES } from '@features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.constantes';
 import { PepNumericField } from '@features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.interfaces';
+import { clearAutoParameter15C } from '@features/studio/field-measuring/presentation/helpers';
 import { NumberInputErrorParams } from '@shared/helpers/formErrors.interfaces';
 import { formatSupportNumber } from '@shared/helpers/formatSupportNumber';
 import { Task, TaskInputs } from '@services/worker_python/tasks/types';
@@ -75,6 +76,18 @@ export const applyPepDefaults = (data: FieldMeasure, defaultLeftSupport: string 
   ...Object.fromEntries((Object.keys(PEP_FIELD_RULES) as PepNumericField[]).map((field) => [field, data[field] ?? 0])),
   pepLeftSupport: data.pepLeftSupport ?? defaultLeftSupport
 });
+
+/**
+ * Drops a PEP result saved with the former mocked shape (PAPOTO-like `parameter_1_2`/`parameter_2_3`/`parameter_1_3`,
+ * no `parameter_1/2/3`), which is not an engine result, together with the automatic 15°C result derived from it.
+ * @param data - The stored field measure
+ * @returns The measure itself, or without its legacy PEP result so that a real calculation is required
+ */
+export const dropLegacyPepResult = (data: FieldMeasure): FieldMeasure => {
+  const pep = data.outputs.pep;
+  if (!pep || typeof pep.parameter_1 === 'number') return data;
+  return clearAutoParameter15C({ ...data, outputs: { ...data.outputs, pep: null } });
+};
 
 /**
  * Inputs of `Task.calculatePep` read from the measure; an empty input counts as 0.

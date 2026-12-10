@@ -46,7 +46,10 @@ import { buildFieldMeasureReportData } from '../../services/field-measure-report
 import { getDateLocale } from '@shared/helpers/modification-date.helpers';
 import { SECTION_TITLE_KEYS } from '../../services/field-measure-report/field-measure-report.constantes';
 import { getDefaultLeftSupport } from '@features/studio/field-measuring/presentation/components/calculus-setting/tangent-aiming-common/tangent-aiming-common.helpers';
-import { isPepDataValid } from '@features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.helpers';
+import {
+  dropLegacyPepResult,
+  isPepDataValid
+} from '@features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.helpers';
 import { TANGENT_AIMING_MODES } from '../../tangent-aiming-modes.constantes';
 import {
   applyActiveTangentAimingDefaults,
@@ -356,11 +359,14 @@ export class FieldMeasuringComponent implements OnDestroy {
     }
 
     // A measure saved before an output existed lacks its key: `undefined` would read as "computed" / "not recalculable".
-    // Likewise, a tangent aiming measure may lack inputs or hold a calculation type that is no longer supported.
-    const measure = normalizeFieldMeasureDates({
-      ...selectedFieldMeasure,
-      outputs: { ...initialFieldMeasureOutputs, ...selectedFieldMeasure.outputs }
-    });
+    // Likewise, a tangent aiming measure may lack inputs or hold a calculation type that is no longer supported,
+    // and a PEP measure may hold the former mocked result, which is not a real calculation.
+    const measure = dropLegacyPepResult(
+      normalizeFieldMeasureDates({
+        ...selectedFieldMeasure,
+        outputs: { ...initialFieldMeasureOutputs, ...selectedFieldMeasure.outputs }
+      })
+    );
     this.measureData.set(applyActiveTangentAimingDefaults(measure, getDefaultLeftSupport(measure.span)));
     this.activeTab.set(selectedFieldMeasure.savedTab ?? 'terrainData');
 

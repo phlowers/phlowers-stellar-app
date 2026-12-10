@@ -6,7 +6,9 @@
 
 import numpy as np
 import pytest
+from mechaphlowers.config import options
 
+from stellar_engine.core.config import ENGINE_CONFIG_CONSTANTS
 from stellar_engine.entities.errors import (
     PepParameterOutOfRangeError,
     PepPointNearSupportError,
@@ -63,10 +65,27 @@ def test_pep__point_out_of_span(x1):
         calculate_pep(inputs)
 
 
-def test_pep__point_near_support():
+FORBIDDEN_ZONE_OPTION = "measure_uncertainty.pep.forbidden_zone_percentage"
+
+
+def test_pep__point_near_support(monkeypatch):
+    # The forbidden zone is a mechaphlowers option: pin it, the tests do not run init_engine_config.
+    monkeypatch.setattr(
+        options.measure_uncertainty.pep, "forbidden_zone_percentage", 0.1
+    )
     inputs = {**VALID_INPUTS, "x1": 10}
     with pytest.raises(PepPointNearSupportError):
         calculate_pep(inputs)
+
+
+def test_pep__point_near_support_accepted_with_stellar_config(monkeypatch):
+    monkeypatch.setattr(
+        options.measure_uncertainty.pep,
+        "forbidden_zone_percentage",
+        ENGINE_CONFIG_CONSTANTS[FORBIDDEN_ZONE_OPTION],
+    )
+    result = calculate_pep({**VALID_INPUTS, "x1": 10})
+    assert result["parameter"] > 0
 
 
 def test_pep__parameter_out_of_range():

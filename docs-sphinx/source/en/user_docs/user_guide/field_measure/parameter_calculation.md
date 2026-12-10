@@ -128,7 +128,7 @@ The PEP method can only be used if the distance between the points on the cable 
 
 Numeric fields default to **0**. The **Calculate** button is disabled while the left support is empty or a value is out of bounds.
 
-The **Results** section (parameter, uncertainty, parameters 1-2, 2-3 and 1-3, 0.5% criterion with its ✓/✗ icon) is hidden until you click **Calculate**. If the calculation fails (a measured X on a support or outside the span, a point too close to a support, or a parameter outside 20 to 5000 m), an error message is displayed and no result is shown. Editing any PEP input hides the results again and clears the previous result. The inputs stay editable after the calculation.
+The **Results** section (parameter, uncertainty, parameters 1-2, 2-3 and 1-3, 0.5% criterion with its ✓/✗ icon) is hidden until you click **Calculate**. If the calculation fails (a measured X on a support or outside the span, a point too close to a support, or a parameter outside 20 to 4000 m), an error message is displayed and no result is shown. Editing any PEP input hides the results again and clears the previous result. The inputs stay editable after the calculation.
 
 Each PEP input edit can be saved. The PEP result is available to the **Parameter at 15°C without wind** tab in "auto" mode. Once the measure is saved with valid PEP inputs, the report and the export of the measure are available, as for the other methods; without a calculated result, the result fields are left empty.
 
