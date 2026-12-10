@@ -8,7 +8,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ChargesService } from './charges.service';
 import { StudiesService } from '@services/studies/studies.service';
-import { MessageService } from 'primeng/api';
+import { NotificationService } from '@services/notification/notification.service';
 import { Charge, CableSpanManipulation, CableSupportManipulation, Section, SymmetryType } from '@shared/domain';
 import { StudyEntity } from '@infrastructure/database';
 
@@ -135,7 +135,7 @@ const mockSpanManip: CableSpanManipulation = {
 describe('ChargesService', () => {
   let service: ChargesService;
   let mockStudiesService: vi.Mocked<StudiesService>;
-  let mockMessageService: vi.Mocked<MessageService>;
+  let mockNotificationService: { success: vi.Mock };
 
   const mockCharge: Charge = {
     ...mockChargeData,
@@ -192,9 +192,9 @@ describe('ChargesService', () => {
       updateStudy: vi.fn().mockResolvedValue(undefined)
     } as unknown as vi.Mocked<StudiesService>;
 
-    mockMessageService = {
-      add: vi.fn()
-    } as unknown as vi.Mocked<MessageService>;
+    mockNotificationService = {
+      success: vi.fn()
+    };
 
     TestBed.configureTestingModule({
       imports: [
@@ -207,7 +207,7 @@ describe('ChargesService', () => {
       providers: [
         ChargesService,
         { provide: StudiesService, useValue: mockStudiesService },
-        { provide: MessageService, useValue: mockMessageService }
+        { provide: NotificationService, useValue: mockNotificationService }
       ]
     });
 
@@ -270,11 +270,7 @@ describe('ChargesService', () => {
         })
       );
 
-      expect(mockMessageService.add).toHaveBeenCalledWith({
-        severity: 'success',
-        summary: expect.any(String),
-        detail: expect.any(String)
-      });
+      expect(mockNotificationService.success).toHaveBeenCalledWith('shared.loads-service.create-detail');
     });
 
     it('should update an existing charge', async () => {
@@ -304,11 +300,7 @@ describe('ChargesService', () => {
         })
       );
 
-      expect(mockMessageService.add).toHaveBeenCalledWith({
-        severity: 'success',
-        summary: expect.any(String),
-        detail: expect.any(String)
-      });
+      expect(mockNotificationService.success).toHaveBeenCalledWith('shared.loads-service.update-detail');
     });
 
     it('should throw an error when study is not found', async () => {
@@ -348,12 +340,11 @@ describe('ChargesService', () => {
         })
       );
 
-      expect(mockMessageService.add).toHaveBeenCalledWith({
-        severity: 'success',
-        summary: expect.any(String),
-        detail: expect.any(String),
-        life: 500
-      });
+      expect(mockNotificationService.success).toHaveBeenCalledWith(
+        'shared.loads-service.delete-detail',
+        undefined,
+        500
+      );
     });
 
     it('should set selected_charge_uuid to null when deleting the selected charge', async () => {

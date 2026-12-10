@@ -56,7 +56,7 @@ import { LinesService } from '@shared/catalog/services/lines.service';
 import { CablesService } from '@shared/catalog/services/cables.service';
 import { isNumber, isEqual } from 'lodash';
 import { normalizeFieldMeasureDates } from '@shared/domain/helpers/field-measure.helpers';
-import { MessageService } from 'primeng/api';
+import { NotificationService } from '@services/notification/notification.service';
 import { LoggerService } from '@core/services/logger/logger.service';
 import { FileExportService } from '@core/services/file-export/file-export.service';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
@@ -116,7 +116,7 @@ export class FieldMeasuringComponent implements OnDestroy {
   readonly studiesService = inject(StudiesService);
   private readonly linesService = inject(LinesService);
   readonly cableService = inject(CablesService);
-  private readonly messageService = inject(MessageService);
+  private readonly notificationService = inject(NotificationService);
   private readonly logger = inject(LoggerService);
   private readonly translocoService = inject(TranslocoService);
   private readonly fieldMeasureReportService = inject(FieldMeasureReportService);
@@ -493,11 +493,7 @@ export class FieldMeasuringComponent implements OnDestroy {
         field_measures: [...(section?.field_measures || []), measureData]
       });
     }
-    this.messageService.add({
-      severity: 'success',
-      summary: this.translocoService.translate('common.success'),
-      detail: this.translocoService.translate('field-measuring.actions.success-detail')
-    });
+    this.notificationService.success(this.translocoService.translate('field-measuring.actions.success-detail'));
     this.measureData.set(measureData);
     this.lastSavedMeasureData.set(measureData);
   }

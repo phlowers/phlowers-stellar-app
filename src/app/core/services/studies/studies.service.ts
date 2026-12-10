@@ -15,7 +15,7 @@ import { BehaviorSubject } from 'rxjs';
 import { createEmptySection, createEmptySupport } from '@shared/domain/helpers/sections.helpers';
 import { findDuplicateTitle } from '@shared/helpers/duplicate';
 import { liveQuery } from 'dexie';
-import { MessageService } from 'primeng/api';
+import { NotificationService } from '@services/notification/notification.service';
 import { createEmptyStudy } from '@shared/domain/helpers/study.helpers';
 import { serializeSectionDates } from '@shared/domain/helpers/field-measure.helpers';
 import { StudyExportFormat } from '@services/studies/studies.interfaces';
@@ -58,7 +58,7 @@ export class StudiesService {
   } | null>(null);
 
   private readonly storageService = inject(StorageService);
-  private readonly messageService = inject(MessageService);
+  private readonly notificationService = inject(NotificationService);
   private readonly logger = inject(LoggerService);
   private readonly translocoService = inject(TranslocoService);
 
@@ -201,11 +201,10 @@ export class StudiesService {
     const userEmail = await this.getUserEmail();
     if (!overrideAuthorCheck && userEmail !== study.author_email) {
       const errorMessage = this.translocoService.translate('shared.studies-service.unauthorized-error');
-      this.messageService.add({
-        severity: 'error',
-        summary: this.translocoService.translate('shared.studies-service.unauthorized-summary'),
-        detail: errorMessage
-      });
+      this.notificationService.error(
+        errorMessage,
+        this.translocoService.translate('shared.studies-service.unauthorized-summary')
+      );
       throw new Error(errorMessage);
     }
     await this.db?.studies.update(study.uuid, {

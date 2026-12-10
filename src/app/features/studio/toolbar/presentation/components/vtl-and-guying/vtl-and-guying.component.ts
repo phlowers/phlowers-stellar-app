@@ -30,7 +30,6 @@ import { Task } from '@services/worker_python/tasks/types';
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 import { VtlAndGuying } from '@shared/domain';
 import { SectionService } from '@services/section/section.service';
-import { MessageService } from 'primeng/api';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LoggerService } from '@core/services/logger/logger.service';
 import { TranslocoService, TranslocoModule } from '@jsverse/transloco';
@@ -77,7 +76,6 @@ export class VhlAndGuyingComponent {
 
   private readonly toolbarDialogService = inject(ToolbarDialogService);
   private readonly sectionService = inject(SectionService);
-  private readonly messageService = inject(MessageService);
   public readonly plotService = inject(PlotService);
   readonly spanService = inject(PlotSpanService);
   private readonly workerPythonService = inject(WorkerPythonService);
@@ -372,12 +370,11 @@ export class VhlAndGuyingComponent {
       this.logger.error('Failed to save VTL and guying', error);
       this.notificationService.error(this.translocoService.translate('shared.global-error-handler.unexpected-error'));
     });
-    this.messageService.add({
-      severity: 'success',
-      summary: this.translocoService.translate('common.success'),
-      detail: this.translocoService.translate('studio.vtl-and-guying.saved-detail'),
-      life: 3000
-    });
+    this.notificationService.success(
+      this.translocoService.translate('studio.vtl-and-guying.saved-detail'),
+      undefined,
+      3000
+    );
     this.toolbarDialogService.closeTool();
   }
 

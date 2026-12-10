@@ -4,7 +4,7 @@ import { By } from '@angular/platform-browser';
 import { Dialog } from 'primeng/dialog';
 
 import { NewStudyModalComponent } from './new-study-modal.component';
-import { MessageService } from 'primeng/api';
+import { NotificationService } from '@services/notification/notification.service';
 import { StudiesService } from '@services/studies/studies.service';
 
 import { TranslocoTestingModule } from '@jsverse/transloco';
@@ -13,15 +13,14 @@ describe('NewStudyModalComponent', () => {
   let fixture: ComponentFixture<NewStudyModalComponent>;
   let studiesServiceMock: vi.Mocked<StudiesService>;
   let routerMock: { navigate: vi.Mock };
+  let notificationServiceMock: { success: vi.Mock };
 
   const getByTestId = (testId: string): HTMLElement | null =>
     fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
 
   beforeEach(async () => {
-    const messageServiceMock = {
-      add: vi.fn(),
-      clear: vi.fn(),
-      messages: []
+    notificationServiceMock = {
+      success: vi.fn()
     };
 
     studiesServiceMock = {
@@ -65,8 +64,8 @@ describe('NewStudyModalComponent', () => {
           }
         },
         {
-          provide: MessageService,
-          useValue: messageServiceMock
+          provide: NotificationService,
+          useValue: notificationServiceMock
         },
         {
           provide: StudiesService,
@@ -168,6 +167,10 @@ describe('NewStudyModalComponent', () => {
 
       expect(studiesServiceMock.createStudy).toHaveBeenCalled();
       expect(routerMock.navigate).toHaveBeenCalledWith(['/study', 'study-uuid-1']);
+      expect(notificationServiceMock.success).toHaveBeenCalledWith(
+        'shared.new-study-modal.study-created-detail',
+        'shared.new-study-modal.study-created-summary'
+      );
       expect(isOpenChangeSpy).toHaveBeenCalledWith(false);
     });
   });
@@ -187,6 +190,10 @@ describe('NewStudyModalComponent', () => {
       expect(studiesServiceMock.getStudy).toHaveBeenCalledWith('study-uuid-1');
       expect(studiesServiceMock.updateStudy).toHaveBeenCalled();
       expect(refreshSpy).toHaveBeenCalledWith('study-uuid-1');
+      expect(notificationServiceMock.success).toHaveBeenCalledWith(
+        'shared.new-study-modal.study-updated-detail',
+        'shared.new-study-modal.study-updated-summary'
+      );
       expect(isOpenChangeSpy).toHaveBeenCalledWith(false);
       expect(routerMock.navigate).not.toHaveBeenCalled();
     });

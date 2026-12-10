@@ -16,7 +16,7 @@ import {
   InitialConditionFunctionsInput,
   InitialConditionService
 } from '@services/initial-condition/initial-condition.service';
-import { MessageService } from 'primeng/api';
+import { NotificationService } from '@services/notification/notification.service';
 import { v4 as uuidv4 } from 'uuid';
 import { Task } from '@services/worker_python/tasks/types';
 import { DecimalPipe } from '@angular/common';
@@ -87,7 +87,7 @@ export class ParameterCalculation15WithoutWindComponent {
   readonly spanService = inject(PlotSpanService);
   readonly studiesService = inject(StudiesService);
   private readonly initialConditionService = inject(InitialConditionService);
-  private readonly messageService = inject(MessageService);
+  private readonly notificationService = inject(NotificationService);
   private readonly logger = inject(LoggerService);
 
   /** Parameter and uncertainty of the calculation method currently selected (PAPOTO or tangent aiming). */
@@ -248,21 +248,17 @@ export class ParameterCalculation15WithoutWindComponent {
     }
     if (generateState) {
       await this.initialConditionService.setInitialCondition(study, section, newUuid);
-      this.messageService.add({
-        severity: 'success',
-        summary: this.translocoService.translate('common.success'),
-        detail: this.translocoService.translate(
-          'field-measuring.parameter-calculation-15.success-detail-state-generated'
-        ),
-        life: 3000
-      });
+      this.notificationService.success(
+        this.translocoService.translate('field-measuring.parameter-calculation-15.success-detail-state-generated'),
+        undefined,
+        3000
+      );
     } else {
-      this.messageService.add({
-        severity: 'success',
-        summary: this.translocoService.translate('common.success'),
-        detail: this.translocoService.translate('study.notifications.ic-added'),
-        life: 3000
-      });
+      this.notificationService.success(
+        this.translocoService.translate('study.notifications.ic-added'),
+        undefined,
+        3000
+      );
     }
   }
 }

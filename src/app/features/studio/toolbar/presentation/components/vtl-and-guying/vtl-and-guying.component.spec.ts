@@ -13,7 +13,7 @@ import { ButtonComponent } from '@shared/components/atoms/button/button.componen
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
 import { CardComponent } from '@shared/components/atoms/card/card.component';
 import { SectionService } from '@services/section/section.service';
-import { MessageService } from 'primeng/api';
+import { NotificationService } from '@services/notification/notification.service';
 import { VtlGuyingReportService } from '../../services/vtl-guying-report/vtl-guying-report.service';
 
 @Component({
@@ -49,7 +49,7 @@ describe('VhlAndGuyingComponent', () => {
   let mockSpanService: vi.Mocked<PlotSpanService>;
   let mockWorkerPythonService: vi.Mocked<WorkerPythonService>;
   let mockSectionService: vi.Mocked<SectionService>;
-  let mockMessageService: vi.Mocked<MessageService>;
+  let mockNotificationService: { success: vi.Mock; error: vi.Mock };
   let mockVtlGuyingReportService: {
     generateReport: ReturnType<typeof vi.fn>;
     getDiagramImageBase64: ReturnType<typeof vi.fn>;
@@ -101,9 +101,10 @@ describe('VhlAndGuyingComponent', () => {
       createOrUpdateSection: vi.fn().mockResolvedValue(undefined)
     } as unknown as vi.Mocked<SectionService>;
 
-    mockMessageService = {
-      add: vi.fn()
-    } as unknown as vi.Mocked<MessageService>;
+    mockNotificationService = {
+      success: vi.fn(),
+      error: vi.fn()
+    };
 
     mockVtlGuyingReportService = {
       generateReport: vi.fn(),
@@ -113,7 +114,6 @@ describe('VhlAndGuyingComponent', () => {
     const translations: Record<string, string> = {
       'studio.vtl-and-guying.suspension-label': 'Suspension',
       'studio.vtl-and-guying.anchor-label': 'Anchor',
-      'common.success': 'Successful',
       'studio.vtl-and-guying.saved-detail': 'VTL and guying saved'
     };
 
@@ -132,7 +132,7 @@ describe('VhlAndGuyingComponent', () => {
         { provide: PlotSpanService, useValue: mockSpanService },
         { provide: WorkerPythonService, useValue: mockWorkerPythonService },
         { provide: SectionService, useValue: mockSectionService },
-        { provide: MessageService, useValue: mockMessageService },
+        { provide: NotificationService, useValue: mockNotificationService },
         { provide: VtlGuyingReportService, useValue: mockVtlGuyingReportService }
       ]
     })
@@ -474,12 +474,7 @@ describe('VhlAndGuyingComponent', () => {
         })
       })
     );
-    expect(mockMessageService.add).toHaveBeenCalledWith(
-      expect.objectContaining({
-        severity: 'success',
-        life: 3000
-      })
-    );
+    expect(mockNotificationService.success).toHaveBeenCalledWith('VTL and guying saved', undefined, 3000);
     expect(closeToolSpy).toHaveBeenCalled();
   });
 

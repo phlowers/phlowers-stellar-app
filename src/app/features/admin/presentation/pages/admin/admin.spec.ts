@@ -11,7 +11,6 @@ import { AppUpdateService } from '@services/app-update/app-update.service';
 import { AppUpdateState } from '@services/app-update/app-update.interfaces';
 import { SwInstallRefusedMessage } from '@services/app-update/sw-messages.interfaces';
 import { NotificationService } from '@services/notification/notification.service';
-import { MessageService } from 'primeng/api';
 import { StudiesService } from '@services/studies/studies.service';
 import { StorageService } from '@services/storage/storage.service';
 import { ConfirmationService } from 'primeng/api';
@@ -37,8 +36,11 @@ describe('AdminComponent', () => {
     checkForUpdate: ReturnType<typeof vi.fn>;
     readDiagnostics: ReturnType<typeof vi.fn>;
   };
-  let notificationMock: { info: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
-  let messageServiceMock: vi.Mocked<MessageService>;
+  let notificationMock: {
+    success: ReturnType<typeof vi.fn>;
+    info: ReturnType<typeof vi.fn>;
+    error: ReturnType<typeof vi.fn>;
+  };
   let studiesServiceMock: vi.Mocked<StudiesService>;
   let storageServiceMock: vi.Mocked<StorageService>;
   let confirmationServiceMock: vi.Mocked<ConfirmationService>;
@@ -60,11 +62,7 @@ describe('AdminComponent', () => {
         .fn()
         .mockResolvedValue({ downlinkMbps: 8, thresholdMbps: 5, usageBytes: 10 * MB, quotaBytes: 100 * MB })
     };
-    notificationMock = { info: vi.fn(), error: vi.fn() };
-
-    messageServiceMock = {
-      add: vi.fn()
-    } as unknown as vi.Mocked<MessageService>;
+    notificationMock = { success: vi.fn(), info: vi.fn(), error: vi.fn() };
 
     studiesServiceMock = {
       deleteAllStudies: vi.fn().mockResolvedValue(undefined)
@@ -110,7 +108,6 @@ describe('AdminComponent', () => {
       providers: [
         { provide: AppUpdateService, useValue: appUpdateMock },
         { provide: NotificationService, useValue: notificationMock },
-        { provide: MessageService, useValue: messageServiceMock },
         { provide: StudiesService, useValue: studiesServiceMock },
         { provide: StorageService, useValue: storageServiceMock },
         { provide: ConfirmationService, useValue: confirmationServiceMock },
@@ -144,7 +141,7 @@ describe('AdminComponent', () => {
 
     it('should have correct dependencies injected', () => {
       expect(component.appUpdateService).toBe(appUpdateMock);
-      expect(component['messageService']).toBe(messageServiceMock);
+      expect(component['notificationService']).toBe(notificationMock);
       expect(component['studyService']).toBe(studiesServiceMock);
       expect(component['storageService']).toBe(storageServiceMock);
       expect(component['confirmationService']).toBe(confirmationServiceMock);
@@ -172,11 +169,10 @@ describe('AdminComponent', () => {
       acceptCallback();
 
       expect(studiesServiceMock.deleteAllStudies).toHaveBeenCalled();
-      expect(messageServiceMock.add).toHaveBeenCalledWith({
-        severity: 'success',
-        summary: expect.any(String),
-        detail: expect.any(String)
-      });
+      expect(notificationMock.success).toHaveBeenCalledWith(
+        'admin.delete-studies-detail',
+        'admin.delete-studies-summary'
+      );
     });
 
     it('should not delete studies when confirmation is cancelled', () => {
@@ -185,7 +181,7 @@ describe('AdminComponent', () => {
       // Don't call the accept callback
 
       expect(studiesServiceMock.deleteAllStudies).not.toHaveBeenCalled();
-      expect(messageServiceMock.add).not.toHaveBeenCalled();
+      expect(notificationMock.success).not.toHaveBeenCalled();
     });
   });
 
@@ -210,11 +206,10 @@ describe('AdminComponent', () => {
       acceptCallback();
 
       expect(storageServiceMock.resetDatabase).toHaveBeenCalled();
-      expect(messageServiceMock.add).toHaveBeenCalledWith({
-        severity: 'success',
-        summary: expect.any(String),
-        detail: expect.any(String)
-      });
+      expect(notificationMock.success).toHaveBeenCalledWith(
+        'admin.reset-database-detail',
+        'admin.reset-database-summary'
+      );
     });
 
     it('should not reset database when confirmation is cancelled', () => {
@@ -223,7 +218,7 @@ describe('AdminComponent', () => {
       // Don't call the accept callback
 
       expect(storageServiceMock.resetDatabase).not.toHaveBeenCalled();
-      expect(messageServiceMock.add).not.toHaveBeenCalled();
+      expect(notificationMock.success).not.toHaveBeenCalled();
     });
   });
 
@@ -309,11 +304,7 @@ describe('AdminComponent', () => {
       expect(globalThis.caches.delete).not.toHaveBeenCalledWith('other-cache-2');
 
       // Verify success message and redirect.
-      expect(messageServiceMock.add).toHaveBeenCalledWith({
-        severity: 'success',
-        summary: expect.any(String),
-        detail: expect.any(String)
-      });
+      expect(notificationMock.success).toHaveBeenCalledWith('admin.reset-app-detail', 'admin.reset-app-summary');
 
       expect(vi.getTimerCount()).toBe(1);
 
@@ -329,7 +320,7 @@ describe('AdminComponent', () => {
 
       expect(globalThis.caches.keys).not.toHaveBeenCalled();
       expect(globalThis.caches.delete).not.toHaveBeenCalled();
-      expect(messageServiceMock.add).not.toHaveBeenCalled();
+      expect(notificationMock.success).not.toHaveBeenCalled();
       expect(vi.getTimerCount()).toBe(0);
     });
   });
