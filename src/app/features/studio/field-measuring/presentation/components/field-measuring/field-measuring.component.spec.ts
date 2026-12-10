@@ -8,7 +8,7 @@ import { FieldMeasuringComponent } from './field-measuring.component';
 import { ToolbarDialogService } from '@features/studio/toolbar/presentation/services/toolbar-dialog.service';
 import { createTestMeasureData } from '../../helpers';
 import { FieldMeasure, PepResult } from '../../../domain/types';
-import { MessageService } from 'primeng/api';
+import { NotificationService } from '@services/notification/notification.service';
 import { SectionService } from '@services/section/section.service';
 import { StudiesService } from '@services/studies/studies.service';
 import { PlotService } from '@services/plot/plot.service';
@@ -99,9 +99,10 @@ describe('FieldMeasuringComponent', () => {
     fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
 
   beforeEach(async () => {
-    const mockMessageService = {
-      add: vi.fn()
-    } as unknown as MessageService;
+    const mockNotificationService = {
+      success: vi.fn(),
+      error: vi.fn()
+    } as unknown as NotificationService;
 
     const mockStudiesService = {
       ready: new BehaviorSubject<boolean>(true),
@@ -158,7 +159,6 @@ describe('FieldMeasuringComponent', () => {
               'common.report': 'Report',
               'common.save': 'Save',
               'field-measuring.actions.success-detail': 'Data saved successfully',
-              'common.success': 'Success',
               'common.error': 'Error',
               'field-measuring.tabs.parameter-15c': 'Parameter at 15\u00b0C without wind',
               'field-measuring.tabs.parameter-calculation': 'Parameter calculation',
@@ -175,7 +175,7 @@ describe('FieldMeasuringComponent', () => {
         ToolbarDialogService,
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: MessageService, useValue: mockMessageService },
+        { provide: NotificationService, useValue: mockNotificationService },
         { provide: StudiesService, useValue: mockStudiesService },
         { provide: SectionService, useValue: mockSectionService },
         { provide: PlotService, useValue: mockPlotService },
@@ -431,9 +431,7 @@ describe('FieldMeasuringComponent', () => {
         component.onFieldChange(field, testValue);
 
         // Verify PAPOTO output is cleared
-        expect(component.measureData().outputs.papoto).toBeNull(
-          `PAPOTO output should be cleared when ${field} changes`
-        );
+        expect(component.measureData().outputs.papoto).toBeNull();
       });
     });
   });
@@ -495,15 +493,15 @@ describe('FieldMeasuringComponent', () => {
 
     it('should export successfully even when a tab is invalid, exporting missing fields as null', () => {
       component.measureData.set(createTestMeasureData({ name: 'Invalid' }));
-      const messageService = TestBed.inject(MessageService);
-      const addSpy = vi.spyOn(messageService, 'add');
+      const notificationService = TestBed.inject(NotificationService);
+      const errorSpy = vi.spyOn(notificationService, 'error');
       const createObjectUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test');
       const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
       const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
 
       component.onExport();
 
-      expect(addSpy).not.toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }));
+      expect(errorSpy).not.toHaveBeenCalled();
       expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
 
       createObjectUrlSpy.mockRestore();
@@ -569,6 +567,7 @@ describe('FieldMeasuringComponent', () => {
     it('should export the saved snapshot, not the unsaved live data', async () => {
       component.measureData.set(createFullyValidMeasureData());
       await component.onSave();
+      expect(TestBed.inject(NotificationService).success).toHaveBeenCalledWith('Data saved successfully');
       const saved = component.measureData();
       component.measureData.set({ ...saved, outputs: { ...saved.outputs, parameter15C: null } });
       const createObjectUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test');
@@ -615,15 +614,15 @@ describe('FieldMeasuringComponent', () => {
           }
         })
       );
-      const messageService = TestBed.inject(MessageService);
-      const addSpy = vi.spyOn(messageService, 'add');
+      const notificationService = TestBed.inject(NotificationService);
+      const errorSpy = vi.spyOn(notificationService, 'error');
       const createObjectUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test');
       const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
       const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
 
       await component.onExport();
 
-      expect(addSpy).not.toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }));
+      expect(errorSpy).not.toHaveBeenCalled();
       expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
 
       createObjectUrlSpy.mockRestore();
@@ -865,7 +864,7 @@ describe('FieldMeasuringComponent', () => {
 
       it.each([
         ['accept a negative cable temperature', manual15C, true],
-        ['reject a missing parameter uncertainty', { ...manual15C, parameterUncertaintyPapoto: undefined }, false],
+        ['reject a missing parameter uncertainty', { ...manual15C, parameterUncertaintyPapoto: null }, false],
         ['reject a negative parameter uncertainty', { ...manual15C, parameterUncertaintyPapoto: -1 }, false],
         [
           'reject a negative temperature uncertainty',
@@ -1813,18 +1812,12 @@ describe('FieldMeasuringComponent', () => {
       expect(tab!.textContent).toContain('Terrain data');
     });
 
-    it('UC-FM2: should render parameter calculation tab', () => {
-      const tab = getByTestId('parameter-calc-tab');
-      expect(tab).toBeTruthy();
-    });
-
-    it('UC-FM3: should render temperature calculation tab', () => {
-      const tab = getByTestId('temperature-calc-tab');
-      expect(tab).toBeTruthy();
-    });
-
-    it('UC-FM4: should render param at 15C tab', () => {
-      const tab = getByTestId('param-15c-tab');
+    it.each([
+      { id: 'UC-FM2', name: 'parameter calculation', testId: 'parameter-calc-tab' },
+      { id: 'UC-FM3', name: 'temperature calculation', testId: 'temperature-calc-tab' },
+      { id: 'UC-FM4', name: 'param at 15C', testId: 'param-15c-tab' }
+    ])('$id: should render $name tab', ({ testId }) => {
+      const tab = getByTestId(testId);
       expect(tab).toBeTruthy();
     });
   });
