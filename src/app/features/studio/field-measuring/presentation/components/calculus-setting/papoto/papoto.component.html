@@ -1,7 +1,9 @@
 <div class="papoto__btns">
   <button
     app-btn
-    [attr.aria-label]="'field-measuring.papoto.open-help-aria-label' | transloco"
+    [attr.aria-label]="'field-measuring.parameter-help.open-aria-label' | transloco"
+    [pTooltip]="'field-measuring.parameter-help.titles.papoto' | transloco"
+    tooltipPosition="bottom"
     (click)="openHelp()"
     data-testid="help-btn"
   >
@@ -335,19 +337,4 @@
   }
 </output>
 
-<p-dialog
-  [closeAriaLabel]="'field-measuring.papoto.close-aria-label' | transloco"
-  [(visible)]="papotoHelpDialog"
-  [draggable]="true"
-  appendTo="body"
-  data-testid="papoto-help-dialog"
->
-  <ng-template #header>
-    <p class="help-papoto-header">
-      <app-icon icon="help" />
-      <span>{{ 'field-measuring.papoto.help-title' | transloco }}</span>
-    </p>
-  </ng-template>
-
-  <img src="img/papoto-help.webp" alt="papoto help" />
-</p-dialog>
+<app-parameter-help-dialog calculationMethod="papoto" [draggable]="true" [(visible)]="papotoHelpDialog" />

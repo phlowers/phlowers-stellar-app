@@ -1,0 +1,23 @@
+<p-dialog
+  [(visible)]="visible"
+  [modal]="true"
+  [draggable]="draggable()"
+  [closeAriaLabel]="'field-measuring.parameter-help.close-aria-label' | transloco"
+  [style]="{ width: '80rem', maxWidth: '100%' }"
+  appendTo="body"
+  data-testid="parameter-help-dialog"
+>
+  <ng-template #header let-ariaLabelledBy="ariaLabelledBy">
+    <p class="parameter-help__header" [class.parameter-help__header--draggable]="draggable()">
+      <app-icon icon="help" aria-hidden="true" />
+      <span [id]="ariaLabelledBy">{{ titleKey() | transloco }}</span>
+    </p>
+  </ng-template>
+
+  <img
+    class="parameter-help__image"
+    [src]="imageSrc()"
+    [alt]="'field-measuring.parameter-help.image-alts.' + helpKey() | transloco"
+    data-testid="parameter-help-image"
+  />
+</p-dialog>

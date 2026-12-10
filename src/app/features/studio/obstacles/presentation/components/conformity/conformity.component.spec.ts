@@ -16,7 +16,7 @@ import { createConformityPlot, purgeConformityPlot, resizeConformityPlot } from 
 import { CONFORMITY_PLOT_MOCK } from './conformity-plot.mock';
 import { CONFORMITY_TASK_TIMEOUT_MS } from './conformity.constantes';
 
-import { TranslocoTestingModule } from '@jsverse/transloco';
+import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
 vi.mock('./helpers/createConformityPlot');
 
 const mockCreateConformityPlot = vi.mocked(createConformityPlot);
@@ -266,6 +266,10 @@ describe('ConformityComponent', () => {
               'studio.conformity.type-label': 'Type',
               'studio.conformity.unknown-compliance-label': 'Unknown',
               'studio.conformity.visualisation-graph-caption': 'Conformity visualisation graph',
+              'studio.conformity.help-open-aria-label': 'open conformity distances help',
+              'studio.conformity.help-title': 'Distances of conformity to an obstacle',
+              'studio.conformity.help-image-alt': 'Conformity distances diagram',
+              'common.close': 'Close',
               'common.wind-minus-label': 'Wind -',
               'common.wind-zone-label': 'Wind zone',
               'studio.shared.conformity-label': 'Conformity',
@@ -273,9 +277,10 @@ describe('ConformityComponent', () => {
               'common.reference-support-label': 'Reference support',
               'common.results': 'Results:',
               'common.span-label': 'Span'
-            }
+            },
+            fr: {}
           },
-          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+          translocoConfig: { availableLangs: ['en', 'fr'], defaultLang: 'en' },
           preloadLangs: true
         }),
         ConformityComponent
@@ -1133,6 +1138,104 @@ describe('ConformityComponent', () => {
       const tableText = fixture.nativeElement.querySelector('.results__table')?.textContent ?? '';
       expect(tableText).toContain('Compliance altitude');
       expect(tableText).not.toContain('Compliance line axis distance');
+    });
+  });
+
+  describe('help dialog', () => {
+    const getHelpButton = () =>
+      fixture.nativeElement.querySelector('[data-testid="conformity-help-open-btn"]') as HTMLButtonElement | null;
+    const getHelpImage = () =>
+      document.body.querySelector('[data-testid="conformity-help-image"]') as HTMLImageElement | null;
+
+    async function calculateWithType(conformity: string | null): Promise<void> {
+      dbData.configurations = [{ obstacle_type: 'House', red_zone: false, conformity }];
+      await createComponent();
+      await component.calculate();
+      fixture.detectChanges();
+    }
+
+    async function openHelp(): Promise<void> {
+      getHelpButton()!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    it.each(['cable_track', 'vegetation'])('should show the translated "?" button for %s', async (conformity) => {
+      await calculateWithType(conformity);
+
+      expect(getHelpButton()).toBeTruthy();
+      expect(getHelpButton()?.getAttribute('aria-label')).toBe('open conformity distances help');
+    });
+
+    it('should show the diagram title in a tooltip when hovering the "?" button', async () => {
+      await calculateWithType('vegetation');
+
+      getHelpButton()!.dispatchEvent(new MouseEvent('mouseenter'));
+      fixture.detectChanges();
+
+      expect(document.body.querySelector('.p-tooltip')?.textContent).toContain(
+        'Distances of conformity to an obstacle'
+      );
+    });
+
+    it('should not show the "?" button for overhang', async () => {
+      await calculateWithType('overhang');
+
+      expect(fixture.nativeElement.querySelector('.results')).toBeTruthy();
+      expect(getHelpButton()).toBeNull();
+    });
+
+    // A missing type blocks the calculation, so no results frame (hence no button) is rendered.
+    it('should not offer the help when the conformity type is absent', async () => {
+      await calculateWithType(null);
+
+      expect(component.showHelp()).toBe(false);
+      expect(getHelpButton()).toBeNull();
+    });
+
+    it('should keep the dialog closed until the "?" button is clicked, then open it with the diagram', async () => {
+      await calculateWithType('vegetation');
+      expect(component.isHelpOpen()).toBe(false);
+      expect(getHelpImage()).toBeNull();
+
+      await openHelp();
+
+      expect(component.isHelpOpen()).toBe(true);
+      expect(getHelpImage()?.alt).toBe('Conformity distances diagram');
+    });
+
+    it('should name the dialog after its visible title', async () => {
+      await calculateWithType('vegetation');
+      await openHelp();
+
+      const labelledBy = getHelpImage()?.closest('[role="dialog"]')?.getAttribute('aria-labelledby');
+
+      expect(labelledBy).toBeTruthy();
+      expect(document.getElementById(labelledBy!)?.textContent).toContain('Distances of conformity to an obstacle');
+    });
+
+    it('should show the English diagram, then the French one when the language becomes fr', async () => {
+      await calculateWithType('cable_track');
+      await openHelp();
+      expect(getHelpImage()?.getAttribute('src')).toBe('img/conformity-distances-help-en.svg');
+
+      TestBed.inject(TranslocoService).setActiveLang('fr');
+      fixture.detectChanges();
+
+      expect(getHelpImage()?.getAttribute('src')).toBe('img/conformity-distances-help-fr.svg');
+    });
+
+    it('should close the help when the conformity modal closes', async () => {
+      await createComponent();
+      fixture.componentRef.setInput('isOpen', true);
+      fixture.detectChanges();
+      component.isHelpOpen.set(true);
+
+      fixture.componentRef.setInput('isOpen', false);
+      fixture.detectChanges();
+
+      expect(component.isHelpOpen()).toBe(false);
     });
   });
 

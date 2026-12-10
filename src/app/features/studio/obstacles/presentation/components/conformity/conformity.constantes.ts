@@ -4,6 +4,15 @@ import { ConformityRuleResult, ResultRow } from './conformity.model';
 // A cable track solves one climate state per scenario (about 40 for the default rules), well past the 30 s worker default.
 export const CONFORMITY_TASK_TIMEOUT_MS = 90_000;
 
+/** Diagram explaining the conformity distances, French texts. */
+export const CONFORMITY_HELP_IMAGE_FR = 'img/conformity-distances-help-fr.svg';
+
+/** Diagram explaining the conformity distances, English texts (also the fallback for any other language). */
+export const CONFORMITY_HELP_IMAGE_EN = 'img/conformity-distances-help-en.svg';
+
+/** Conformity types whose results frame offers the help diagram (one diagram shared by both types). */
+export const CONFORMITY_HELP_TYPES: readonly string[] = ['vegetation', 'cable_track'];
+
 export const CABLE_TRACK_HIDDEN_RESULT_KEYS: readonly (keyof ConformityRuleResult)[] = [
   'overhangComplianceAltitude',
   'lateralComplianceLineAxisDistance'

@@ -15,7 +15,7 @@ The parameter calculation tab is implemented by the following components (relati
   - Conditional rendering of child component based on selection
 - **PAPOTO measurement form**: `presentation/components/calculus-setting/papoto/papoto.component.ts` and `.html`
   - Input fields for span length, elevation difference, and 12 angles (HL, H1–H3, HR, VL, V1–V3, VR)
-  - Help dialog with visual guidance (`papoto-help.webp` image)
+  - Help dialog (`app-parameter-help-dialog`, draggable for PAPOTO) showing the PAPOTO diagram
   - Results section (parameter, uncertainty, parameters 1–2, 2–3, 1–3, 0.5% validity criterion)
 - **PEP form**: `presentation/components/calculus-setting/pep/pep.component.ts` (mocked result), with `pep.helpers.ts` (validation, support options, defaults), `pep.constantes.ts` (`PEP_FIELD_RULES`, `PEP_MOCK_RESULT`, `PEP_SIGHTS`) and `pep.interfaces.ts`
 - **Domain model**: `domain/types.ts` (exports `FieldMeasure` interface with PAPOTO fields and `PapotoResult`)
@@ -156,6 +156,7 @@ The PDF report (`buildPepRows`) and the JSON export (`buildPepMethodExport`) rea
 **Angular component tests:**
 - `src/app/features/studio/field-measuring/presentation/components/calculus-setting/papoto/papoto.component.spec.ts`
 - `src/app/features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.component.spec.ts` and `pep.helpers.spec.ts` (PEP rules above)
+- `src/app/features/studio/field-measuring/presentation/components/calculus-setting/parameter-help/` specs (diagram per method and language, draggable option)
 - `src/app/features/studio/field-measuring/presentation/calculus-mode-reset.helpers.spec.ts`, `helpers.spec.ts`, `field-measure-export.helpers.spec.ts` and `services/field-measure-report/field-measure-report.helpers.spec.ts` (PEP reset, active output, export and report)
 
 **Python backend tests:**
@@ -163,7 +164,7 @@ The PDF report (`buildPepRows`) and the JSON export (`buildPepMethodExport`) rea
 
 ## Design Notes
 
-- The **help button** opens a dialog displaying a visual diagram (`papoto-help.webp`) explaining the measurement geometry and point labelling.
+- The **help button** opens `ParameterHelpDialogComponent` (`presentation/components/calculus-setting/parameter-help/`), shared by the five methods: PAPOTO, the three tangent aiming variants (through `TangentAimingHeaderComponent`, which receives the variant as `calculationMethod`) and PEP. The dialog shows the single diagram matching the method (`PARAMETER_HELP_KEY_BY_METHOD`) and the active Transloco language (`getParameterHelpImage`: `public/img/parameter-help-<key>-<fr|en>.svg`, French for `fr`, English for any other language). The diagram fills the dialog, which is draggable only when its `draggable` input is set (PAPOTO). The header shows the diagram title (`getParameterHelpTitleKey`: `field-measuring.parameter-help.titles.<key>`); the same title is the `pTooltip` of each help button (PAPOTO, PEP, `TangentAimingHeaderComponent`). Texts and aria labels live under `field-measuring.parameter-help.*`.
 - The "Import station's datas" button is currently disabled (placeholder for future import functionality).
 - A secondary info message ("All fields are mandatory for calculus setting") is displayed to guide users.
 - Two additional read-only fields show **calculated values** (from terrain analysis):

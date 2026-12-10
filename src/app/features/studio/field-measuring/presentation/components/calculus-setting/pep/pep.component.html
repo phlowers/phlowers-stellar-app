@@ -1,5 +1,13 @@
 <div class="pep__btns">
-  <button disabled app-btn btnStyle="outlined" data-testid="pep-help-btn">
+  <button
+    app-btn
+    btnStyle="outlined"
+    [attr.aria-label]="'field-measuring.parameter-help.open-aria-label' | transloco"
+    [pTooltip]="'field-measuring.parameter-help.titles.pep' | transloco"
+    tooltipPosition="bottom"
+    (click)="isHelpOpen.set(true)"
+    data-testid="pep-help-btn"
+  >
     <app-icon icon="help" aria-hidden="true" />
   </button>
 
@@ -226,4 +234,6 @@
       </dl>
     </div>
   }
+
+  <app-parameter-help-dialog calculationMethod="pep" [(visible)]="isHelpOpen" />
 </output>

@@ -4,6 +4,14 @@
 
 ## Pending review
 
+### Unused `papoto-help.webp` image
+
+- **Sources**: `public/img/papoto-help.webp`.
+- **Evidence**: the PAPOTO help dialog now shows the localized SVG diagram `public/img/parameter-help-papoto-<fr|en>.svg` through `ParameterHelpDialogComponent` (US.MES.AID.2); `rg "papoto-help" src docs-sphinx public/i18n` finds no usage left.
+- **Removal impact**: Remove the file; no code or doc reference remains.
+- **Detected on**: 2026-12-08.
+- **Status**: PENDING REVIEW; deletion requires user validation.
+
 ### Unused `LoadFormsService.deleteSpanLoad`
 
 - **Sources**: `src/app/features/studio/loads/presentation/services/loadForms.service.ts` (`deleteSpanLoad`) and its `describe('deleteSpanLoad')` block in `loadForms.service.spec.ts`.

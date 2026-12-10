@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ComponentRef, signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { By } from '@angular/platform-browser';
+import { Dialog } from 'primeng/dialog';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { PepComponent } from './pep.component';
@@ -33,7 +34,7 @@ describe('Pep component', () => {
     await TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
-          langs: { en: {} },
+          langs: { en: { 'field-measuring.parameter-help.titles.pep': 'PEP diagram title' } },
           translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
           preloadLangs: true
         }),
@@ -69,9 +70,29 @@ describe('Pep component', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should keep the help and import buttons disabled', () => {
-    expect((getByTestId('pep-help-btn') as HTMLButtonElement).disabled).toBe(true);
+  it('should keep the import button disabled and enable the help button', () => {
+    expect((getByTestId('pep-help-btn') as HTMLButtonElement).disabled).toBe(false);
     expect((getByTestId('pep-import-station-data-btn') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('should show the PEP diagram in a non draggable dialog when the help button is clicked', async () => {
+    (getByTestId('pep-help-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.isHelpOpen()).toBe(true);
+    expect(document.body.querySelector('[data-testid="parameter-help-image"]')?.getAttribute('src')).toBe(
+      'img/parameter-help-pep-en.svg'
+    );
+    expect((fixture.debugElement.query(By.directive(Dialog)).componentInstance as Dialog).draggable).toBe(false);
+  });
+
+  it('should show the PEP diagram title in a tooltip when hovering the help button', () => {
+    getByTestId('pep-help-btn')?.dispatchEvent(new MouseEvent('mouseenter'));
+    fixture.detectChanges();
+
+    expect(document.body.querySelector('.p-tooltip')?.textContent).toContain('PEP diagram title');
   });
 
   it('should render one x and one y input per sight', () => {

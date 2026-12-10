@@ -26,6 +26,8 @@ import { CatalogObstacleWindZoneEntity } from '@infrastructure/database/entities
 import { ObstacleConformityType } from '@infrastructure/database/entities/catalog-obstacle-configuration.entity';
 import { OBSTACLE_CONFORMITY_CONFIG_KEY } from '@infrastructure/database';
 import { CatalogObstacleDistanceEntity, CatalogObstacleRuleDefinitionEntity } from '@infrastructure/database/entities';
+import { DialogModule } from 'primeng/dialog';
+import { TooltipModule } from 'primeng/tooltip';
 import { SelectModule } from 'primeng/select';
 import { CheckboxModule } from 'primeng/checkbox';
 import { MultiSelectModule } from 'primeng/multiselect';
@@ -48,9 +50,11 @@ import {
 import { ConformityOption, ConformityRuleResult, ResultRow } from './conformity.model';
 import {
   computeOverhangZoneWidth,
+  getConformityHelpImage,
   getEffectiveWindPressure,
   getElectricTensionLabel,
-  getVisibleConformityCommonRows
+  getVisibleConformityCommonRows,
+  hasConformityHelp
 } from './conformity.helpers';
 import { ConformityPlotResponse } from './conformity-plot.model';
 import {
@@ -81,6 +85,7 @@ import { Task, TaskInputs } from '@services/worker_python/tasks/types';
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    DialogModule,
     SelectModule,
     CheckboxModule,
     MultiSelectModule,
@@ -92,6 +97,7 @@ import { Task, TaskInputs } from '@services/worker_python/tasks/types';
     DecimalPipe,
     NgTemplateOutlet,
     IconComponent,
+    TooltipModule,
     TranslocoModule
   ],
   templateUrl: './conformity.component.html',
@@ -216,6 +222,19 @@ export class ConformityComponent implements OnDestroy {
     ),
     { initialValue: null as ObstacleConformityType }
   );
+
+  /** Whether the conformity distances help diagram is open. */
+  readonly isHelpOpen = signal(false);
+
+  private readonly activeLang = toSignal(this.translocoService.langChanges$, {
+    initialValue: this.translocoService.getActiveLang()
+  });
+
+  /** Conformity distances diagram matching the active language. */
+  readonly helpImageSrc = computed(() => getConformityHelpImage(this.activeLang()));
+
+  /** Whether the results frame shows the help button (`vegetation` and `cable_track` types only). */
+  readonly showHelp = computed(() => hasConformityHelp(this.conformityType()));
 
   readonly positions = computed(() => this.obstacleData()?.positions ?? []);
 
@@ -498,7 +517,7 @@ export class ConformityComponent implements OnDestroy {
     });
   });
 
-  /** Clear results when the modal closes so a reopen starts from a clean slate. */
+  /** Clear results (and close the help diagram) when the modal closes so a reopen starts from a clean slate. */
   private readonly clearResultsOnClose = effect(() => {
     if (!this.isOpen())
       untracked(() => {
@@ -508,6 +527,7 @@ export class ConformityComponent implements OnDestroy {
         this._conformityPlotData.set(null);
         this._ruleColorsByType.set({});
         this.isGraphEnlarged.set(false);
+        this.isHelpOpen.set(false);
       });
   });
 
