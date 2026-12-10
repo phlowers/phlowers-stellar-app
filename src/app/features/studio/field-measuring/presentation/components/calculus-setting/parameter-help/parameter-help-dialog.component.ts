@@ -11,8 +11,8 @@ import { DialogModule } from 'primeng/dialog';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
 import { FieldMeasure } from '@features/studio/field-measuring/domain/types';
-import { PARAMETER_HELP_KEY_BY_METHOD } from './parameter-help.constantes';
-import { getParameterHelpImage } from './parameter-help.helpers';
+import { PARAMETER_HELP_KEY_BY_METHOD } from '@features/studio/field-measuring/presentation/components/calculus-setting/parameter-help/parameter-help.constantes';
+import { getParameterHelpImage } from '@features/studio/field-measuring/presentation/components/calculus-setting/parameter-help/parameter-help.helpers';
 
 /**
  * Modal showing the help diagram of a parameter calculation method (PAPOTO, tangent aiming support / exterior /

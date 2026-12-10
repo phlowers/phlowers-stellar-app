@@ -3,7 +3,7 @@ import { By } from '@angular/platform-browser';
 import { Dialog } from 'primeng/dialog';
 import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
 import { FieldMeasure } from '@features/studio/field-measuring/domain/types';
-import { ParameterHelpDialogComponent } from './parameter-help-dialog.component';
+import { ParameterHelpDialogComponent } from '@features/studio/field-measuring/presentation/components/calculus-setting/parameter-help/parameter-help-dialog.component';
 
 describe('ParameterHelpDialogComponent', () => {
   let fixture: ComponentFixture<ParameterHelpDialogComponent>;

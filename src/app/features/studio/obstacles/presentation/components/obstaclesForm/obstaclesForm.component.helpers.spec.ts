@@ -8,8 +8,8 @@ import { describe, expect, it } from 'vitest';
 import {
   OBSTACLE_DISTANCES_HELP_IMAGE_EN,
   OBSTACLE_DISTANCES_HELP_IMAGE_FR
-} from './obstaclesForm.component.constantes';
-import { getObstacleDistancesHelpImage } from './obstaclesForm.component.helpers';
+} from '@features/studio/obstacles/presentation/components/obstaclesForm/obstaclesForm.component.constantes';
+import { getObstacleDistancesHelpImage } from '@features/studio/obstacles/presentation/components/obstaclesForm/obstaclesForm.component.helpers';
 
 describe('obstaclesForm helpers', () => {
   describe('getObstacleDistancesHelpImage', () => {

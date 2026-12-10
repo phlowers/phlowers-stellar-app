@@ -32,7 +32,7 @@ import { NotificationService } from '@services/notification/notification.service
 import { StorageService } from '@services/storage/storage.service';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { FreePositioningToggleComponent } from '@features/studio/core/presentation/components/free-positioning-toggle/free-positioning-toggle.component';
-import { getObstacleDistancesHelpImage } from './obstaclesForm.component.helpers';
+import { getObstacleDistancesHelpImage } from '@features/studio/obstacles/presentation/components/obstaclesForm/obstaclesForm.component.helpers';
 
 /**
  * Component providing the obstacle creation and editing form in the studio sidebar.

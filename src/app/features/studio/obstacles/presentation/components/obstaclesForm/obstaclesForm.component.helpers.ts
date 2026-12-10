@@ -7,7 +7,7 @@
 import {
   OBSTACLE_DISTANCES_HELP_IMAGE_EN,
   OBSTACLE_DISTANCES_HELP_IMAGE_FR
-} from './obstaclesForm.component.constantes';
+} from '@features/studio/obstacles/presentation/components/obstaclesForm/obstaclesForm.component.constantes';
 
 /**
  * Returns the path of the obstacle distances diagram matching a language.
