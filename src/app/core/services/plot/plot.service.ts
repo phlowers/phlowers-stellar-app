@@ -5,7 +5,6 @@ import { PlotOptions, PLOT_ID } from '@shared/types/plot.types';
 import { Section, Study } from '@shared/domain';
 import {
   DataError,
-  Distance,
   GetSectionOutput,
   ObstacleOutput,
   PythonErrorCode,
@@ -26,7 +25,8 @@ import { LoggerService } from '@core/services/logger/logger.service';
 import { ObstacleStateService } from '@services/obstacle-state/obstacle-state.service';
 import { getBaseClimate } from '@shared/domain/helpers/climate.helpers';
 import { alignSectionSpanLoadsToSupports } from './plot-section-loads.helpers';
-import { computeMissingFloorDistances, mapFloorToObstacle } from '@shared/domain/floor/floor-form.helpers';
+import { withFloorFallbackDistances } from './plot-floor-distances.helpers';
+import { mapFloorToObstacle } from '@shared/domain/floor/floor-form.helpers';
 import { hasCutStrand, NO_CUT_STRANDS, toEngineCutStrands } from '@shared/domain/helpers/cut-strands.helpers';
 import { NotificationService } from '@core/services/notification/notification.service';
 import { TranslocoService } from '@jsverse/transloco';
@@ -332,7 +332,7 @@ export class PlotService {
         this.litData.set({ ...currentLitData, obstacles });
       }
       this.obstacleStateService.setDistances(
-        this.withFloorFallbackDistances(result?.distances ?? [], obstacles, currentLitData)
+        withFloorFallbackDistances(result?.distances ?? [], obstacles, currentLitData, this.spanService.section())
       );
       this.distanceMeasuringPoints.set(result?.distanceMeasuringPoints ?? []);
       this.error.set(error);
@@ -346,47 +346,6 @@ export class PlotService {
       }
     }
   };
-
-  /**
-   * Completes the engine's distances with the floor points it skipped — always a floor's first and
-   * last points, which sit on the supports — so selecting them still shows a vertical distance.
-   * See `computeMissingFloorDistances`.
-   */
-  private withFloorFallbackDistances(
-    distances: Distance[],
-    obstacles: ObstacleOutput['obstacles'],
-    litData: GetSectionOutput | null
-  ): Distance[] {
-    const floors = this.spanService.section()?.floors ?? [];
-    if (!floors.length || !litData) {
-      return distances;
-    }
-    const completed = [...distances];
-    for (const floor of floors) {
-      const floorPoints = obstacles.find((obstacle) => obstacle.uuid === floor.uuid)?.points;
-      const cablePoints = litData.coords?.spans?.[this.spanService.getSupportIndex(floor.supportUuid)];
-      if (!floorPoints || !cablePoints) {
-        continue;
-      }
-      const index = completed.findIndex((distance) => distance.obstacleUuid === floor.uuid);
-      const measuredPoints = index >= 0 ? completed[index].points : [];
-      const missing = computeMissingFloorDistances(
-        floorPoints,
-        cablePoints,
-        new Set(measuredPoints.map((point) => point.pointIndex))
-      );
-      if (!missing.length) {
-        continue;
-      }
-      const points = [...measuredPoints, ...missing].sort((a, b) => a.pointIndex - b.pointIndex);
-      if (index >= 0) {
-        completed[index] = { ...completed[index], points };
-      } else {
-        completed.push({ obstacleUuid: floor.uuid, points });
-      }
-    }
-    return completed;
-  }
 
   /**
    * Drops the engine's "distance plane does not intersect the cable" warning when it is about a
