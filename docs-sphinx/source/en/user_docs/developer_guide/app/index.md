@@ -18,6 +18,7 @@ obstacles_floors_and_distances
 offline_database
 pdf_reports
 plot_refresh_pipeline
+studio_snapshot
 theme_styles
 wind_conversion
 generic_import_pipeline
