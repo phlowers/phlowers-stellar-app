@@ -135,6 +135,8 @@ Once the measure is saved (see {doc}`terrain_data`), the PAPOTO inputs and resul
 
 The PEP form (`PepComponent`) writes into `measureData` (two-way `model`). `calculate()` clears `outputs.pep`, runs `Task.calculatePep` (`calculate_pep` in `stellar_engine/tools/pep.py`, inputs built by `buildPepTaskInputs`) and stores the `PepResult` in `outputs.pep`. The button is disabled and the results area flagged `aria-busy` while the engine computes. A result is dropped when the measure, the left support or an input changed in the meantime.
 
+The `uncertainty` of the result is absolute, in meters, rounded to one decimal, like the other methods (it feeds the 15°C tab). mechaphlowers does not implement `PepParameterMeasure.uncertainty()`: the engine computes `relative_error × parameter`, where `relative_error` is the maximum relative gap between `parameter_1`, `parameter_2` and `parameter_3`.
+
 Engine errors are logged and shown as an error toast (a generic message when no code is recognized, or when the task is rejected):
 
 | Python error | Cause |

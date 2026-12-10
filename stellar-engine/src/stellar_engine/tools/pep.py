@@ -21,6 +21,9 @@ from stellar_engine.entities.errors import (
 PEP_PARAMETER_MIN = 20
 PEP_PARAMETER_MAX = 4000
 
+# Decimals kept on the absolute uncertainty (RG.PEP.INC-RES.1).
+PEP_UNCERTAINTY_DECIMALS = 1
+
 
 def calculate_pep(inputs):
     """Calculate the PEP parameter from three points measured on the cable.
@@ -31,7 +34,7 @@ def calculate_pep(inputs):
 
     Returns:
         dict with `parameter`, `parameter_1`, `parameter_2`, `parameter_3`,
-        `uncertainty` (relative error, a fraction) and `checkValidity`.
+        `uncertainty` (absolute, in meters, one decimal) and `checkValidity`.
 
     Raises:
         PepPointOutOfSpanError: a measured point is not strictly inside the span.
@@ -80,7 +83,11 @@ def calculate_pep(inputs):
         "parameter_1": pep.p1,
         "parameter_2": pep.p2,
         "parameter_3": pep.p3,
-        "uncertainty": pep.relative_error,
+        # PepParameterMeasure.uncertainty() is not implemented in mechaphlowers: the absolute
+        # uncertainty is derived from its relative error (max gap between p1, p2 and p3).
+        "uncertainty": round(
+            float(pep.relative_error * pep.parameter), PEP_UNCERTAINTY_DECIMALS
+        ),
         # pep.check_validity() may return a boolean, np.True_ or np.False_, which may cause problems downstream
         # because np.True_ and np.False_ are converted to javascript [true] or [false] by pyodide,
         # and [false] evaluates to true (!)
