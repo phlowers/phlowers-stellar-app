@@ -144,7 +144,9 @@
       border-radius: 0.25rem;
 
       &__header {
-        @apply flex items-center justify-between;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
         margin-bottom: 0.5rem;
       }
 
@@ -173,6 +175,13 @@
         }
       }
     }
+  }
+
+  &__distances-help-header {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0;
+    @extend %text-l-600;
   }
 
   // The dialog is capped at 90vh by PrimeNG: reserve room for its header and paddings so the whole

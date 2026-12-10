@@ -2,14 +2,17 @@
 
 .parameter-help {
   &__header {
-    @apply mb-0 flex gap-2 flex-grow;
+    display: flex;
+    flex-grow: 1;
+    gap: 0.5rem;
+    margin-bottom: 0;
     @extend %text-l-600;
 
     &--draggable {
-      @apply cursor-grab;
+      cursor: grab;
 
       &:active {
-        @apply cursor-grabbing;
+        cursor: grabbing;
       }
     }
   }

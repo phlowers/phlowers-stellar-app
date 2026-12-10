@@ -103,6 +103,16 @@ unsupported commands with `rtk`. Use `rtk proxy <command>` only when unfiltered 
 
 ---
 
+## Styling — SCSS only, no Tailwind classes
+
+Never add Tailwind utility classes in templates (`class="flex gap-2 mb-0"`…) nor new `@apply` in SCSS. Style our
+own markup with a BEM class + plain CSS declarations in the component's SCSS file (see
+`.github/instructions/scss.instructions.md`). Exceptions: PrimeNG components that consume Tailwind (`styleClass`,
+PrimeNG presets), and our own typography utilities from `src/styles/_utils.scss` (`text-*`, `heading-*`, e.g.
+`text-l-600`), which are not Tailwind. Existing Tailwind usage is left as is unless the code is touched by the task.
+
+---
+
 ## PrimeNG
 
 - Import individual modules only — never a barrel
