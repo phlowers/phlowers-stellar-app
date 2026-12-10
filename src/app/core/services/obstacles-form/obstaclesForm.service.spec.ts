@@ -5,9 +5,15 @@ import { PlotSpanService } from '@services/plot/plot-span.service';
 import { PlotOptionsService } from '@services/plot/plot-options.service';
 import { ObstaclesService } from '@services/obstacles/obstacles.service';
 import { SectionService } from '@services/section/section.service';
-import { MessageService } from 'primeng/api';
+import { NotificationService } from '@services/notification/notification.service';
 import { signal } from '@angular/core';
-import { LateralDistanceType, Obstacle, Position3D, ReferenceSupport } from '@shared/domain/models/obstacle.model';
+import {
+  ConformityFormData,
+  LateralDistanceType,
+  Obstacle,
+  Position3D,
+  ReferenceSupport
+} from '@shared/domain/models/obstacle.model';
 import { Section, Study, Support } from '@shared/domain';
 import { ObstacleFormService } from './obstaclesForm.service';
 import { DEBOUNCED_UPDATE_POINT_DELAY, defaultObstacleForm } from '@shared/domain/obstacles/obstacle-form.constants';
@@ -183,7 +189,7 @@ describe('ObstacleFormService', () => {
     setSelectedMeasure: vi.Mock;
   };
   let mockSectionService: { createOrUpdateSection: vi.Mock };
-  let mockMessageService: { add: vi.Mock };
+  let mockNotificationService: { success: vi.Mock; error: vi.Mock };
 
   beforeEach(() => {
     const sectionSignal = signal<Section | null>({ ...mockSection });
@@ -232,8 +238,9 @@ describe('ObstacleFormService', () => {
     mockSectionService = {
       createOrUpdateSection: vi.fn().mockResolvedValue(undefined)
     };
-    mockMessageService = {
-      add: vi.fn()
+    mockNotificationService = {
+      success: vi.fn(),
+      error: vi.fn()
     };
 
     TestBed.configureTestingModule({
@@ -241,14 +248,12 @@ describe('ObstacleFormService', () => {
         TranslocoTestingModule.forRoot({
           langs: {
             en: {
-              'common.success': 'Success',
               'shared.obstacle-form-service.conformity-saved-detail': 'Conformity data saved',
               'shared.obstacle-form-service.delete-detail': 'Obstacle deleted',
               'shared.obstacle-form-service.delete-error-detail': 'Failed to delete obstacle',
               'shared.obstacle-form-service.distance-calculation-error-detail':
                 'Failed to calculate obstacle distances',
               'shared.obstacle-form-service.save-detail': 'Obstacle saved',
-              'common.error': 'Error',
               'studio.conformity.calculation-failed-error': 'Calculation failed: {{ errorMessage }}'
             }
           },
@@ -265,7 +270,7 @@ describe('ObstacleFormService', () => {
         { provide: ObstaclesService, useValue: mockObstaclesService },
         { provide: ObstacleStateService, useValue: mockObstacleStateService },
         { provide: SectionService, useValue: mockSectionService },
-        { provide: MessageService, useValue: mockMessageService }
+        { provide: NotificationService, useValue: mockNotificationService }
       ]
     });
     service = TestBed.inject(ObstacleFormService);
@@ -662,13 +667,7 @@ describe('ObstacleFormService', () => {
         plotOptionsServiceMock.plotOptions()
       );
       expect(mockPlotService.refreshProjection).toHaveBeenCalled();
-      expect(mockMessageService.add).toHaveBeenCalledWith(
-        expect.objectContaining({
-          severity: 'success',
-          summary: expect.any(String),
-          detail: expect.any(String)
-        })
-      );
+      expect(mockNotificationService.success).toHaveBeenCalledWith('Obstacle deleted');
       expect(mockObstaclesService.setSelectedMeasure).toHaveBeenCalledWith(null, null);
     });
 
@@ -714,13 +713,7 @@ describe('ObstacleFormService', () => {
         plotOptionsServiceMock.plotOptions()
       );
       expect(mockObstaclesService.setSelectedMeasure).not.toHaveBeenCalledWith(null, null);
-      expect(mockMessageService.add).toHaveBeenCalledWith(
-        expect.objectContaining({
-          severity: 'error',
-          summary: expect.any(String),
-          detail: expect.any(String)
-        })
-      );
+      expect(mockNotificationService.error).toHaveBeenCalledWith('Failed to delete obstacle');
     });
 
     it('should rollback section and litData when refreshProjection fails after deletion', async () => {
@@ -757,13 +750,7 @@ describe('ObstacleFormService', () => {
         obstacles,
         plotOptionsServiceMock.plotOptions()
       );
-      expect(mockMessageService.add).toHaveBeenCalledWith(
-        expect.objectContaining({
-          severity: 'error',
-          summary: expect.any(String),
-          detail: expect.any(String)
-        })
-      );
+      expect(mockNotificationService.error).toHaveBeenCalledWith('Failed to delete obstacle');
     });
 
     it('should call refreshProjection during rollback resynchronization', async () => {
@@ -805,6 +792,17 @@ describe('ObstacleFormService', () => {
         lateralDistanceType: LateralDistanceType.SPAN_AXIS
       });
       await service.saveObstacle();
+      expect(mockNotificationService.success).toHaveBeenCalledWith('Obstacle saved');
+    });
+  });
+
+  describe('saveConformityData', () => {
+    it('should notify success once the conformity data is persisted', async () => {
+      mockSpanService.section.set({ ...mockSection, obstacles: [{ ...baseObstacle }] } as Section);
+
+      await service.saveConformityData('obs-1', {} as ConformityFormData);
+
+      expect(mockNotificationService.success).toHaveBeenCalledWith('Conformity data saved');
     });
   });
 
@@ -1194,6 +1192,7 @@ describe('ObstacleFormService', () => {
       }
 
       expect(service.calculationError()).toContain('Calculation failed');
+      expect(mockNotificationService.error).toHaveBeenCalledWith('Failed to calculate obstacle distances');
     });
 
     describe('when the calculation fails', () => {
