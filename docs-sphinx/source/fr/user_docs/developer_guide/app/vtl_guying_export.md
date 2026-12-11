@@ -47,8 +47,9 @@ jamais traduits et ne dépendent pas de la langue de l'interface.
   saisies du formulaire et de `results()`.
 - Les nombres utilisent `fr-FR` (virgule décimale, sans séparateur de milliers) : charges et tension avec au plus
   1 décimale, altitude et distance horizontale avec au plus 2 (`VTL_GUYING_DECIMALS`). `HAUBAN_POULIE` vaut `OUI` ou `NON`.
-- Un commentaire commençant par `=`, `+`, `-`, `@`, une tabulation ou un retour chariot est préfixé par `'` pour qu'un
-  tableur ne l'exécute pas comme une formule.
+- Une cellule de texte (`PORTEE`, `SUPPORT`, `TYPE_DE_SUPPORT`, `POSITION_ACCROCHE`, `COMMENTAIRE`) commençant par `=`,
+  `+`, `-`, `@`, une tabulation ou un retour chariot est préfixée par `'` pour qu'un tableur ne l'exécute pas comme une
+  formule.
 - Le nom de fichier utilise le titre de l'étude et le nom du canton (`-` si absent), nettoyés par
   `sanitizeFilenamePart()`, et la date de génération de `formatGenerationDate()`.
 
