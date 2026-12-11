@@ -67,6 +67,20 @@ describe('buildVtlWithoutGuyingCsv', () => {
     expect(buildVtlWithoutGuyingCsv(baseData(overrides))).toBeNull();
   });
 
+  it('prefixes the support numbers and the attachment position that a spreadsheet would run as a formula', () => {
+    const cells = lines(
+      buildVtlWithoutGuyingCsv(
+        baseData({
+          guyingSpan: '=1+1 - 13',
+          referenceSupport: '@SUM(A1)',
+          supportType: '-1',
+          attachmentPosition: '+cmd'
+        })
+      )
+    )[1].split(';');
+    expect([cells[0], cells[1], cells[2], cells[4]]).toEqual(["'=1+1 - 13", "'@SUM(A1)", "'-1", "'+cmd"]);
+  });
+
   it('ignores the guying inputs and results', () => {
     expect(
       buildVtlWithoutGuyingCsv(baseData({ altitude: null, horizontalDistance: null, tensionInGuy: null }))

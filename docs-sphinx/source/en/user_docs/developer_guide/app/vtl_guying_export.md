@@ -45,8 +45,8 @@ translated and do not depend on the UI language.
   `vtlWithoutGuying()`, the guying columns from the form inputs and from `results()`.
 - Numbers use `fr-FR` (decimal comma, no grouping): loads and tension with at most 1 decimal, altitude and horizontal
   distance with at most 2 (`VTL_GUYING_DECIMALS`). `HAUBAN_POULIE` is `OUI` or `NON`.
-- A comment starting with `=`, `+`, `-`, `@`, a tab or a carriage return is prefixed with `'` so that a spreadsheet does not run it
-  as a formula.
+- A text cell (`PORTEE`, `SUPPORT`, `TYPE_DE_SUPPORT`, `POSITION_ACCROCHE`, `COMMENTAIRE`) starting with `=`, `+`, `-`, `@`, a
+  tab or a carriage return is prefixed with `'` so that a spreadsheet does not run it as a formula.
 - The file name uses the study title and the section name (`-` when missing), cleaned by `sanitizeFilenamePart()`, and
   the generation date from `formatGenerationDate()`.
 

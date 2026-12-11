@@ -191,6 +191,10 @@ export class VhlAndGuyingComponent {
       this.results.set(null);
     });
 
+    this.form.controls.hasPulley.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.results.set(null);
+    });
+
     // Initialize computed values
     this.updateSupportOptions();
 

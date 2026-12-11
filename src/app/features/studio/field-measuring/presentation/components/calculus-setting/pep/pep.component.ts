@@ -108,14 +108,15 @@ export class PepComponent {
   }
 
   /**
-   * Runs the PEP calculation on the current inputs. The previous result is cleared first. An engine error, or a
-   * rejected task, is logged and shown as a toast, and leaves the result empty. A result is dropped when the measure,
-   * the left support or an input changed while the engine was computing.
+   * Runs the PEP calculation on the current inputs. The previous result, and the automatic 15°C one derived from it
+   * (a manual one is kept), are cleared first. An engine error, or a rejected task, is logged and shown as a toast, and
+   * leaves the result empty. A result is dropped when the measure, the left support or an input changed while the
+   * engine was computing.
    */
   async calculate() {
     if (!this.isFormValid() || this.isCalculating()) return;
     const contextKey = this.getContextKey(this.measureData());
-    this.measureData.update((d) => ({ ...d, outputs: { ...d.outputs, pep: null } }));
+    this.measureData.update((d) => clearAutoParameter15C({ ...d, outputs: { ...d.outputs, pep: null } }));
     this.isCalculating.set(true);
     try {
       const { result, error, diagnostics } = await this.workerPythonService.runTask(

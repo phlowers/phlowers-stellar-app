@@ -316,6 +316,20 @@ describe('Pep component', () => {
       expect(component.isCalculating()).toBe(false);
     });
 
+    it('should clear the automatic 15°C result when a recalculation fails, but keep a manual one', async () => {
+      const parameter15C = { parameter: 1 } as never;
+      const outputs = { ...createTestMeasureData().outputs, parameter15C };
+      failWith(null);
+
+      setMeasure({ updateMode15C: 'auto', outputs });
+      await component.calculate();
+      expect(component.measureData().outputs.parameter15C).toBeNull();
+
+      setMeasure({ updateMode15C: 'manual', outputs });
+      await component.calculate();
+      expect(component.measureData().outputs.parameter15C).toBe(parameter15C);
+    });
+
     it('should toast the generic message when the error has no known code', async () => {
       failWith(null);
       await component.calculate();

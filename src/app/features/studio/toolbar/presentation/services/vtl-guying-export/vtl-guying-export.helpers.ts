@@ -23,7 +23,8 @@ import { VtlGuyingExportData } from './vtl-guying-export.interfaces';
 const isFiniteNumber = (value: number | null | undefined): value is number =>
   typeof value === 'number' && Number.isFinite(value);
 
-// A spreadsheet runs a cell starting with these characters as a formula: the user comment is prefixed with "'"
+// A spreadsheet runs a cell starting with these characters as a formula: every user or import provided text
+// (support numbers, attachment position, comment) is prefixed with "'"
 const FORMULA_TRIGGER = /^[=+\-@\t\r]/;
 
 const neutralizeFormula = (text: string): string => (FORMULA_TRIGGER.test(text) ? `'${text}` : text);
@@ -44,11 +45,11 @@ function withoutGuyingColumns(data: VtlGuyingExportData): string[] | null {
     return null;
   }
   return [
-    data.guyingSpan,
-    data.referenceSupport,
-    data.supportType,
+    neutralizeFormula(data.guyingSpan),
+    neutralizeFormula(data.referenceSupport),
+    neutralizeFormula(data.supportType),
     data.attachmentSet === null ? '' : String(data.attachmentSet),
-    data.attachmentPosition ?? '',
+    neutralizeFormula(data.attachmentPosition ?? ''),
     load.format(vtlChargeV),
     load.format(vtlChargeH),
     load.format(vtlChargeL),

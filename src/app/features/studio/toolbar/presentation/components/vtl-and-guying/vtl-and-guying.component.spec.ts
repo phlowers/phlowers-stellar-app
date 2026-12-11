@@ -395,6 +395,17 @@ describe('VhlAndGuyingComponent', () => {
       return { content: content.replace('\uFEFF', ''), filename, options };
     };
 
+    it('invalidates the results when the pulley setting changes, so the complete export needs a recalculation', () => {
+      selectReferenceSupport();
+      calculate();
+      expect(getFooterButton('export-dialog-btn').disabled).toBe(false);
+
+      component.form.controls.hasPulley.setValue(true);
+
+      expect(component.results()).toBeNull();
+      expect(getFooterButton('export-dialog-btn').disabled).toBe(true);
+    });
+
     it('disables the export without guying until a reference support is selected', () => {
       const button = fixture.nativeElement.querySelector('[data-testid="export-vtl-btn"]') as HTMLButtonElement;
       expect(button.disabled).toBe(true);
