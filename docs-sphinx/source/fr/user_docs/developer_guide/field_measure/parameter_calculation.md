@@ -135,14 +135,14 @@ Une fois la mesure enregistrée (voir {doc}`terrain_data`), les entrées et le r
 
 Le formulaire PEP (`PepComponent`) écrit dans `measureData` (`model` bidirectionnel). `calculate()` efface `outputs.pep`, exécute `Task.calculatePep` (`calculate_pep` dans `stellar_engine/tools/pep.py`, entrées construites par `buildPepTaskInputs`) et stocke le `PepResult` dans `outputs.pep`. Le bouton est désactivé et la zone de résultats marquée `aria-busy` pendant le calcul du moteur. Un résultat est ignoré si la mesure, le support de gauche ou une entrée a changé entre-temps.
 
-L'`uncertainty` du résultat est absolue, en mètres, arrondie à une décimale, comme pour les autres méthodes (elle alimente l'onglet 15 °C). mechaphlowers n'implémente pas `PepParameterMeasure.uncertainty()` : le moteur calcule `relative_error × parameter`, où `relative_error` est l'écart relatif maximal entre `parameter_1`, `parameter_2` et `parameter_3`.
+L'`uncertainty` du résultat est absolue, en mètres, arrondie à une décimale, comme pour les autres méthodes (elle alimente l'onglet 15 °C). "uncertainty" est calculée d'après l'écart maximal entre les résultats intermédiaires calculés pour chaque point de mesure (`parameter_1`, `parameter_2` et `parameter_3`).
 
 Les erreurs du moteur sont journalisées et affichées dans un toast d'erreur (message générique si aucun code n'est reconnu, ou si la tâche est rejetée) :
 
 | Erreur Python | Cause |
 |---|---|
 | `PepPointOutOfSpanError` | Un X mesuré n'est pas strictement dans la portée (`0 < X < longueur de portée` ; `X = 0` ou `X = longueur de portée` inclus). Le formulaire ne le valide pas |
-| `PepPointNearSupportError` | Un X mesuré est dans la zone interdite près d'un support (`measure_uncertainty.pep.forbidden_zone_percentage`, 0 % dans Stellar : jamais levée) |
+| `PepPointNearSupportError` | Un X mesuré est dans la zone interdite près d'un support (cf. `measure_uncertainty.pep.forbidden_zone_percentage`) |
 | `PepParameterOutOfRangeError` | Un paramètre (`parameter`, `parameter_1` à `parameter_3`) est hors de 20 à 4000 m (RG.PEP.PAR-RES.1) ; la plage n'existe que dans `pep.py` (`PEP_PARAMETER_MIN`, `PEP_PARAMETER_MAX`) |
 | `ConvergenceError` | La recherche du moteur n'a pas convergé |
 

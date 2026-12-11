@@ -135,14 +135,14 @@ Once the measure is saved (see {doc}`terrain_data`), the PAPOTO inputs and resul
 
 The PEP form (`PepComponent`) writes into `measureData` (two-way `model`). `calculate()` clears `outputs.pep`, runs `Task.calculatePep` (`calculate_pep` in `stellar_engine/tools/pep.py`, inputs built by `buildPepTaskInputs`) and stores the `PepResult` in `outputs.pep`. The button is disabled and the results area flagged `aria-busy` while the engine computes. A result is dropped when the measure, the left support or an input changed in the meantime.
 
-The `uncertainty` of the result is absolute, in meters, rounded to one decimal, like the other methods (it feeds the 15°C tab). mechaphlowers does not implement `PepParameterMeasure.uncertainty()`: the engine computes `relative_error × parameter`, where `relative_error` is the maximum relative gap between `parameter_1`, `parameter_2` and `parameter_3`.
+The `uncertainty` of the result is absolute, in meters, rounded to one decimal, like the other methods (it feeds the 15°C tab). The "uncertainty is computed from the maximum gap between the intermediate results derived from each measured point ( `parameter_1`, `parameter_2` and `parameter_3`).
 
 Engine errors are logged and shown as an error toast (a generic message when no code is recognized, or when the task is rejected):
 
 | Python error | Cause |
 |---|---|
 | `PepPointOutOfSpanError` | A measured X is not strictly inside the span (`0 < X < span length`; `X = 0` or `X = span length` included). The form does not validate it |
-| `PepPointNearSupportError` | A measured X is in the forbidden zone near a support (`measure_uncertainty.pep.forbidden_zone_percentage`, 0 % in Stellar: never raised) |
+| `PepPointNearSupportError` | A measured X is too close to a support (see `measure_uncertainty.pep.forbidden_zone_percentage`) |
 | `PepParameterOutOfRangeError` | A parameter (`parameter`, `parameter_1` to `parameter_3`) is outside 20–4000 m (RG.PEP.PAR-RES.1); the range lives in `pep.py` only (`PEP_PARAMETER_MIN`, `PEP_PARAMETER_MAX`) |
 | `ConvergenceError` | The engine search did not converge |
 
