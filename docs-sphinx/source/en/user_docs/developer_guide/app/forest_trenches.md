@@ -299,7 +299,7 @@ The application loads the stellar-engine as a wheel. After changing Python files
   - Otherwise, `FileExportService.save()` opens `showSaveFilePicker`. A cancellation writes nothing. Any other error is
     logged and the file is downloaded through an `<a download>` link. The name comes from `buildTrenchPointsExportFilename()`:
     `Export PointsTranchee_<section>_<YYYY-MM-DD>.csv`. If saving still fails (e.g. the download itself throws), the
-    component logs the error and shows `studio.forest-trenches.export-failed`.
+    component logs the error and shows `common.export-failed`.
 
 ---
 

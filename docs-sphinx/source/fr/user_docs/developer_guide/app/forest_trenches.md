@@ -298,7 +298,7 @@ avec `npm run set-up-mechaphlowers:engine-only`, comme décrit dans {doc}`../ins
   - Sinon, `FileExportService.save()` ouvre `showSaveFilePicker`. Une annulation n'écrit rien. Une autre erreur est
     journalisée et le fichier est téléchargé via un lien `<a download>`. Le nom vient de `buildTrenchPointsExportFilename()` :
     `Export PointsTranchee_<canton>_<AAAA-MM-JJ>.csv`. Si l'enregistrement échoue malgré tout (par exemple si le
-    téléchargement lui-même lève une erreur), le composant journalise l'erreur et affiche `studio.forest-trenches.export-failed`.
+    téléchargement lui-même lève une erreur), le composant journalise l'erreur et affiche `common.export-failed`.
 
 ---
 

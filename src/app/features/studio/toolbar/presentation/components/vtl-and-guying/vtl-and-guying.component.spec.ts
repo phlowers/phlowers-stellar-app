@@ -15,6 +15,9 @@ import { CardComponent } from '@shared/components/atoms/card/card.component';
 import { SectionService } from '@services/section/section.service';
 import { MessageService } from 'primeng/api';
 import { VtlGuyingReportService } from '../../services/vtl-guying-report/vtl-guying-report.service';
+import { FileExportService } from '@core/services/file-export/file-export.service';
+import { LoggerService } from '@core/services/logger/logger.service';
+import { NotificationService } from '@services/notification/notification.service';
 
 @Component({
   selector: `button[app-btn], button[app-button], a[app-btn], a[app-button]`,
@@ -54,6 +57,8 @@ describe('VhlAndGuyingComponent', () => {
     generateReport: ReturnType<typeof vi.fn>;
     getDiagramImageBase64: ReturnType<typeof vi.fn>;
   };
+  let mockFileExportService: { save: ReturnType<typeof vi.fn> };
+  let mockNotificationService: { error: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     const mockLitData = {
@@ -110,6 +115,9 @@ describe('VhlAndGuyingComponent', () => {
       getDiagramImageBase64: vi.fn().mockResolvedValue('data:image/png;base64,mock')
     };
 
+    mockFileExportService = { save: vi.fn().mockResolvedValue('saved') };
+    mockNotificationService = { error: vi.fn() };
+
     const translations: Record<string, string> = {
       'studio.vtl-and-guying.suspension-label': 'Suspension',
       'studio.vtl-and-guying.anchor-label': 'Anchor',
@@ -133,7 +141,9 @@ describe('VhlAndGuyingComponent', () => {
         { provide: WorkerPythonService, useValue: mockWorkerPythonService },
         { provide: SectionService, useValue: mockSectionService },
         { provide: MessageService, useValue: mockMessageService },
-        { provide: VtlGuyingReportService, useValue: mockVtlGuyingReportService }
+        { provide: VtlGuyingReportService, useValue: mockVtlGuyingReportService },
+        { provide: FileExportService, useValue: mockFileExportService },
+        { provide: NotificationService, useValue: mockNotificationService }
       ]
     })
       .overrideComponent(VhlAndGuyingComponent, {
@@ -336,12 +346,148 @@ describe('VhlAndGuyingComponent', () => {
     });
   });
 
-  it('should call onExportVhl', () => {
-    expect(() => component.onExportVhl()).not.toThrow();
-  });
+  describe('CSV export', () => {
+    const calculatedResults = {
+      tensionInGuy: 4811.26,
+      guyAngle: 64.8,
+      chargeVUnderConsole: 500,
+      chargeHUnderConsole: 0,
+      chargeLIfPulley: 0
+    };
 
-  it('should call onExport', () => {
-    expect(() => component.onExport()).not.toThrow();
+    const getFooterButton = (testId: string): HTMLButtonElement => {
+      const view = component.footerTemplate()!.createEmbeddedView({});
+      view.detectChanges();
+      return (view.rootNodes[0] as HTMLElement).querySelector(`[data-testid="${testId}"]`) as HTMLButtonElement;
+    };
+
+    const selectReferenceSupport = (): void => {
+      mockPlotService.study.set({ uuid: 'test-study-uuid', title: 'Study A' } as never);
+      mockSpanService.section.set({
+        name: 'Section B',
+        supports: [
+          { chainV: true, attachmentSet: 2, attachmentPosition: 'left' },
+          { chainV: false, attachmentSet: 3, attachmentPosition: 'right' }
+        ]
+      } as never);
+      component.form.controls.selectedSpan.setValue({ index: 0, uuid: 'span-uuid-1' });
+      component.form.controls.selectedSupport.setValue('LEFT');
+    };
+
+    const calculate = (): void => {
+      component.form.controls.altitude.setValue(-10);
+      component.form.controls.horizontalDistance.setValue(500);
+      component.form.controls.comment.setValue('A note');
+      component.results.set(calculatedResults);
+    };
+
+    let warnSpy: ReturnType<typeof vi.spyOn>;
+    let errorSpy: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      const logger = TestBed.inject(LoggerService);
+      warnSpy = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+      errorSpy = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    });
+
+    const savedFile = (): { content: string; filename: string; options: unknown } => {
+      const [content, filename, options] = mockFileExportService.save.mock.calls[0];
+      return { content: content.replace('\uFEFF', ''), filename, options };
+    };
+
+    it('disables the export without guying until a reference support is selected', () => {
+      const button = fixture.nativeElement.querySelector('[data-testid="export-vtl-btn"]') as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+
+      selectReferenceSupport();
+      fixture.detectChanges();
+
+      expect(button.disabled).toBe(false);
+    });
+
+    it('disables the complete export until the results are displayed', () => {
+      expect(getFooterButton('export-dialog-btn').disabled).toBe(true);
+
+      component.results.set(calculatedResults);
+
+      expect(getFooterButton('export-dialog-btn').disabled).toBe(false);
+    });
+
+    it('saves the state without guying and keeps the dialog open', async () => {
+      const closeToolSpy = vi.spyOn(toolbarDialogService, 'closeTool');
+      selectReferenceSupport();
+
+      await component.onExportVhl();
+
+      const { content, filename, options } = savedFile();
+      expect(filename).toMatch(/^Export VHL Sans Haubanage_Study A_Section B_\d{4}-\d{2}-\d{2}\.csv$/);
+      expect(content.split('\r\n')[1]).toBe('Span 1;1;Suspension;2;left;10;15;5;30');
+      expect(options).toMatchObject({ mimeType: 'text/csv;charset=utf-8' });
+      expect(closeToolSpy).not.toHaveBeenCalled();
+      expect(mockNotificationService.error).not.toHaveBeenCalled();
+    });
+
+    it('saves both states and keeps the dialog open', async () => {
+      const closeToolSpy = vi.spyOn(toolbarDialogService, 'closeTool');
+      selectReferenceSupport();
+      calculate();
+
+      await component.onExport();
+
+      const { content, filename } = savedFile();
+      expect(filename).toMatch(/^Export VHL & Haubanage_Study A_Section B_\d{4}-\d{2}-\d{2}\.csv$/);
+      expect(content.split('\r\n')[1]).toBe('Span 1;1;Suspension;2;left;10;15;5;30;-10;500;NON;4811,3;500;0;0;A note');
+      expect(closeToolSpy).not.toHaveBeenCalled();
+    });
+
+    it('notifies an error and writes nothing when the data is invalid', async () => {
+      selectReferenceSupport();
+
+      await component.onExport();
+
+      expect(mockFileExportService.save).not.toHaveBeenCalled();
+      expect(warnSpy).toHaveBeenCalled();
+      expect(mockNotificationService.error).toHaveBeenCalledWith('studio.vtl-and-guying.export-invalid-data');
+    });
+
+    it('notifies an error when the file cannot be saved, then allows a new export', async () => {
+      mockFileExportService.save.mockRejectedValueOnce(new Error('disk full'));
+      selectReferenceSupport();
+
+      await component.onExportVhl();
+
+      expect(errorSpy).toHaveBeenCalled();
+      expect(mockNotificationService.error).toHaveBeenCalledWith('common.export-failed');
+      expect(component.isExporting()).toBe(false);
+    });
+
+    it('does not notify anything when the user cancels the picker', async () => {
+      mockFileExportService.save.mockResolvedValueOnce('cancelled');
+      selectReferenceSupport();
+
+      await component.onExportVhl();
+
+      expect(mockNotificationService.error).not.toHaveBeenCalled();
+    });
+
+    it('disables both exports while a file is being saved', async () => {
+      let finishSave!: () => void;
+      mockFileExportService.save.mockReturnValueOnce(new Promise<void>((resolve) => (finishSave = resolve)));
+      selectReferenceSupport();
+      calculate();
+
+      const pending = component.onExportVhl();
+      fixture.detectChanges();
+
+      expect(
+        (fixture.nativeElement.querySelector('[data-testid="export-vtl-btn"]') as HTMLButtonElement).disabled
+      ).toBe(true);
+      expect(getFooterButton('export-dialog-btn').disabled).toBe(true);
+
+      finishSave();
+      await pending;
+      expect(component.isExporting()).toBe(false);
+    });
   });
 
   it('should set form values from section when section has vtl_and_guying data', () => {
