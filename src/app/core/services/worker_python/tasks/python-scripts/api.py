@@ -114,7 +114,7 @@ def calculate_tangent_aiming(js_inputs):
 
 @debug_log
 def calculate_pep(js_inputs):
-    return pep.calculate_pep(inputs=js_inputs.to_py())
+    return pep.calculate_pep(inputs=js_to_python(js_inputs))
 
 
 @debug_log
