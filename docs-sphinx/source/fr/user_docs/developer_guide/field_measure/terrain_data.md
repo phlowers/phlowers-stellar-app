@@ -124,7 +124,7 @@ Tous les champs sont obligatoires et sont contrôlés pour leurs plages :
 
 **Export et rapport** : les deux boutons ne sont activés que lorsque `canReportOrExport()` est vrai : le formulaire global (`isGlobalFormValid` : nom, tronçon, longitude, latitude, altitude, azimut) valide, l'onglet affiché valide (`isTerrainDataValid`, `isParameterCalculationValid`, `isTemperatureCalculationValid` ou `isParameter15CValid`, les autres onglets sont ignorés) et aucune modification non enregistrée (`isSaved` : même méthode de calcul que la dernière version enregistrée et aucune saisie modifiée, voir `hasEditedInputs`).
 
-- `isParameterCalculationValid` délègue à `TANGENT_AIMING_MODES[method].isDataValid` pour les trois variantes de visées tangentes, à `isPapotoDataValid` pour PAPOTO, et vaut toujours vrai pour l'espace réservé PEP.
+- `isParameterCalculationValid` délègue à `TANGENT_AIMING_MODES[method].isDataValid` pour les trois variantes de visées tangentes, à `isPapotoDataValid` pour PAPOTO, et à `isPepDataValid` pour PEP (un résultat calculé n'est pas exigé, comme pour les autres méthodes).
 - `isParameter15CValid` vaut toujours vrai en mode `auto` (l'onglet n'a aucune saisie modifiable) et utilise `isManual15CDataValid` en mode `manual`.
 - Tant que les boutons sont désactivés, `reportExportBlockedReason()` calcule le message affiché dans le pied de la boîte de dialogue (`data-testid="report-export-blocked-reason"`), construit à partir des clés `field-measuring.report.blocked-invalid-global`, `blocked-invalid-tabs` et `blocked-unsaved`.
 
@@ -155,12 +155,12 @@ Tous les champs sont obligatoires et sont contrôlés pour leurs plages :
   - `leftSupport` est le numéro de support affiché par le formulaire : le libellé PAPOTO tel qu'enregistré, ou pour les visées tangentes le numéro résolu depuis l'index de support enregistré (`buildSpanSupportOptions`).
   - Les visées tangentes exportent `methodName: "VISEES_TANGENTES"` et `subMethodName` `SUPPORT` / `EXTERIEUR` / `INTERIEUR`. Le bloc `tangentialSights` lit les champs de la variante retenue via `TANGENT_AIMING_REPORT_CONFIGS`. Pour la variante Support, la distance saisie est exportée dans `leftSupportMeasures.verticalDistance` (pas d'angle vertical gauche) ; les autres variantes exportent `horizontalDistance` et `verticalAngle`.
   - `calculatedParameter.criterion` vaut `{ threshold, unit: "%", status }`, avec `threshold` = `0.5` pour PAPOTO et `1` pour les visées tangentes (`PAPOTO_VALIDITY_CRITERION_PERCENT`, `TANGENT_AIMING_VALIDITY_CRITERION_PERCENT`). Il est absent tant que la méthode n'est pas calculée.
-  - Le bloc PEP reste un emplacement réservé.
+  - PEP exporte `methodName` (le libellé PEP) et le bloc `pep` : `sightsDeltaLength` et `sightsDeltaElevation`, `horizontalDistances` (`X1` à `X3`), `verticalDistances` (`Y1` à `Y3`), `intermediateParameters` (`p1`, `p2`, `p3`) et `calculatedParameter` avec son `criterion` (`threshold` = `0.5`, `PEP_VALIDITY_CRITERION_PERCENT`). `calculatedParameter` est absent tant que PEP n'est pas calculée. `leftSupport` est le numéro de support affiché par le formulaire PEP (`getPepLeftSupportLabel`).
 
 ### Rapport
 
 - **Gestionnaire** : `FieldMeasuringComponent.onReport()`
-- **Condition** : activé lorsque `canReportOrExport()` (toutes les méthodes de calcul, y compris les visées tangentes)
+- **Condition** : activé lorsque `canReportOrExport()` (toutes les méthodes de calcul, y compris les visées tangentes et PEP)
 - **Sortie** : PDF A4 portrait (jsPDF, police Nunito) : cartouche étude / canton puis un paragraphe par onglet. Seules la méthode (et sous-méthode) de calcul du paramètre et les valeurs du mode « Mise à jour des valeurs » retenus sont reportés ; les données conditionnelles (n° de phase, paramètre ou angle tangent) ne sont présentes que si la condition est remplie
 - **Unités** : celles de l'US.MES.RAP (angles de visée en `gr`, vitesse du vent en m/s, etc.), définies dans `field-measure-report.constantes.ts`
 - **Nom du fichier** : `Rapport Mesure de terrain_<measure name>_<section name>_<date et heure de génération>.pdf`

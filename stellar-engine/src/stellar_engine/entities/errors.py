@@ -161,6 +161,32 @@ class EstimationLoadPositionError(ValueError):
     """
 
 
+class PepPointOutOfSpanError(ValueError):
+    """Raised when a PEP measured point is not strictly inside the span.
+
+    The class name is matched on the frontend (PythonErrorCode) to surface the
+    error to the user.
+    """
+
+
+class PepPointNearSupportError(ValueError):
+    """Raised when a PEP measured point is too close to a support.
+
+    The point lies in the forbidden zone defined by
+    `options.measure_uncertainty.pep.forbidden_zone_percentage`. The class name
+    is matched on the frontend (PythonErrorCode).
+
+    Note: if this setting is set to 0.0 (as in Stellar), this error is never raised.
+    """
+
+
+class PepParameterOutOfRangeError(ValueError):
+    """Raised when a PEP parameter is outside the accepted range (RG.PEP.PAR-RES.1).
+
+    The class name is matched on the frontend (PythonErrorCode).
+    """
+
+
 class EstimationNotConvergedError(ValueError):
     """Raised when an estimation has no result because the distance to the obstacle cannot be computed at its bounds."""
 

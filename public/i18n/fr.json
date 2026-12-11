@@ -476,7 +476,10 @@
       "estimation-not-converged-warning": "La cible ne peut pas être atteinte dans les bornes de l'estimation. La valeur la plus proche trouvée est affichée.",
       "estimation-warning": "La charge existante sur la portée estimée a été ignorée.",
       "conformity-input-error": "Les données du calcul de conformité sont manquantes ou invalides.",
-      "engine-config-warning": "Des options cachées du moteur ont été modifiées depuis la console : les résultats peuvent différer du comportement par défaut. Voir la console du navigateur pour les valeurs modifiées."
+      "engine-config-warning": "Des options cachées du moteur ont été modifiées depuis la console : les résultats peuvent différer du comportement par défaut. Voir la console du navigateur pour les valeurs modifiées.",
+      "pep-point-out-of-span-error": "Les points mesurés PEP (X visée 1 à 3) doivent être strictement à l'intérieur de la portée : un point sur un support ou hors de la portée est inutilisable.",
+      "pep-point-near-support-error": "Un point mesuré PEP est trop proche d'un support : le paramètre ne serait pas précis.",
+      "pep-parameter-out-of-range-error": "Le paramètre PEP calculé est hors de la plage acceptée (20 à 4000 m) : vérifiez les distances saisies."
     },
     "initial-condition-modal": {
       "create-title": "Créer une condition initiale",
@@ -886,6 +889,9 @@
       "mandatory-msg": "Toutes les données sont obligatoires pour le calcul de paramètre.",
       "length-label": "Dist. horiz. entre Visée G et Visée D",
       "elevation-diff-label": "Dist. vert. entre Visée G et Visée D",
+      "parameter-1-label": "Paramètre 1",
+      "parameter-2-label": "Paramètre 2",
+      "parameter-3-label": "Paramètre 3",
       "criterion-label": "Critère 0,5%"
     },
     "field-datas": {

@@ -476,7 +476,10 @@
       "estimation-not-converged-warning": "The target cannot be reached within the estimation bounds. The closest value found is shown.",
       "estimation-warning": "The existing load on the estimated span was ignored.",
       "conformity-input-error": "The conformity inputs are missing or invalid.",
-      "engine-config-warning": "Hidden engine options were modified from the console: results may differ from the default behaviour. See the browser console for the modified values."
+      "engine-config-warning": "Hidden engine options were modified from the console: results may differ from the default behaviour. See the browser console for the modified values.",
+      "pep-point-out-of-span-error": "The PEP measured points (X sight 1 to 3) must be strictly inside the span: a point on a support or outside the span cannot be used.",
+      "pep-point-near-support-error": "A PEP measured point is too close to a support: the parameter would not be precise.",
+      "pep-parameter-out-of-range-error": "The calculated PEP parameter is outside the accepted range (20 to 4000 m): check the entered distances."
     },
     "initial-condition-modal": {
       "create-title": "Create an initial condition",
@@ -886,6 +889,9 @@
       "mandatory-msg": "All fields are mandatory for parameter calculation",
       "length-label": "Horiz. dist. btwn Sight G and Sight D",
       "elevation-diff-label": "Vert. dist. btwn Sight G and Sight D",
+      "parameter-1-label": "Parameter 1",
+      "parameter-2-label": "Parameter 2",
+      "parameter-3-label": "Parameter 3",
       "criterion-label": "0.5% criterion"
     },
     "field-datas": {

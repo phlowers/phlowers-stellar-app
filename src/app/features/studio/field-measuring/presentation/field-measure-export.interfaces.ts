@@ -144,7 +144,7 @@ export interface PepMethodExport {
   sightsDeltaElevation: ValueUnit;
   horizontalDistances: { value: { X1: number | null; X2: number | null; X3: number | null }; unit: 'm' };
   verticalDistances: { value: { Y1: number | null; Y2: number | null; Y3: number | null }; unit: 'm' };
-  intermediateParameters: { value: { p12: number | null; p23: number | null; p13: number | null }; unit: 'm' };
+  intermediateParameters: { value: { p1: number | null; p2: number | null; p3: number | null }; unit: 'm' };
   calculatedParameter: CalculatedParameterExport;
 }
 

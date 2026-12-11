@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { createTestMeasureData } from '@features/studio/field-measuring/presentation/helpers';
-import { FieldMeasure } from '@features/studio/field-measuring/domain/types';
+import { FieldMeasure, PepResult } from '@features/studio/field-measuring/domain/types';
 import { PepNumericField } from './pep.interfaces';
-import { applyPepDefaults, getPepFieldError, isPepDataValid } from './pep.helpers';
+import { applyPepDefaults, dropLegacyPepResult, getPepFieldError, isPepDataValid } from './pep.helpers';
 
 const pepMeasure = (overrides: Partial<FieldMeasure> = {}) =>
   createTestMeasureData({ calculationMethod: 'pep', pepLeftSupport: '1', ...overrides });
@@ -66,5 +66,48 @@ describe('applyPepDefaults', () => {
     const result = applyPepDefaults(pepMeasure({ pepLeftSupport: '2', xSight1: 7 }), '4');
     expect(result.pepLeftSupport).toBe('2');
     expect(result.xSight1).toBe(7);
+  });
+});
+
+describe('dropLegacyPepResult', () => {
+  const pepResult = {
+    parameter: 1500,
+    parameter_1: 1490,
+    parameter_2: 1510,
+    parameter_3: 1500,
+    checkValidity: true,
+    uncertainty: 4
+  };
+  const legacyResult = {
+    parameter: 2000,
+    parameter_1_2: 1990,
+    parameter_2_3: 2010,
+    parameter_1_3: 2000,
+    checkValidity: true,
+    uncertainty: 5
+  } as unknown as PepResult;
+  const parameter15C = { parameter15CMinusUncertainty: 1, parameter15C: 2, parameter15CPlusUncertainty: 3 };
+  const withOutputs = (pep: PepResult | null, updateMode15C: 'auto' | 'manual' = 'auto') => {
+    const base = pepMeasure({ updateMode15C });
+    return { ...base, outputs: { ...base.outputs, pep, parameter15C } };
+  };
+
+  it('drops the former mocked result and the automatic 15°C result derived from it', () => {
+    const result = dropLegacyPepResult(withOutputs(legacyResult));
+    expect(result.outputs.pep).toBeNull();
+    expect(result.outputs.parameter15C).toBeNull();
+  });
+
+  it('keeps a manual 15°C result', () => {
+    const result = dropLegacyPepResult(withOutputs(legacyResult, 'manual'));
+    expect(result.outputs.pep).toBeNull();
+    expect(result.outputs.parameter15C).toEqual(parameter15C);
+  });
+
+  it('keeps an engine result and a measure without PEP result untouched', () => {
+    const calculated = withOutputs(pepResult);
+    expect(dropLegacyPepResult(calculated)).toBe(calculated);
+    const empty = withOutputs(null);
+    expect(dropLegacyPepResult(empty)).toBe(empty);
   });
 });

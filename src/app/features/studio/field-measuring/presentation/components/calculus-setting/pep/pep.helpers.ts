@@ -8,8 +8,10 @@
 import { FieldMeasure } from '@features/studio/field-measuring/domain/types';
 import { PEP_FIELD_RULES } from '@features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.constantes';
 import { PepNumericField } from '@features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.interfaces';
+import { clearAutoParameter15C } from '@features/studio/field-measuring/presentation/helpers';
 import { NumberInputErrorParams } from '@shared/helpers/formErrors.interfaces';
 import { formatSupportNumber } from '@shared/helpers/formatSupportNumber';
+import { Task, TaskInputs } from '@services/worker_python/tasks/types';
 
 const hasValidDecimals = (value: number, decimals: number): boolean =>
   Number.isInteger(Number((value * 10 ** decimals).toFixed(6)));
@@ -73,4 +75,32 @@ export const applyPepDefaults = (data: FieldMeasure, defaultLeftSupport: string 
   ...data,
   ...Object.fromEntries((Object.keys(PEP_FIELD_RULES) as PepNumericField[]).map((field) => [field, data[field] ?? 0])),
   pepLeftSupport: data.pepLeftSupport ?? defaultLeftSupport
+});
+
+/**
+ * Drops a PEP result saved with the former mocked shape (PAPOTO-like `parameter_1_2`/`parameter_2_3`/`parameter_1_3`,
+ * no `parameter_1/2/3`), which is not an engine result, together with the automatic 15°C result derived from it.
+ * @param data - The stored field measure
+ * @returns The measure itself, or without its legacy PEP result so that a real calculation is required
+ */
+export const dropLegacyPepResult = (data: FieldMeasure): FieldMeasure => {
+  const pep = data.outputs.pep;
+  if (!pep || typeof pep.parameter_1 === 'number') return data;
+  return clearAutoParameter15C({ ...data, outputs: { ...data.outputs, pep: null } });
+};
+
+/**
+ * Inputs of `Task.calculatePep` read from the measure; an empty input counts as 0.
+ * @param data - The field measure
+ * @returns The span and the three measured points sent to the engine
+ */
+export const buildPepTaskInputs = (data: FieldMeasure): TaskInputs[Task.calculatePep] => ({
+  spanLength: data.lengthBetweenSightGD || 0,
+  elevationDifference: data.elevationDifferenceBetweenSightGD || 0,
+  x1: data.xSight1 || 0,
+  z1: data.ySight1 || 0,
+  x2: data.xSight2 || 0,
+  z2: data.ySight2 || 0,
+  x3: data.xSight3 || 0,
+  z3: data.ySight3 || 0
 });
