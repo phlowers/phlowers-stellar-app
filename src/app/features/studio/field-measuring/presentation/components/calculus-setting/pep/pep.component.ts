@@ -97,8 +97,52 @@ export class PepComponent {
     );
   }
 
+<<<<<<< HEAD
   calculate() {
     if (!this.isFormValid()) return;
     this.measureData.update((d) => ({ ...d, outputs: { ...d.outputs, pep: PEP_MOCK_RESULT } }));
+=======
+  /**
+   * Runs the PEP calculation on the current inputs. The previous result, and the automatic 15°C one derived from it
+   * (a manual one is kept), are cleared first. An engine error, or a rejected task, is logged and shown as a toast, and
+   * leaves the result empty. A result is dropped when the measure, the left support or an input changed while the
+   * engine was computing.
+   */
+  async calculate() {
+    if (!this.isFormValid() || this.isCalculating()) return;
+    const contextKey = this.getContextKey(this.measureData());
+    this.measureData.update((d) => clearAutoParameter15C({ ...d, outputs: { ...d.outputs, pep: null } }));
+    this.isCalculating.set(true);
+    try {
+      const { result, error, diagnostics } = await this.workerPythonService.runTask(
+        Task.calculatePep,
+        buildPepTaskInputs(this.measureData())
+      );
+      if (error || !result) {
+        this.logger.error('Failed to calculate the PEP parameter', error);
+        this.notifyFailure(diagnostics.find((d) => d.origin === 'exception')?.code ?? null);
+        return;
+      }
+      if (this.getContextKey(this.measureData()) !== contextKey) return;
+      this.measureData.update((d) => ({ ...d, outputs: { ...d.outputs, pep: result } }));
+    } catch (error) {
+      this.logger.error('Failed to calculate the PEP parameter', error);
+      this.notifyFailure(null);
+    } finally {
+      this.isCalculating.set(false);
+    }
+  }
+
+  /** Identity of a calculation request: a result only belongs to the measure, left support and inputs it was computed from. */
+  private getContextKey(data: FieldMeasure): string {
+    return getCalculationContextKey(data, JSON.stringify([data.pepLeftSupport, buildPepTaskInputs(data)]));
+  }
+
+  /** Toast of the engine error matching the code, or the generic error message. */
+  private notifyFailure(code: Parameters<typeof formatPythonError>[0]): void {
+    this.notificationService.error(
+      formatPythonError(code, this.translocoService) ?? this.translocoService.translate('common.error-occurred-label')
+    );
+>>>>>>> 422b66f7 (fix returns PR)
   }
 }

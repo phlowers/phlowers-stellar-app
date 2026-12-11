@@ -49,6 +49,7 @@
     "error-parsing-file-label": "Erreur lors de l'analyse du fichier",
     "error-reading-file-label": "Erreur lors de la lecture du fichier",
     "export": "Exporter",
+    "export-failed": "Export impossible : le fichier n'a pas pu être enregistré",
     "failed-to-generate-report": "Échec de la génération du rapport",
     "form-label": "Formulaire",
     "free-positioning-label": "Positionnement libre",
@@ -1181,7 +1182,6 @@
     "forest-trenches": {
       "title": "Tranchées forestières",
       "export-invalid-data": "Export impossible : les résultats des tranchées forestières sont absents ou incomplets",
-      "export-failed": "Export impossible : le fichier n'a pas pu être enregistré",
       "missing-configuration": "La configuration des tranchées forestières est absente du catalogue des obstacles. Fermez les autres onglets Stellar, puis rechargez l'application pour mettre à jour les catalogues.",
       "span-information": "Informations sur les portées",
       "first-support": "Support de départ",
@@ -1292,7 +1292,8 @@
       "loading-data-text": "Chargement des données…",
       "suspension-label": "Suspension",
       "anchor-label": "Ancrage",
-      "saved-detail": "Haubanage et VHL enregistrés"
+      "saved-detail": "Haubanage et VHL enregistrés",
+      "export-invalid-data": "Export impossible : les données VHL sont absentes ou invalides"
     },
     "vtl-guying-report": {
       "title": "Rapport VHL & Haubanage",

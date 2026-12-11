@@ -179,7 +179,7 @@ describe('ForestTrenchesComponent', () => {
       await expect(component.exportTrenchPoints()).resolves.toBeUndefined();
 
       expect(logger.error).toHaveBeenCalledWith('Forest trenches points export failed', failure);
-      expect(notificationService.error).toHaveBeenCalledWith('studio.forest-trenches.export-failed');
+      expect(notificationService.error).toHaveBeenCalledWith('common.export-failed');
       expect(component.isExporting()).toBe(false);
     });
 

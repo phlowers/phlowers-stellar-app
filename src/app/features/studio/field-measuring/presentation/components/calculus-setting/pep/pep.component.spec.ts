@@ -260,4 +260,117 @@ describe('Pep component', () => {
     component.calculate();
     expect(component.measureData().outputs.pep).toBeNull();
   });
+<<<<<<< HEAD
+=======
+
+  describe('calculation', () => {
+    const failWith = (code: PythonErrorCode | null) =>
+      workerPythonServiceMock.runTask.mockResolvedValue({
+        result: null,
+        error: 'CALCULATION_ERROR',
+        diagnostics: code ? [{ code, severity: 'error', origin: 'exception', rawText: 'raw' }] : []
+      } as never);
+
+    it('should run Task.calculatePep with the span and the three sights', async () => {
+      setMeasure({
+        lengthBetweenSightGD: 466.07,
+        elevationDifferenceBetweenSightGD: -1.56,
+        xSight1: 198.33,
+        ySight1: -13.29,
+        xSight2: 205.04,
+        ySight2: -13.44,
+        xSight3: 298.82,
+        ySight3: -12.88
+      });
+      await component.calculate();
+
+      expect(workerPythonServiceMock.runTask).toHaveBeenCalledWith(Task.calculatePep, {
+        spanLength: 466.07,
+        elevationDifference: -1.56,
+        x1: 198.33,
+        z1: -13.29,
+        x2: 205.04,
+        z2: -13.44,
+        x3: 298.82,
+        z3: -12.88
+      });
+    });
+
+    it.each([
+      [PythonErrorCode.PepPointOutOfSpanError, 'shared.python-errors.pep-point-out-of-span-error'],
+      [PythonErrorCode.PepPointNearSupportError, 'shared.python-errors.pep-point-near-support-error'],
+      [PythonErrorCode.PepParameterOutOfRangeError, 'shared.python-errors.pep-parameter-out-of-range-error']
+    ])('should toast the localized message of %s and show no result', async (code, key) => {
+      failWith(code);
+      await component.calculate();
+      fixture.detectChanges();
+
+      expect(notification.error).toHaveBeenCalledWith(key);
+      expect(logger.error).toHaveBeenCalled();
+      expect(component.measureData().outputs.pep).toBeNull();
+      expect(getByTestId('pep-parameter')).toBeNull();
+      expect(component.isCalculating()).toBe(false);
+    });
+
+    it('should clear the automatic 15°C result when a recalculation fails, but keep a manual one', async () => {
+      const parameter15C = { parameter: 1 } as never;
+      const outputs = { ...createTestMeasureData().outputs, parameter15C };
+      failWith(null);
+
+      setMeasure({ updateMode15C: 'auto', outputs });
+      await component.calculate();
+      expect(component.measureData().outputs.parameter15C).toBeNull();
+
+      setMeasure({ updateMode15C: 'manual', outputs });
+      await component.calculate();
+      expect(component.measureData().outputs.parameter15C).toBe(parameter15C);
+    });
+
+    it('should toast the generic message when the error has no known code', async () => {
+      failWith(null);
+      await component.calculate();
+
+      expect(notification.error).toHaveBeenCalledWith('common.error-occurred-label');
+      expect(component.measureData().outputs.pep).toBeNull();
+    });
+
+    it('should toast the generic message and stop loading when the task is rejected', async () => {
+      workerPythonServiceMock.runTask.mockRejectedValue(new Error('worker not ready'));
+      await component.calculate();
+
+      expect(notification.error).toHaveBeenCalledWith('common.error-occurred-label');
+      expect(logger.error).toHaveBeenCalled();
+      expect(component.isCalculating()).toBe(false);
+    });
+
+    it('should ignore a result computed for inputs edited during the calculation', async () => {
+      let resolveTask!: (value: unknown) => void;
+      workerPythonServiceMock.runTask.mockReturnValue(new Promise((resolve) => (resolveTask = resolve)) as never);
+
+      const calculation = component.calculate();
+      component.updateField('xSight1', 12);
+      resolveTask({ result: PEP_RESULT, error: null, diagnostics: [] });
+      await calculation;
+
+      expect(component.measureData().outputs.pep).toBeNull();
+      expect(component.isCalculating()).toBe(false);
+    });
+
+    it('should disable the button and flag the results as busy while calculating', async () => {
+      let resolveTask!: (value: unknown) => void;
+      workerPythonServiceMock.runTask.mockReturnValue(new Promise((resolve) => (resolveTask = resolve)) as never);
+
+      const calculation = component.calculate();
+      fixture.detectChanges();
+      expect((getByTestId('pep-calculate-btn') as HTMLButtonElement).disabled).toBe(true);
+      expect(fixture.nativeElement.querySelector('output').getAttribute('aria-busy')).toBe('true');
+
+      resolveTask({ result: PEP_RESULT, error: null, diagnostics: [] });
+      await calculation;
+      fixture.detectChanges();
+      expect((getByTestId('pep-calculate-btn') as HTMLButtonElement).disabled).toBe(false);
+      expect(fixture.nativeElement.querySelector('output').getAttribute('aria-busy')).toBe('false');
+    });
+  });
+>>>>>>> 422b66f7 (fix returns PR)
 });

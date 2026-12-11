@@ -38,6 +38,16 @@ import { VtlGuyingReportService } from '../../services/vtl-guying-report/vtl-guy
 import { VtlGuyingReportData } from '../../services/vtl-guying-report/vtl-guying-report.interfaces';
 import { maxDecimalsValidator } from '@shared/helpers/numberValidators';
 import { NotificationService } from '@services/notification/notification.service';
+import { FileExportService } from '@core/services/file-export/file-export.service';
+import { CSV_EXPORT_MIME_TYPE } from '@shared/helpers/csv-export.constantes';
+import { VTL_GUYING_EXPORT_PICKER_TYPES } from '../../services/vtl-guying-export/vtl-guying-export.constantes';
+import {
+  buildVtlAndGuyingCsv,
+  buildVtlAndGuyingFilename,
+  buildVtlWithoutGuyingCsv,
+  buildVtlWithoutGuyingFilename
+} from '../../services/vtl-guying-export/vtl-guying-export.helpers';
+import { VtlGuyingExportData } from '../../services/vtl-guying-export/vtl-guying-export.interfaces';
 
 /** Option for selecting a reference support direction. */
 interface SupportOption {
@@ -86,6 +96,7 @@ export class VhlAndGuyingComponent {
   private readonly vtlGuyingReportService = inject(VtlGuyingReportService);
   private readonly translocoService = inject(TranslocoService);
   private readonly notificationService = inject(NotificationService);
+  private readonly fileExportService = inject(FileExportService);
 
   form: FormGroup<{
     selectedSpan: FormControl<VtlAndGuying['inputs']['selectedSpan']>;
@@ -115,6 +126,10 @@ export class VhlAndGuyingComponent {
 
   readonly loading = computed(() => this.plotService.loading() || !this.plotService.litData());
   readonly isCalculating = signal(false);
+  /** True while a CSV export is being saved, to prevent a second export from starting. */
+  readonly isExporting = signal(false);
+  /** True once a reference support is selected: it is the only requirement of the export without guying. */
+  readonly hasReferenceSupport = computed(() => this.vtlWithoutGuying() !== null);
 
   private readonly destroyRef = inject(DestroyRef);
 
@@ -173,6 +188,10 @@ export class VhlAndGuyingComponent {
     });
 
     this.form.controls.horizontalDistance.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.results.set(null);
+    });
+
+    this.form.controls.hasPulley.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.results.set(null);
     });
 
@@ -279,12 +298,86 @@ export class VhlAndGuyingComponent {
     }
   };
 
-  onExportVhl(): void {
-    // TODO: Implement export functionality for VTL sans haubanage
+  /**
+   * Exports the state without guying as a CSV file. The dialog stays open.
+   * Notifies an error when a value is missing, or when the file cannot be saved.
+   */
+  async onExportVhl(): Promise<void> {
+    const data = this.buildExportData();
+    await this.exportCsv(buildVtlWithoutGuyingCsv(data), buildVtlWithoutGuyingFilename);
   }
 
-  onExport(): void {
-    // TODO: Implement export functionality
+  /**
+   * Exports both states (without then with guying) as a CSV file. The dialog stays open.
+   * Notifies an error when a value or a result is missing, or when the file cannot be saved.
+   */
+  async onExport(): Promise<void> {
+    const data = this.buildExportData();
+    await this.exportCsv(buildVtlAndGuyingCsv(data), buildVtlAndGuyingFilename);
+  }
+
+  // Display label of the selected span, e.g. "12 - 13"
+  private selectedSpanLabel(): string | undefined {
+    const selectedSpan = this.form.value.selectedSpan;
+    return this.spanService.getSpanOptionsWithIndex().find((opt) => opt.value?.uuid === selectedSpan?.uuid)?.label;
+  }
+
+  private referenceSupportLabel(): string | undefined {
+    return this.supportOptions().find((o) => o.value === this.form.value.selectedSupport)?.label;
+  }
+
+  // Current form state, as read by the CSV exports; the attachment comes from the section data of the reference support
+  private buildExportData(): VtlGuyingExportData {
+    const formValue = this.form.value;
+    const results = this.results();
+    const vtl = this.vtlWithoutGuying();
+    const spanIndex = formValue.selectedSpan?.index ?? 0;
+    const supportIndex = formValue.selectedSupport === 'LEFT' ? spanIndex : spanIndex + 1;
+    const support = formValue.selectedSupport ? this.spanService.section()?.supports[supportIndex] : undefined;
+    return {
+      guyingSpan: this.selectedSpanLabel() ?? '',
+      referenceSupport: this.referenceSupportLabel() ?? '',
+      supportType: this.supportType() ?? '',
+      attachmentSet: support?.attachmentSet ?? null,
+      attachmentPosition: support?.attachmentPosition ?? null,
+      altitude: formValue.altitude ?? null,
+      horizontalDistance: formValue.horizontalDistance ?? null,
+      hasPulley: formValue.hasPulley ?? false,
+      vtlChargeV: vtl?.chargeV ?? null,
+      vtlChargeH: vtl?.chargeH ?? null,
+      vtlChargeL: vtl?.chargeL ?? null,
+      vtlResultant: vtl?.resultant ?? null,
+      tensionInGuy: results?.tensionInGuy ?? null,
+      chargeVUnderConsole: results?.chargeVUnderConsole ?? null,
+      chargeHUnderConsole: results?.chargeHUnderConsole ?? null,
+      chargeLIfPulley: results?.chargeLIfPulley ?? null,
+      comment: formValue.comment ?? ''
+    };
+  }
+
+  // Saves the CSV through the "Save as" picker. A null content (invalid data) is notified and nothing is written
+  private async exportCsv(
+    csv: string | null,
+    buildFilename: (studyName: string, sectionName: string) => string
+  ): Promise<void> {
+    if (csv === null) {
+      this.logger.warn('VHL & Guying export aborted: data is missing or invalid');
+      this.notificationService.error(this.translocoService.translate('studio.vtl-and-guying.export-invalid-data'));
+      return;
+    }
+    this.isExporting.set(true);
+    try {
+      await this.fileExportService.save(
+        csv,
+        buildFilename(this.plotService.study()?.title ?? '-', this.spanService.section()?.name ?? '-'),
+        { mimeType: CSV_EXPORT_MIME_TYPE, pickerTypes: VTL_GUYING_EXPORT_PICKER_TYPES }
+      );
+    } catch (error) {
+      this.logger.error('VHL & Guying export failed', error);
+      this.notificationService.error(this.translocoService.translate('common.export-failed'));
+    } finally {
+      this.isExporting.set(false);
+    }
   }
 
   async onReport(): Promise<void> {
@@ -301,9 +394,6 @@ export class VhlAndGuyingComponent {
     const initialCondition = section.initial_conditions.find(
       (ic) => ic.uuid === section.selected_initial_condition_uuid
     );
-    const spanOptions = this.spanService.getSpanOptionsWithIndex();
-    const selectedSpanOption = spanOptions.find((opt) => opt.value?.uuid === formValue.selectedSpan?.uuid);
-
     const diagramImageBase64 = await this.vtlGuyingReportService.getDiagramImageBase64();
 
     const today = new Date();
@@ -319,8 +409,8 @@ export class VhlAndGuyingComponent {
       initialConditionName: initialCondition?.name ?? '-',
       chargeName: selectedCharge?.name ?? '-',
       chargeDescription: selectedCharge?.description ?? '',
-      guyingSpan: selectedSpanOption?.label ?? '-',
-      referenceSupport: this.supportOptions().find((o) => o.value === formValue.selectedSupport)?.label ?? '-',
+      guyingSpan: this.selectedSpanLabel() ?? '-',
+      referenceSupport: this.referenceSupportLabel() ?? '-',
       supportType: this.supportType() ?? '-',
       altitude: formValue.altitude ?? null,
       horizontalDistance: formValue.horizontalDistance ?? null,

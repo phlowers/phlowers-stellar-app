@@ -29,6 +29,8 @@ Each report is a service extending `PdfBaseService` that draws the document with
 | `HangingTableReportService` | `HangingTableComponent` | Portrait only | `drawTable()` |
 | `VtlGuyingReportService` | `VtlAndGuyingComponent` | Portrait only, with a diagram image | — |
 
+The CSV exports of the same dialog are described in {doc}`vtl_guying_export`.
+
 The report services live in `src/app/features/studio/toolbar/presentation/services/<name>-report/`, split
 into `*.service.ts`, `*.helpers.ts` (page drawing), `*.constantes.ts` (metrics and label keys) and
 `*.interfaces.ts` (data and labels).
