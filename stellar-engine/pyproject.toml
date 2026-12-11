@@ -76,7 +76,6 @@ dev = [
     "tornado>=6.5.8",
     "unittest-xml-reporting==3.2.0",
     "pandas-stubs==2.2.3.241009",
-    "scipy==1.18.1",
     "types-requests==2.33.0.20260518",
     "plotly-stubs==0.0.5",
     "types-pyyaml>=6.0.12.20250915",

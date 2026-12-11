@@ -30,6 +30,13 @@ Service for managing user information and preferences.
 Catalog Services
 ----------------
 
+catalog-base.service
+^^^^^^^^^^^^^^^^^^^^
+
+Base class of the catalog services: readiness and file import.
+
+.. js:automodule:: catalog-base.service
+
 attachment.service
 ^^^^^^^^^^^^^^^^^^
 

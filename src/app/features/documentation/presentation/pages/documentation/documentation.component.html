@@ -1,0 +1,29 @@
+<section class="documentation">
+  <app-card class="documentation__intro" role="article" data-testid="intro-card">
+    <h1>{{ 'documentation.intro-title' | transloco }}</h1>
+    <p>{{ 'documentation.intro-text' | transloco: { appName } }}</p>
+  </app-card>
+
+  <p-tabs class="documentation__tabs" [value]="tabs.manual">
+    <p-tablist>
+      <p-tab [value]="tabs.manual" data-testid="manual-tab">{{ 'documentation.tab-manual' | transloco }}</p-tab>
+      <p-tab [value]="tabs.informationNotice" data-testid="information-notice-tab">{{
+        'documentation.tab-information-notice' | transloco
+      }}</p-tab>
+      <p-tab [value]="tabs.accessibility" data-testid="accessibility-tab">{{
+        'documentation.tab-accessibility' | transloco
+      }}</p-tab>
+    </p-tablist>
+    <p-tabpanels class="px-0">
+      <p-tabpanel [value]="tabs.manual" class="documentation__panel" data-testid="manual-panel">
+        <app-instruction-manual />
+      </p-tabpanel>
+      <p-tabpanel [value]="tabs.informationNotice" class="documentation__panel" data-testid="information-notice-panel">
+        <app-markdown-content contentName="information-notice" />
+      </p-tabpanel>
+      <p-tabpanel [value]="tabs.accessibility" class="documentation__panel" data-testid="accessibility-panel">
+        <app-markdown-content contentName="accessibility" />
+      </p-tabpanel>
+    </p-tabpanels>
+  </p-tabs>
+</section>

@@ -1,0 +1,26 @@
+@use 'abstract.extracts' as app;
+@use '../../styles/markdown-body' as MD;
+
+.external-link-card {
+  display: block;
+  padding: 1.25rem;
+  box-shadow: none;
+  border: 1px solid var(--star-dust-300);
+  border-radius: 0.5rem;
+
+  &__title {
+    @extend %heading-xs;
+    color: var(--star-dust-950);
+    margin-bottom: 0.5rem;
+  }
+
+  &__description {
+    @extend %markdown-body;
+    margin-bottom: 0.75rem;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+  }
+}

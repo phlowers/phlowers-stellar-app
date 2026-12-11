@@ -6,12 +6,7 @@
  */
 import { ApplicationConfig, DOCUMENT, ErrorHandler, inject, provideAppInitializer } from '@angular/core';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
-import {
-  provideRouter,
-  TitleStrategy,
-  withEnabledBlockingInitialNavigation,
-  withInMemoryScrolling
-} from '@angular/router';
+import { provideRouter, TitleStrategy, withInMemoryScrolling } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { appRoutes } from './app.routes';
@@ -27,6 +22,7 @@ import { TranslocoTitleStrategy } from '@core/strategies/transloco-title.strateg
 import { LoggerService } from '@services/logger/logger.service';
 import { environment } from '@src/environments/environment';
 import { AppConfigService } from '@core/config/app-config.service';
+import { STELLAR_PLUGIN_PROVIDERS } from '@shared/plugin/stellar-plugins.providers';
 import { getAndClearBootstrapErrors } from '../bootstrap-logger';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
@@ -35,8 +31,10 @@ import { firstValueFrom } from 'rxjs';
  * Application initializer factory.
  *
  * Enforces the V2 startup sequence:
- * 1. StorageService.setPersistentStorage()
- * 2. StorageService.createDatabase()
+ * 1. StorageService.createDatabase() — called before any await, so that
+ *    `StorageService.db` is defined before any other startup code can read it.
+ * 2. StorageService.setPersistentStorage() — not awaited: the browser's answer
+ *    gates nothing at startup, and a failure must not stop the app from booting.
  * 3. AuthService.initialize() — cache-first: resolves instantly when a
  *    previously-authenticated OIDC user is cached, running the network
  *    resync in the background (does not block this initializer).
@@ -79,8 +77,11 @@ export async function initializeApp(): Promise<void> {
 
   await Promise.all([
     (async () => {
-      await storageService.setPersistentStorage();
+      // Before any await: nothing else in startup may find StorageService.db undefined.
       await storageService.createDatabase();
+      storageService.setPersistentStorage().catch((err) => {
+        logger.warn('StorageService: persistent storage request failed', err);
+      });
       await authService.initialize();
     })(),
     (async () => {
@@ -102,13 +103,15 @@ export async function initializeApp(): Promise<void> {
 /** Root Angular application configuration with routing, HTTP, PrimeNG theme, and markdown support. */
 export const appConfig: ApplicationConfig = {
   providers: [
+    // Non-blocking initial navigation (the default): the root component, with its toasts and the catalog import
+    // progress, is drawn before the route guards run. A blocking one would keep the page blank while
+    // catalogReadyGuard waits for the startup catalog imports.
     provideRouter(
       appRoutes,
       withInMemoryScrolling({
         anchorScrolling: 'enabled',
         scrollPositionRestoration: 'enabled'
-      }),
-      withEnabledBlockingInitialNavigation()
+      })
     ),
     provideHttpClient(withFetch(), withInterceptors([authSessionInterceptor])),
     providePrimeNG({
@@ -121,6 +124,7 @@ export const appConfig: ApplicationConfig = {
     MessageService,
     { provide: ErrorHandler, useClass: GlobalErrorHandler },
     { provide: TitleStrategy, useClass: TranslocoTitleStrategy },
+    ...STELLAR_PLUGIN_PROVIDERS,
     provideAppInitializer(initializeApp)
   ]
 };

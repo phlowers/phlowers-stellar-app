@@ -22,4 +22,5 @@ theme_styles
 wind_conversion
 generic_import_pipeline
 section_import_adapters
+plugins
 ```

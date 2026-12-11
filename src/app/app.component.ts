@@ -4,7 +4,19 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-import { ChangeDetectionStrategy, Component, effect, inject, OnInit, signal, untracked } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DOCUMENT,
+  effect,
+  inject,
+  Injector,
+  OnInit,
+  signal,
+  untracked
+} from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { ToastModule } from 'primeng/toast';
@@ -12,13 +24,13 @@ import type { ToastCloseEvent } from 'primeng/types/toast';
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 import { AuthService } from '@services/auth/auth.service';
-import { StorageService } from '@services/storage/storage.service';
 import { NotificationService } from '@services/notification/notification.service';
 import { BOTTOM_RIGHT_TOAST_KEY } from '@services/notification/notification.constantes';
 import { CatalogUpdateService } from '@shared/catalog/services/catalog-update.service';
 import { LoggerService } from '@core/services/logger/logger.service';
+import { CatalogImportProgressComponent } from '@shared/components/catalog-import-progress/catalog-import-progress.component';
 
-const modules = [RouterModule, CommonModule, ToastModule, IconComponent];
+const modules = [RouterModule, CommonModule, ToastModule, IconComponent, CatalogImportProgressComponent];
 
 /**
  * Root application component.
@@ -39,12 +51,22 @@ export class AppComponent implements OnInit {
   title = 'phlowers-stellar-app';
   protected readonly bottomRightToastKey = BOTTOM_RIGHT_TOAST_KEY;
 
-  private readonly storageService = inject(StorageService);
   private readonly notificationService = inject(NotificationService);
   private readonly workerService = inject(WorkerPythonService);
   private readonly authService = inject(AuthService);
   private readonly catalogUpdateService = inject(CatalogUpdateService);
   private readonly logger = inject(LoggerService);
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+
+  // Drawn over the page while the startup catalog check and imports run (route guards wait for them).
+  protected readonly catalogImportProgress = this.catalogUpdateService.importProgress;
+  // The routed page stays mounted under the loader (e.g. the login form while the guard waits), so it is made inert.
+  protected readonly catalogLoaderShown = computed(
+    () => this.catalogUpdateService.fetchingManifest() || this.catalogImportProgress() !== null
+  );
+  // Focused element of the routed page when the loader appeared, given back its focus when the loader goes.
+  private focusBeforeCatalogLoader: Element | null = null;
 
   /** Guard against repeatedly triggering the catalog orchestrator on every re-render. */
   private readonly catalogUpdateTriggered = signal(false);
@@ -62,20 +84,34 @@ export class AppComponent implements OnInit {
         this.logger.error('Catalog update failed', err);
       });
     });
+
+    // Runs before the template update: the page is not inert yet, so the focused element is still known. Inert, the
+    // browser moves the focus to <body>.
+    effect(() => {
+      if (this.catalogLoaderShown()) {
+        this.focusBeforeCatalogLoader = this.document.activeElement;
+        return;
+      }
+      const previousFocus = this.focusBeforeCatalogLoader;
+      this.focusBeforeCatalogLoader = null;
+      if (!(previousFocus instanceof HTMLElement)) {
+        return;
+      }
+      // Once the page is no longer inert; skipped when that element is gone (the login page after its navigation)
+      // or when the user focused something else meanwhile (a toast).
+      afterNextRender(
+        () => {
+          if (previousFocus.isConnected && this.document.activeElement === this.document.body) {
+            previousFocus.focus();
+          }
+        },
+        { injector: this.injector }
+      );
+    });
   }
 
   protected onBottomRightToastClose(event: ToastCloseEvent): void {
     this.notificationService.release(event.message);
-  }
-
-  async setupWorker() {
-    try {
-      this.workerService.setup();
-      await this.storageService.setPersistentStorage();
-      await this.storageService.createDatabase();
-    } catch (err) {
-      this.logger.error('Error creating database', err);
-    }
   }
 
   ngOnInit() {

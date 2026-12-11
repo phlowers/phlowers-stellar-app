@@ -1,6 +1,11 @@
 import { Support } from '@shared/domain/models/support.model';
 import type { CatalogObstacleWindZoneEntity } from '@infrastructure/database/entities/catalog-obstacle-wind-zone.entity';
-import { HIDDEN_RESULT_KEYS_BY_CONFORMITY_TYPE } from './conformity.constantes';
+import {
+  CONFORMITY_HELP_IMAGE_EN,
+  CONFORMITY_HELP_IMAGE_FR,
+  CONFORMITY_HELP_TYPES,
+  HIDDEN_RESULT_KEYS_BY_CONFORMITY_TYPE
+} from './conformity.constantes';
 import { ResultRow } from './conformity.model';
 
 /** Hides the rows not displayed for the chart type (compliance border rows for cable-track and overhang). */
@@ -36,4 +41,18 @@ export function getEffectiveWindPressure(
 /** Read-only electric tension shown in the conformity-style forms; "-" when the section has none. */
 export function getElectricTensionLabel(voltage: string | null | undefined): string {
   return voltage ?? '-';
+}
+
+/**
+ * Returns the path of the conformity distances diagram matching a language.
+ * @param lang Active language code (e.g. `fr`, `en`).
+ * @returns The French diagram for `fr`, the English one for any other language.
+ */
+export function getConformityHelpImage(lang: string): string {
+  return lang === 'fr' ? CONFORMITY_HELP_IMAGE_FR : CONFORMITY_HELP_IMAGE_EN;
+}
+
+/** Whether the conformity type offers the help diagram (`vegetation` and `cable_track` only). */
+export function hasConformityHelp(conformityType: string | null | undefined): boolean {
+  return !!conformityType && CONFORMITY_HELP_TYPES.includes(conformityType);
 }

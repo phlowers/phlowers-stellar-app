@@ -30,6 +30,17 @@ Your studies are not deleted during a normal update.
 
 This approach reduces network traffic, improves startup performance, and avoids unnecessary re-imports.
 
+## Reference Data at Startup
+
+When reference data has to be downloaded before you can work (at the first start, or when a new version brings a
+catalog that was never downloaded), {{app_name}} shows **Updating reference data** with a progress bar, then opens.
+
+If checking whether reference data is up to date takes a moment, {{app_name}} first shows **Checking reference
+data**.
+
+If the download stops responding for 30 seconds, {{app_name}} opens anyway and shows a warning naming the data that
+could not be updated. It tries again at the next start.
+
 ## When You Need to Act
 
 In most cases, updates are automatic.
@@ -44,6 +55,8 @@ You may see an update notification when a new version is available. In that case
 
 - Keep a single main {{app_name}} tab open during an update.
 - Avoid forcing multiple consecutive page reloads.
+- If a second {{app_name}} window stays blank at startup, another window is updating the reference data: the second
+  window opens once that update ends.
 - If you are offline, reconnect and then reload the page.
 
 ## Troubleshooting

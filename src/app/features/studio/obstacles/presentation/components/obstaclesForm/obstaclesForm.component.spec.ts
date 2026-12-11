@@ -10,7 +10,7 @@ import { PlotService } from '@services/plot/plot.service';
 import { StorageService } from '@services/storage/storage.service';
 import { NotificationService } from '@services/notification/notification.service';
 import { BehaviorSubject } from 'rxjs';
-import { TranslocoTestingModule } from '@jsverse/transloco';
+import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
 import { NumberInputErrorParams } from '@shared/helpers/formErrors.interfaces';
 
 vi.mock('lodash', () => ({
@@ -215,11 +215,16 @@ describe('ObstaclesFormComponent', () => {
               'studio.shared.vertical': 'Vertical',
               'studio.shared.horizontal': 'Horizontal',
               'studio.obstacles-form.conformity-dialog-title': 'Conformity verifications',
-              'studio.shared.conformity-label': 'Conformity'
-            }
+              'studio.shared.conformity-label': 'Conformity',
+              'studio.obstacles-form.distances-help-open-aria-label': 'open obstacle distances help',
+              'studio.obstacles-form.distances-help-title': 'Distances to an obstacle',
+              'studio.obstacles-form.distances-help-image-alt': 'Distances diagram',
+              'common.close': 'Close'
+            },
+            fr: {}
           },
           translocoConfig: {
-            availableLangs: ['en'],
+            availableLangs: ['en', 'fr'],
             defaultLang: 'en'
           },
           preloadLangs: true
@@ -1230,6 +1235,76 @@ describe('ObstaclesFormComponent', () => {
 
       expect(exportButton().classList.contains('app-btn-loading')).toBe(true);
       expect(exportSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('distances help dialog', () => {
+    const getImage = () =>
+      document.body.querySelector('[data-testid="distances-help-image"]') as HTMLImageElement | null;
+
+    const openHelp = async () => {
+      (getByTestId('open-distances-help') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    it('should render the "?" button in the results frame with a translated aria-label', () => {
+      const button = getByTestId('results')?.querySelector('[data-testid="open-distances-help"]');
+
+      expect(button).toBeTruthy();
+      expect(button?.getAttribute('aria-label')).toBe('open obstacle distances help');
+    });
+
+    it('should show the diagram title in a tooltip when hovering the "?" button', () => {
+      getByTestId('open-distances-help')?.dispatchEvent(new MouseEvent('mouseenter'));
+      fixture.detectChanges();
+
+      expect(document.body.querySelector('.p-tooltip')?.textContent).toContain('Distances to an obstacle');
+    });
+
+    it('should keep the dialog closed until the "?" button is clicked, then open it', async () => {
+      expect(component.isDistancesHelpOpen()).toBe(false);
+      expect(getImage()).toBeNull();
+
+      await openHelp();
+
+      expect(component.isDistancesHelpOpen()).toBe(true);
+      expect(getImage()).toBeTruthy();
+      expect(getImage()?.alt).toBe('Distances diagram');
+    });
+
+    it('should name the dialog after its visible title', async () => {
+      await openHelp();
+
+      const labelledBy = getImage()?.closest('[role="dialog"]')?.getAttribute('aria-labelledby');
+
+      expect(labelledBy).toBeTruthy();
+      expect(document.getElementById(labelledBy!)?.textContent).toContain('Distances to an obstacle');
+    });
+
+    it('should close the dialog with its close button', async () => {
+      await openHelp();
+
+      (document.body.querySelector('.p-dialog-close-button[aria-label="Close"]') as HTMLElement).click();
+      fixture.detectChanges();
+
+      expect(component.isDistancesHelpOpen()).toBe(false);
+    });
+
+    it('should show the English diagram when the active language is en', async () => {
+      await openHelp();
+
+      expect(getImage()?.getAttribute('src')).toBe('img/obstacle-distances-help-en.svg');
+    });
+
+    it('should switch to the French diagram when the active language becomes fr', async () => {
+      await openHelp();
+
+      TestBed.inject(TranslocoService).setActiveLang('fr');
+      fixture.detectChanges();
+
+      expect(getImage()?.getAttribute('src')).toBe('img/obstacle-distances-help-fr.svg');
     });
   });
 

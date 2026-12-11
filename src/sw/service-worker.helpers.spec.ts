@@ -181,7 +181,8 @@ describe('service worker helpers', () => {
       '/assets_list.json',
       '/catalog-manifest.json',
       '/version.json',
-      '/assets/config/app-config.json'
+      '/assets/config/app-config.json',
+      '/content/documentation/accessibility.fr.md'
     ])('never intercepts the navigation to %s', (path) => {
       expect(matches(path)).toBe(false);
     });

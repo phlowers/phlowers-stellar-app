@@ -142,5 +142,7 @@
 
 .sticky-btn-wrapper {
   @apply sticky text-right p-6 -bottom-6 -inset-x-6 -mx-6 flex gap-2 justify-end;
+  // Above the section cards' interactive content (z-index: 1, see %_push-interactive-content)
+  z-index: 2;
   background-image: linear-gradient(rgb(from var(--grey-white) r g b / 0), rgb(from var(--grey-white) r g b / 0.9) 70%);
 }

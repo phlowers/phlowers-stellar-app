@@ -1,4 +1,10 @@
-<router-outlet></router-outlet>
+<!-- Inert under the catalog loader: out of reach for the keyboard and screen readers. -->
+<div class="routed-content" [inert]="catalogLoaderShown()" data-testid="routed-content">
+  <router-outlet></router-outlet>
+</div>
+@if (catalogLoaderShown()) {
+  <app-catalog-import-progress [progress]="catalogImportProgress()" />
+}
 <p-toast position="top-center" data-testid="app-toast"></p-toast>
 <p-toast
   [key]="bottomRightToastKey"

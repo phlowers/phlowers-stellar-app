@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ComponentRef, signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
+import { Dialog } from 'primeng/dialog';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 
@@ -44,7 +45,7 @@ describe('Papoto component', () => {
     await TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
-          langs: { en: {} },
+          langs: { en: { 'field-measuring.parameter-help.titles.papoto': 'PAPOTO diagram title' } },
           translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
           preloadLangs: true
         }),
@@ -110,6 +111,26 @@ describe('Papoto component', () => {
     component.openHelp();
 
     expect(component.papotoHelpDialog()).toBe(true);
+  });
+
+  it('should show the PAPOTO diagram in a draggable dialog when the help button is clicked', async () => {
+    (fixture.nativeElement.querySelector('[data-testid="help-btn"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const dialog = fixture.debugElement.query(By.directive(Dialog)).componentInstance as Dialog;
+    expect(dialog.draggable).toBe(true);
+    expect(document.body.querySelector('[data-testid="parameter-help-image"]')?.getAttribute('src')).toBe(
+      'img/parameter-help-papoto-en.svg'
+    );
+  });
+
+  it('should show the PAPOTO diagram title in a tooltip when hovering the help button', () => {
+    fixture.nativeElement.querySelector('[data-testid="help-btn"]').dispatchEvent(new MouseEvent('mouseenter'));
+    fixture.detectChanges();
+
+    expect(document.body.querySelector('.p-tooltip')?.textContent).toContain('PAPOTO diagram title');
   });
 
   describe('isCalculating signal', () => {

@@ -198,12 +198,3 @@
     }
   }
 }
-
-.help-papoto-header {
-  @apply mb-0 flex gap-2 flex-grow cursor-grab;
-  @extend %text-l-600;
-
-  &:active {
-    @apply cursor-grabbing;
-  }
-}

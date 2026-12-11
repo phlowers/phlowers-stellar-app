@@ -43,6 +43,22 @@ $$z = \text{altitudeCliquéeNGF} - \text{altitudeSupportNGF}$$
 
 Le point reste affiché au bon niveau NGF (altitude du support + delta).
 
+## Aide sur les distances à l'obstacle
+
+Un bouton **« ? »** se trouve à droite du titre **Résultats** du formulaire Obstacle. Il est toujours
+disponible, qu'un calcul ait été lancé ou non.
+
+- Un clic ouvre en surimpression un schéma expliquant les distances à un obstacle : distance
+  latérale (y), distance du support de référence (x), altitude (z) de l'obstacle, et distances
+  oblique, verticale et horizontale mesurées dans le plan de coupe perpendiculaire à l'axe de la
+  portée.
+- Les textes du schéma suivent la **langue de l'application** : français si l'application est en
+  français, anglais sinon. Changer de langue pendant que la surimpression est ouverte met à jour le
+  schéma.
+- L'entête de la surimpression affiche le titre du schéma, « Les distances à un obstacle » (anglais :
+  « Distances to an obstacle »), également affiché dans une info-bulle au survol du bouton **« ? »**.
+- Fermez la surimpression avec la croix ou la touche `Échap`.
+
 ## Tableau d'obstacles
 
 Le **Tableau d'obstacles** liste les points des obstacles du canton avec leurs distances au câble, et

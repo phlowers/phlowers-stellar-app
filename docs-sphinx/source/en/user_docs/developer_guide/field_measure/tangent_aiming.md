@@ -21,7 +21,7 @@ Relative to `src/app/features/studio/field-measuring/presentation/`:
 - `components/calculus-setting/tangent-aiming-common/`: logic shared by the three variants.
   - `tangent-aiming-form.base.ts`: `TangentAimingFormBase`, abstract directive holding the form state, the left support tracking and the `calculate()` flow. Each component only provides a `TangentAimingFormConfig`.
   - `tangent-aiming-common.constantes.ts`: `TANGENT_AIMING_FIELD_RULES` (bounds / decimals / default of every kind of input) and `TANGENT_AIMING_CALCULATION_TYPE`.
-  - `tangent-aiming-header/`, `tangent-aiming-number-field/`, `tangent-aiming-results/`: shared presentational components (the results component displays parameter, uncertainty and the 1% criterion).
+  - `tangent-aiming-header/`, `tangent-aiming-number-field/`, `tangent-aiming-results/`: shared presentational components (the header holds the help button, whose tooltip shows the diagram title, opening the diagram of the variant given as `calculationMethod` through `ParameterHelpDialogComponent`; the results component displays parameter, uncertainty and the 1% criterion).
 - `tangent-aiming-modes.constantes.ts`: `TANGENT_AIMING_MODES`, behaviour of each variant (output key, validity, defaults, result invalidation, reset of hidden fields) looked up by `calculationMethod`.
 
 ## Persisted model

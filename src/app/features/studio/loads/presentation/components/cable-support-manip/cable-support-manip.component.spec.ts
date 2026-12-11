@@ -19,6 +19,7 @@ import { ChargeData } from '@shared/domain/models/charge.model';
 import { LoadFormsService } from '../../services/loadForms.service';
 import { fakeFailedSaveLoadCase, fakeSaveLoadCase } from '@features/studio/loads/presentation/services/load-forms.mock';
 import { SaveLoadCaseOptions } from '@features/studio/loads/presentation/services/load-forms.interfaces';
+import { CABLE_SUPPORT_MANIP_DEFAULTS } from './cable-support-manip.interfaces';
 
 const mockSection: Partial<Section> = {
   uuid: 'section-uuid-1',
@@ -416,6 +417,14 @@ describe('CableSupportManipComponent', () => {
       expect(component.form.controls.support.value).toBeNull();
     });
 
+    it('should lock the displacement type on "without chain" (RG.MAN-SUP.DEP.3)', () => {
+      expect(component.form.controls.anchoring.value).toBe('without_chain');
+      expect(component.form.controls.anchoring.disabled).toBe(true);
+      component.form.reset({ ...CABLE_SUPPORT_MANIP_DEFAULTS });
+      expect(component.form.controls.anchoring.disabled).toBe(true);
+      expect(component.form.getRawValue().anchoring).toBe('without_chain');
+    });
+
     it('should set canDelete to false when no saved manipulation exists', () => {
       component.onSupportChange('support-uuid-1');
       expect(component.canDelete()).toBe(false);
@@ -448,7 +457,8 @@ describe('CableSupportManipComponent', () => {
       expect(component.canDelete()).toBe(true);
       expect(component.form.controls.manip1Type.value).toBe('crane');
       expect(component.form.controls.vertDisplacement.value).toBe(10);
-      expect(component.form.controls.anchoring.value).toBe('with_chain');
+      expect(component.form.controls.anchoring.value).toBe('without_chain');
+      expect(component.form.controls.anchoring.disabled).toBe(true);
       expect(component.form.controls.lateralDistance.value).toBe(2);
     });
 

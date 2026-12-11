@@ -27,6 +27,8 @@ User-facing text → **Transloco**, never `$localize` or `i18n` attributes (see
 @features/*       → src/app/features/*
 @shared/*         → src/app/shared/*
 @infrastructure/* → src/app/infrastructure/*
+@adapters/*       → src/adapters/*
+@plugins/*        → src/plugins/*
 ```
 
 ---
@@ -100,6 +102,16 @@ field measure) is RFC 9557: `2026-11-06T16:46:15.869+01:00[Europe/Paris]`. The z
 For all shell commands that support it, use RTK to reduce the output sent to the Copilot context
 (e.g. `rtk git status`, `rtk git diff`, `rtk rg "pattern" src`, `rtk npm test`). Do not prefix
 unsupported commands with `rtk`. Use `rtk proxy <command>` only when unfiltered output is required.
+
+---
+
+## Styling — SCSS only, no Tailwind classes
+
+Never add Tailwind utility classes in templates (`class="flex gap-2 mb-0"`…) nor new `@apply` in SCSS. Style our
+own markup with a BEM class + plain CSS declarations in the component's SCSS file (see
+`.github/instructions/scss.instructions.md`). Exceptions: PrimeNG components that consume Tailwind (`styleClass`,
+PrimeNG presets), and our own typography utilities from `src/styles/_utils.scss` (`text-*`, `heading-*`, e.g.
+`text-l-600`), which are not Tailwind. Existing Tailwind usage is left as is unless the code is touched by the task.
 
 ---
 

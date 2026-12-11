@@ -70,6 +70,11 @@ describe('LinesService', () => {
       await service.importFromFile();
       expect(csvImportClient.importCsv).toHaveBeenCalledWith('lines', { expectedHash: undefined });
     });
+    it('forwards expectedHash and onDownloadProgress to CsvImportClientService', async () => {
+      const onDownloadProgress = vi.fn();
+      await service.importFromFile('abc123', onDownloadProgress);
+      expect(csvImportClient.importCsv).toHaveBeenCalledWith('lines', { expectedHash: 'abc123', onDownloadProgress });
+    });
     it('propagates errors from the client so CatalogUpdateService can flag the catalog', async () => {
       csvImportClient.importCsv.mockRejectedValue(new Error('worker boom'));
       await expect(service.importFromFile()).rejects.toThrow('worker boom');

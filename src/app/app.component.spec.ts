@@ -23,6 +23,7 @@ import { AuthService } from '@services/auth/auth.service';
 import { LoggerService } from '@services/logger/logger.service';
 import { User } from '@shared/domain';
 import { CatalogUpdateService } from '@shared/catalog/services/catalog-update.service';
+import type { CatalogImportProgress } from '@shared/catalog/services/catalog-update.interfaces';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 
 class Worker {
@@ -46,7 +47,10 @@ describe('AppComponent', () => {
   let mockNotificationService: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
   let mockStorageService: StorageService;
   let mockWorkerService: WorkerPythonService;
-  let mockCatalogUpdateService: { updateCatalogsIfNeeded: ReturnType<typeof vi.fn> };
+  let mockCatalogUpdateService: { updateCatalogsIfNeeded: ReturnType<typeof vi.fn> } & Pick<
+    CatalogUpdateService,
+    'fetchingManifest' | 'importProgress'
+  >;
 
   const mockDb = {
     users: {
@@ -105,7 +109,11 @@ describe('AppComponent', () => {
     TestBed.overrideProvider(StorageService, { useValue: mockStorageService });
     TestBed.overrideProvider(NotificationService, { useValue: mockNotificationService });
     TestBed.overrideProvider(AuthService, { useValue: { currentUser: signal<User | null>(null) } });
-    mockCatalogUpdateService = { updateCatalogsIfNeeded: vi.fn().mockResolvedValue(undefined) };
+    mockCatalogUpdateService = {
+      updateCatalogsIfNeeded: vi.fn().mockResolvedValue(undefined),
+      fetchingManifest: signal(false),
+      importProgress: signal(null)
+    };
     TestBed.overrideProvider(CatalogUpdateService, { useValue: mockCatalogUpdateService });
     TestBed.overrideComponent(AppComponent, { set: { template: '' } });
     fixture = TestBed.createComponent(AppComponent);
@@ -136,6 +144,8 @@ describe('AppComponent', () => {
 describe('AppComponent - HTML rendering', () => {
   let fixture: ComponentFixture<AppComponent>;
   let mockNotification: { success: Mock; error: Mock; info: Mock; warning: Mock; release: Mock };
+  let importProgress: ReturnType<typeof signal<CatalogImportProgress | null>>;
+  let fetchingManifest: ReturnType<typeof signal<boolean>>;
 
   const getByTestId = (testId: string): HTMLElement | null =>
     fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
@@ -181,12 +191,95 @@ describe('AppComponent - HTML rendering', () => {
     TestBed.overrideProvider(NotificationService, { useValue: mockNotification });
     TestBed.overrideProvider(MessageService, { useValue: new MessageService() });
     TestBed.overrideProvider(AuthService, { useValue: { currentUser: signal<User | null>(null) } });
+    importProgress = signal<CatalogImportProgress | null>(null);
+    fetchingManifest = signal(false);
     TestBed.overrideProvider(CatalogUpdateService, {
-      useValue: { updateCatalogsIfNeeded: vi.fn().mockResolvedValue(undefined) }
+      useValue: { updateCatalogsIfNeeded: vi.fn().mockResolvedValue(undefined), importProgress, fetchingManifest }
     });
 
     fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
+  });
+
+  it('should show the catalog import progress only while catalogs are being imported', () => {
+    expect(getByTestId('catalog-import-progress')).toBeNull();
+
+    importProgress.set({ receivedBytes: 1000, totalBytes: 4000 });
+    fixture.detectChanges();
+    expect(getByTestId('catalog-import-progress')).toBeTruthy();
+
+    importProgress.set(null);
+    fixture.detectChanges();
+    expect(getByTestId('catalog-import-progress')).toBeNull();
+  });
+
+  it('should show the startup screen, without figures, while the catalog manifest is fetched', () => {
+    fetchingManifest.set(true);
+    fixture.detectChanges();
+    expect(getByTestId('catalog-import-progress')).toBeTruthy();
+    expect(getByTestId('catalog-import-progress-detail')).toBeNull();
+
+    fetchingManifest.set(false);
+    fixture.detectChanges();
+    expect(getByTestId('catalog-import-progress')).toBeNull();
+  });
+
+  describe('routed page under the catalog loader', () => {
+    // Stands for a field of the routed page, e.g. the login email: the outlet renders nothing here.
+    const addRoutedField = (): HTMLInputElement => {
+      const field = document.createElement('input');
+      getByTestId('routed-content')!.appendChild(field);
+      return field;
+    };
+
+    it('should make the routed page inert while the catalog loader is shown', () => {
+      const routedContent = getByTestId('routed-content')!;
+      expect(routedContent.inert).toBe(false);
+
+      fetchingManifest.set(true);
+      fixture.detectChanges();
+      expect(routedContent.inert).toBe(true);
+
+      fetchingManifest.set(false);
+      importProgress.set({ receivedBytes: 1000, totalBytes: 4000 });
+      fixture.detectChanges();
+      expect(routedContent.inert).toBe(true);
+
+      importProgress.set(null);
+      fixture.detectChanges();
+      expect(routedContent.inert).toBe(false);
+    });
+
+    it('should give the focus back to the routed page once the catalog loader is gone', () => {
+      const field = addRoutedField();
+      field.focus();
+
+      fetchingManifest.set(true);
+      fixture.detectChanges();
+      // What the browser does to the focus of an inert page (jsdom does not implement inert).
+      field.blur();
+      expect(document.activeElement).toBe(document.body);
+
+      fetchingManifest.set(false);
+      fixture.detectChanges();
+      expect(document.activeElement).toBe(field);
+    });
+
+    it('should leave the focus where the user moved it while the catalog loader was shown', () => {
+      const field = addRoutedField();
+      field.focus();
+      fetchingManifest.set(true);
+      fixture.detectChanges();
+      field.blur();
+      // Stands for a toast button, outside the inert page.
+      const toastButton = document.createElement('button');
+      fixture.nativeElement.appendChild(toastButton);
+      toastButton.focus();
+
+      fetchingManifest.set(false);
+      fixture.detectChanges();
+      expect(document.activeElement).toBe(toastButton);
+    });
   });
 
   it('should render app-toast', () => {
@@ -258,7 +351,10 @@ describe('AppComponent - HTML rendering', () => {
 describe('AppComponent - catalog updates after authentication', () => {
   let fixture: ComponentFixture<AppComponent>;
   let currentUser: ReturnType<typeof signal<User | null>>;
-  let mockCatalogUpdateService: { updateCatalogsIfNeeded: ReturnType<typeof vi.fn> };
+  let mockCatalogUpdateService: { updateCatalogsIfNeeded: ReturnType<typeof vi.fn> } & Pick<
+    CatalogUpdateService,
+    'fetchingManifest' | 'importProgress'
+  >;
   let loggerError: ReturnType<typeof vi.fn>;
 
   const setup = async () => {
@@ -302,7 +398,11 @@ describe('AppComponent - catalog updates after authentication', () => {
     });
     TestBed.overrideProvider(AuthService, { useValue: { currentUser } });
     TestBed.overrideProvider(LoggerService, { useValue: { error: loggerError, warn: vi.fn(), info: vi.fn() } });
-    mockCatalogUpdateService = { updateCatalogsIfNeeded: vi.fn().mockResolvedValue(undefined) };
+    mockCatalogUpdateService = {
+      updateCatalogsIfNeeded: vi.fn().mockResolvedValue(undefined),
+      fetchingManifest: signal(false),
+      importProgress: signal(null)
+    };
     TestBed.overrideProvider(CatalogUpdateService, { useValue: mockCatalogUpdateService });
     TestBed.overrideComponent(AppComponent, { set: { template: '' } });
 
