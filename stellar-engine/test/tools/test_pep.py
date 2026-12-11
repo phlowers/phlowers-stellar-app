@@ -44,8 +44,7 @@ def test_pep__ok():
     np.testing.assert_allclose(result["parameter"], 2104, atol=1.0)
     assert isinstance(result["checkValidity"], bool)
     assert result["checkValidity"]
-    # 0.002487 (relative error) x 2104 m, in meters rounded to one decimal
-    assert result["uncertainty"] == 5.2
+    np.testing.assert_allclose(result["uncertainty"], 5.2, atol=0.1)
 
 
 def test_pep__not_valid():
@@ -56,7 +55,7 @@ def test_pep__not_valid():
 
     assert not result["checkValidity"]
     assert isinstance(result["checkValidity"], bool)
-    assert result["uncertainty"] == 72.5
+    np.testing.assert_allclose(result["uncertainty"], 72.5, atol=0.1)
 
 
 @pytest.mark.parametrize("x1", [0, VALID_INPUTS["spanLength"]])

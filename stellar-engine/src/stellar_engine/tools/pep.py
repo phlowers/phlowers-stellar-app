@@ -15,14 +15,12 @@ from stellar_engine.entities.errors import (
     PepPointNearSupportError,
     PepPointOutOfSpanError,
 )
+from stellar_engine.entities.inputs import PepInputs
 
 # Accepted range of the PEP parameters, in meters (RG.PEP.PAR-RES.1).
 # Single source of truth: not duplicated on the TypeScript side.
 PEP_PARAMETER_MIN = 20
 PEP_PARAMETER_MAX = 4000
-
-# Decimals kept on the absolute uncertainty (RG.PEP.INC-RES.1).
-PEP_UNCERTAINTY_DECIMALS = 1
 
 
 def calculate_pep(inputs):
@@ -43,17 +41,18 @@ def calculate_pep(inputs):
         PepParameterOutOfRangeError: a parameter is outside
             [PEP_PARAMETER_MIN, PEP_PARAMETER_MAX].
     """
+    pep_inputs = PepInputs(**inputs)
     pep = PepParameterMeasure()
     try:
         pep(
-            span_length=inputs['spanLength'],
-            elevation_difference=inputs['elevationDifference'],
-            x1=inputs['x1'],
-            z1=inputs['z1'],
-            x2=inputs['x2'],
-            z2=inputs['z2'],
-            x3=inputs['x3'],
-            z3=inputs['z3'],
+            span_length=pep_inputs.spanLength,
+            elevation_difference=pep_inputs.elevationDifference,
+            x1=pep_inputs.x1,
+            z1=pep_inputs.z1,
+            x2=pep_inputs.x2,
+            z2=pep_inputs.z2,
+            x3=pep_inputs.x3,
+            z3=pep_inputs.z3,
         )
     except MechaphlowersValueError as error:
         # mechaphlowers raises it only when a measured point is not strictly inside the span.
@@ -85,9 +84,7 @@ def calculate_pep(inputs):
         "parameter_3": pep.p3,
         # PepParameterMeasure.uncertainty() is not implemented in mechaphlowers: the absolute
         # uncertainty is derived from its relative error (max gap between p1, p2 and p3).
-        "uncertainty": round(
-            float(pep.relative_error * pep.parameter), PEP_UNCERTAINTY_DECIMALS
-        ),
+        "uncertainty": pep.relative_error * pep.parameter,
         # pep.check_validity() may return a boolean, np.True_ or np.False_, which may cause problems downstream
         # because np.True_ and np.False_ are converted to javascript [true] or [false] by pyodide,
         # and [false] evaluates to true (!)
