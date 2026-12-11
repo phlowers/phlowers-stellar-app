@@ -53,6 +53,20 @@ def test_pep__ok():
     np.testing.assert_allclose(result["uncertainty"], 5.2, atol=0.1)
 
 
+def test_pep__override_uncertainty_with_threshold(monkeypatch):
+    monkeypatch.setattr(
+        options.measure_uncertainty.pep,
+        "threshold_active",
+        True,
+    )
+    result = calculate_pep(VALID_INPUTS)
+    np.testing.assert_allclose(
+        result["uncertainty"],
+        result["parameter"] * options.measure_uncertainty.pep.threshold_value,
+        atol=0.1,
+    )
+
+
 def test_pep__not_valid():
     inputs = VALID_INPUTS.copy()
     inputs["x1"] += 50

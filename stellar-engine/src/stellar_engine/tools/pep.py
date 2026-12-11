@@ -82,9 +82,7 @@ def calculate_pep(inputs):
         "parameter_1": pep.p1,
         "parameter_2": pep.p2,
         "parameter_3": pep.p3,
-        # PepParameterMeasure.uncertainty() is not implemented in mechaphlowers: the absolute
-        # uncertainty is derived from its relative error (max gap between p1, p2 and p3).
-        "uncertainty": pep.relative_error * pep.parameter,
+        "uncertainty": pep.uncertainty(),
         # pep.check_validity() may return a boolean, np.True_ or np.False_, which may cause problems downstream
         # because np.True_ and np.False_ are converted to javascript [true] or [false] by pyodide,
         # and [false] evaluates to true (!)
