@@ -27,7 +27,7 @@ export class FileExportService {
    * @param options - The download MIME type and the file types proposed by the picker
    * @returns How the file was handled
    */
-  async save(content: string, filename: string, options: FileExportOptions): Promise<FileExportResult> {
+  async save(content: string | Blob, filename: string, options: FileExportOptions): Promise<FileExportResult> {
     if (globalThis.showSaveFilePicker) {
       try {
         const handle = await globalThis.showSaveFilePicker({ suggestedName: filename, types: options.pickerTypes });

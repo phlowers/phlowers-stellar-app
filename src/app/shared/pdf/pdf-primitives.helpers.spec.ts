@@ -674,6 +674,15 @@ describe('pdf-primitives helpers', () => {
       expect(nextY).toBeCloseTo(40 + 2 * VALUE_LINE_SPACING + LINE_HEIGHT);
     });
 
+    it('should give each line of a value holding line breaks its own height', () => {
+      const doc = createMockDoc();
+      (doc.splitTextToSize as ReturnType<typeof vi.fn>).mockImplementation((text: string) => text.split('\n'));
+
+      const nextY = drawTwoColumnBullets(doc, [{ label: 'L1', value: 'one\ntwo' }], [], 40);
+
+      expect(nextY).toBeCloseTo(40 + VALUE_LINE_SPACING + LINE_HEIGHT);
+    });
+
     it('should keep a value that fits its column on one line', () => {
       const doc = createMockDoc();
 
@@ -840,6 +849,31 @@ describe('pdf-primitives helpers', () => {
       expect(doc.save).toHaveBeenCalledWith('report.pdf');
       expect(notificationService.success).toHaveBeenCalledWith('translated:report.success');
       expect(notificationService.error).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['saved', 1],
+      ['downloaded', 1],
+      ['cancelled', 0]
+    ] as const)('should use a custom save, notifying success when the file is %s', async (result, successCount) => {
+      const doc = createMockDoc();
+      const notificationService = createMockNotificationService();
+      const save = vi.fn().mockResolvedValue(result);
+
+      await generatePdfReport({
+        logger: createMockLogger(),
+        notificationService,
+        translate: (key: string) => key,
+        errorLogMessage: 'Failed to build report',
+        successKey: 'report.success',
+        errorKey: 'report.error',
+        build: () => Promise.resolve({ doc, filename: 'report.pdf' }),
+        save
+      });
+
+      expect(save).toHaveBeenCalledWith(doc, 'report.pdf');
+      expect(doc.save).not.toHaveBeenCalled();
+      expect(notificationService.success).toHaveBeenCalledTimes(successCount);
     });
 
     it('should log and notify an error when build rejects', async () => {

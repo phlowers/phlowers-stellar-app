@@ -7,7 +7,12 @@
 
 import { type Mock } from 'vitest';
 import Plotly, { Data, Layout } from 'plotly.js-dist-min';
-import { createConformityPlot, CONFORMITY_PLOT_ID, purgeConformityPlot } from './createConformityPlot';
+import {
+  createConformityPlot,
+  CONFORMITY_PLOT_ID,
+  purgeConformityPlot,
+  renderConformityImage
+} from './createConformityPlot';
 import { ConformityPlotResponse } from '../conformity-plot.model';
 import { ObstacleConformityType } from '@infrastructure/database/entities/catalog-obstacle-configuration.entity';
 import { PlotlyDrawings } from '@shared/constants/plotly-drawings.constantes';
@@ -16,7 +21,8 @@ vi.mock('plotly.js-dist-min', () => ({
   __esModule: true,
   default: {
     react: vi.fn(),
-    purge: vi.fn()
+    purge: vi.fn(),
+    toImage: vi.fn()
   }
 }));
 
@@ -324,6 +330,29 @@ describe('createConformityPlot', () => {
       expect(config.displayModeBar).toBe(true);
       expect(config.scrollZoom).toBe(true);
     });
+  });
+});
+
+describe('renderConformityImage', () => {
+  it('should render a PNG off screen with the legend above the plot area', async () => {
+    const response: ConformityPlotResponse = { obstacle: { name: 'Oak', points: [] }, conformity: {} };
+    const size = { width: 640, height: 360, scale: 2 };
+
+    await renderConformityImage(
+      response,
+      { selectedRuleTypes: [], ruleColors: {}, conformityType: 'overhang', cablePointsLabel: '', showLegend: true },
+      size
+    );
+
+    expect(Plotly.toImage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        layout: expect.objectContaining({
+          showlegend: true,
+          legend: expect.objectContaining({ orientation: 'h', y: 1, yanchor: 'bottom' })
+        })
+      }),
+      { format: 'png', ...size }
+    );
   });
 });
 

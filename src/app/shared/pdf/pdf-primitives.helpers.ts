@@ -7,6 +7,7 @@
 
 import jsPDF from 'jspdf';
 
+import { FileExportResult } from '@core/services/file-export/file-export.interfaces';
 import { LoggerService } from '@core/services/logger/logger.service';
 import { NotificationService } from '@core/services/notification/notification.service';
 
@@ -143,7 +144,7 @@ function startPortraitPage(doc: jsPDF): number {
 
 // Returns `y` when the content reaching `height` mm below the baseline `y` stays above the bottom margin,
 // otherwise the Y of a new portrait page
-function ensurePortraitSpace(doc: jsPDF, y: number, height = 0): number {
+export function ensurePortraitSpace(doc: jsPDF, y: number, height = 0): number {
   return y + height <= CONTENT_BOTTOM ? y : startPortraitPage(doc);
 }
 
@@ -304,7 +305,7 @@ export function drawSeparator(doc: jsPDF, y: number, width: number = CONTENT_WID
 
 // Closes a portrait section with a separator, except when its line would pass the bottom margin: the section title
 // that follows then starts a new page, which sets the section apart. Returns the next Y position
-function drawSectionEndSeparator(doc: jsPDF, y: number): number {
+export function drawSectionEndSeparator(doc: jsPDF, y: number): number {
   return y + SEPARATOR_MARGIN_Y > CONTENT_BOTTOM ? y : drawSeparator(doc, y);
 }
 
@@ -364,15 +365,15 @@ interface TwoColumnItemLayout {
   height: number;
 }
 
-// Values that do not fit their column are wrapped; the others keep a single line
+// Values that do not fit their column, or hold line breaks, take several lines; the others keep a single one
 function layoutTwoColumnItem(doc: jsPDF, item: PdfBulletItem): TwoColumnItemLayout {
   doc.setFont('Nunito', 'bold');
   doc.setFontSize(FONT_SIZES.label);
   const labelWidth = doc.getTextWidth(`${BULLET} ${item.label} : `);
   doc.setFont('Nunito', 'normal');
   const availableWidth = TWO_COLUMN_WIDTH - labelWidth;
-  const lines =
-    doc.getTextWidth(item.value) <= availableWidth ? [item.value] : doc.splitTextToSize(item.value, availableWidth);
+  const fitsOneLine = !item.value.includes('\n') && doc.getTextWidth(item.value) <= availableWidth;
+  const lines = fitsOneLine ? [item.value] : doc.splitTextToSize(item.value, availableWidth);
   return { labelWidth, lines, height: (lines.length - 1) * VALUE_LINE_SPACING + LINE_HEIGHT };
 }
 
@@ -493,10 +494,16 @@ export async function generatePdfReport(options: {
   successKey: string;
   errorKey: string;
   build: () => Promise<{ doc: jsPDF; filename: string }>;
+  // Replaces the direct download; resolving 'cancelled' skips the success notification
+  save?: (doc: jsPDF, filename: string) => Promise<FileExportResult>;
 }): Promise<void> {
   try {
     const { doc, filename } = await options.build();
-    doc.save(filename);
+    if (options.save) {
+      if ((await options.save(doc, filename)) === 'cancelled') return;
+    } else {
+      doc.save(filename);
+    }
     options.notificationService.success(options.translate(options.successKey));
   } catch (error) {
     options.logger.error(options.errorLogMessage, error);

@@ -160,7 +160,7 @@ function obstacleTrace(response: ConformityPlotResponse, showLegend: boolean): D
 }
 
 /**
- * Render the conformity cross-section into the `#conformity-plot` div.
+ * Traces and layout of the conformity cross-section, shared by the on-screen plot and the report image.
  *
  * Only the rules selected in the multiselect are drawn, stacked so the first rule key in
  * `response.conformity` sits on top of the following ones. Styling depends on the conformity type:
@@ -170,13 +170,10 @@ function obstacleTrace(response: ConformityPlotResponse, showLegend: boolean): D
  *
  * When `showLegend` is set, a legend (rules, cable points, obstacle) is drawn in the upper left corner.
  */
-export function createConformityPlot(
-  documentRef: Document,
+export function buildConformityFigure(
   response: ConformityPlotResponse,
   options: ConformityPlotOptions
-): void {
-  if (!documentRef.getElementById(CONFORMITY_PLOT_ID)) return;
-
+): { data: Data[]; layout: Partial<Layout> } {
   const isCableTrack = options.conformityType === 'cable_track';
   // Response key order is the stacking priority; draw reversed so the first key lands on top.
   const ruleTypes = Object.keys(response.conformity).filter((rt) => options.selectedRuleTypes.includes(rt));
@@ -234,6 +231,18 @@ export function createConformityPlot(
     }
   };
 
+  return { data: traces, layout };
+}
+
+/** Render the conformity cross-section into the `#conformity-plot` div. */
+export function createConformityPlot(
+  documentRef: Document,
+  response: ConformityPlotResponse,
+  options: ConformityPlotOptions
+): void {
+  if (!documentRef.getElementById(CONFORMITY_PLOT_ID)) return;
+
+  const { data, layout } = buildConformityFigure(response, options);
   const config: Partial<Config> = {
     displayModeBar: true,
     displaylogo: false,
@@ -246,7 +255,19 @@ export function createConformityPlot(
 
   // Plotly.react creates the plot if it doesn't exist yet, or efficiently updates it in place
   // (rather than fully tearing down and rebuilding) when only the rule selection changed.
-  void Plotly.react(CONFORMITY_PLOT_ID, traces, layout, config);
+  void Plotly.react(CONFORMITY_PLOT_ID, data, layout, config);
+}
+
+/** Render the cross-section off screen, as a PNG data URL of `width` x `height` pixels times `scale`. */
+export function renderConformityImage(
+  response: ConformityPlotResponse,
+  options: ConformityPlotOptions,
+  size: { width: number; height: number; scale: number }
+): Promise<string> {
+  const { data, layout } = buildConformityFigure(response, options);
+  // A still image cannot be panned: the legend goes above the plot area so that it hides no data
+  const legend: Partial<Layout['legend']> = { orientation: 'h', x: 0, y: 1, xanchor: 'left', yanchor: 'bottom' };
+  return Plotly.toImage({ data, layout: { ...layout, legend } }, { format: 'png', ...size });
 }
 
 /** Resize the conformity plot to its container, e.g. after the figure is enlarged/reduced. */

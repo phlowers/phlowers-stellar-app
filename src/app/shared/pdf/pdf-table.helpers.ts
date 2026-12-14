@@ -31,7 +31,13 @@ import {
   TABLE_TEXT_BASELINE_OFFSET,
   TABLE_VERTICAL_GAP
 } from './pdf-table.constantes';
-import { MetricDescriptor, PdfResultSection, PdfResultTablesFlowOptions, PdfTableModel } from './pdf-table.interfaces';
+import {
+  MetricDescriptor,
+  PdfResultSection,
+  PdfResultTablesFlowOptions,
+  PdfTableModel,
+  PdfTableRow
+} from './pdf-table.interfaces';
 
 /** Maximum number of wrapped lines rendered inside a single table cell. */
 const MAX_CELL_LINES = 2;
@@ -112,12 +118,7 @@ function wrapCell(doc: jsPDF, text: string, width: number): string[] {
 }
 
 /** Computes the rendered height (mm) of a single table row, wrapping label + value cells. */
-function computeRowHeight(
-  doc: jsPDF,
-  row: { label: string; values: string[] },
-  labelColWidth: number,
-  valueColWidth: number
-): number {
+function computeRowHeight(doc: jsPDF, row: PdfTableRow, labelColWidth: number, valueColWidth: number): number {
   const labelLines = wrapCell(doc, row.label, labelColWidth);
   const valueLines = row.values.map((value) => wrapCell(doc, value, valueColWidth));
   const maxLines = Math.max(labelLines.length, ...valueLines.map((lines) => lines.length), 1);
@@ -126,12 +127,18 @@ function computeRowHeight(
 
 /**
  * Width (mm) of one value column. Tables keep MAX_COLS_PER_TABLE slots so chunks line up;
- * a table built with more columns spreads them over the full content width instead.
+ * a table built with more columns, or flagged `fullWidth`, spreads them over the full content width instead.
  */
 function computeValueColWidth(table: PdfTableModel, pageWidth: number, labelColWidth: number): number {
   const contentWidth = pageWidth - PAGE_MARGIN.left - PAGE_MARGIN.right;
   const numCols = table.rows[0]?.values.length ?? 0;
-  return (contentWidth - labelColWidth) / Math.max(MAX_COLS_PER_TABLE, numCols);
+  const slots = table.fullWidth ? numCols : Math.max(MAX_COLS_PER_TABLE, numCols);
+  return (contentWidth - labelColWidth) / slots;
+}
+
+// Width (mm) of the value cells of a row: a merged row has a single cell spanning every column
+function computeCellWidth(table: PdfTableModel, row: PdfTableRow, valueColWidth: number): number {
+  return row.merged ? valueColWidth * (table.rows[0]?.values.length ?? 1) : valueColWidth;
 }
 
 /**
@@ -140,7 +147,10 @@ function computeValueColWidth(table: PdfTableModel, pageWidth: number, labelColW
  */
 export function computeTableHeight(doc: jsPDF, table: PdfTableModel, pageWidth: number, labelColWidth: number): number {
   const valueColWidth = computeValueColWidth(table, pageWidth, labelColWidth);
-  return table.rows.reduce((total, row) => total + computeRowHeight(doc, row, labelColWidth, valueColWidth), 0);
+  return table.rows.reduce(
+    (total, row) => total + computeRowHeight(doc, row, labelColWidth, computeCellWidth(table, row, valueColWidth)),
+    0
+  );
 }
 
 /**
@@ -166,19 +176,19 @@ export function drawTable(
   labelColWidth: number
 ): number {
   const valueColWidth = computeValueColWidth(table, pageWidth, labelColWidth);
-  const numCols = table.rows[0]?.values.length ?? 0;
   let y = startY;
 
   for (const row of table.rows) {
-    const rowHeight = computeRowHeight(doc, row, labelColWidth, valueColWidth);
+    const cellWidth = computeCellWidth(table, row, valueColWidth);
+    const rowHeight = computeRowHeight(doc, row, labelColWidth, cellWidth);
     const labelLines = wrapCell(doc, row.label, labelColWidth);
-    const valueLines = row.values.map((value) => wrapCell(doc, value, valueColWidth));
+    const valueLines = row.values.map((value) => wrapCell(doc, value, cellWidth));
 
     drawCell(doc, PAGE_MARGIN.left, y, labelColWidth, rowHeight, labelLines, true);
-    for (let col = 0; col < numCols; col += 1) {
-      const x = PAGE_MARGIN.left + labelColWidth + col * valueColWidth;
-      drawCell(doc, x, y, valueColWidth, rowHeight, valueLines[col], false);
-    }
+    valueLines.forEach((lines, col) => {
+      const x = PAGE_MARGIN.left + labelColWidth + col * cellWidth;
+      drawCell(doc, x, y, cellWidth, rowHeight, lines, row.bold ?? false);
+    });
     y += rowHeight;
   }
 

@@ -1185,6 +1185,17 @@
       "wind-pressure-label": "Wind pressure",
       "minimal-distance-label": "Cable minimal distance"
     },
+    "conformity-report": {
+      "title": "Conformity Distances Report",
+      "assumptions-title": "Conformity assumptions",
+      "verification-title": "Conformity check",
+      "distance-to-support-label": "Distance to support",
+      "wind-minus-label": "Reversed wind",
+      "lateral-distance-temperature-label": "Lateral distance temperature",
+      "conformities-label": "Conformities",
+      "swinging-angle-label": "Cable swinging angle",
+      "diagram-title": "Conformity diagram"
+    },
     "forest-trenches": {
       "title": "Forest trenches",
       "export-invalid-data": "Export failed: the forest trenches results are missing or incomplete",

@@ -78,6 +78,8 @@ import { StorageService } from '@services/storage/storage.service';
 import { NotificationService } from '@services/notification/notification.service';
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
+import { ConformityReportService } from '@features/studio/obstacles/presentation/services/conformity-report/conformity-report.service';
+import { buildStudyCartouche } from '@shared/pdf/pdf-primitives.helpers';
 import { Task, TaskInputs } from '@services/worker_python/tasks/types';
 
 @Component({
@@ -118,6 +120,7 @@ export class ConformityComponent implements OnDestroy {
   private readonly translocoService = inject(TranslocoService);
   private readonly plotService = inject(PlotService);
   private readonly fileExportService = inject(FileExportService);
+  private readonly conformityReportService = inject(ConformityReportService);
 
   readonly isOpen = input<boolean>(false);
 
@@ -577,6 +580,9 @@ export class ConformityComponent implements OnDestroy {
   /** True while an export is in progress (file picker open or file being written), to prevent double exports. */
   readonly isExporting = signal(false);
 
+  readonly isGeneratingReport = signal(false);
+
+  // Gates both the export and the report
   readonly canExport = computed(() => this.calculatedInputs() !== null && this.exportRules().length > 0);
 
   /** Auto-display results when reopening a saved conformity whose inputs are all present. */
@@ -728,16 +734,72 @@ export class ConformityComponent implements OnDestroy {
     };
   }
 
-  async exportConformity(): Promise<void> {
-    if (this.isExporting()) return;
+  // The displayed results with the obstacle point and form values they come from, null when incomplete
+  private displayedCalculation() {
     const obstacle = this.obstacleData();
     const results = this._conformityResults();
     const inputs = this.calculatedInputs();
     const point = inputs ? (this.positions()[inputs.pointIndex] ?? null) : null;
-    if (!obstacle || !results || !inputs || !point || !this.exportRules().length) {
+    const rules = this.exportRules().map(({ value, label }) => ({ value, label }));
+    if (!obstacle || !results || !inputs || !point || !rules.length) return null;
+    return { obstacle, results, inputs, point, rules };
+  }
+
+  async generateReport(): Promise<void> {
+    if (this.isGeneratingReport()) return;
+    const calculation = this.displayedCalculation();
+    const plot = this._conformityPlotData();
+    if (!calculation || !plot) {
+      this.notificationService.error(this.translocoService.translate('common.failed-to-generate-report'));
+      return;
+    }
+    const { obstacle, results, inputs, point, rules } = calculation;
+    // Read before the first await: the modal can close while the report is being generated
+    const data = {
+      generatedAt: new Date(),
+      cartouche: buildStudyCartouche(this.plotService.study(), this.spanService.section()),
+      obstacle: {
+        name: obstacle.name,
+        typeName: obstacle.type ?? '',
+        pointLabel: this.translocoService.translate('common.point-index-label', { index: inputs.pointIndex + 1 }),
+        spanLabel: this.spanLabel(),
+        referenceSupportLabel: this.referenceSupportLabel(),
+        distanceToRefSupport: point.x,
+        altitude: point.z,
+        distanceToLineAxis: point.y
+      },
+      assumptions: {
+        voltage: this.electricTensionLabel(),
+        windZone: inputs.form.windZone,
+        windMinus: inputs.form.windMinus ?? false,
+        redZonePresence: inputs.form.redZonePresence ?? false,
+        repartitionTemperature: inputs.form.repartitionTemperature,
+        lateralDistanceTemperature: inputs.form.lateralDistanceTemperature
+      },
+      conformityType: this.conformityType(),
+      rules,
+      results,
+      plot,
+      ruleColors: this._ruleColorsByType()
+    };
+    this.isGeneratingReport.set(true);
+    try {
+      const type = obstacle.type ? await this.obstaclesService.getObstacleType(obstacle.type) : undefined;
+      if (type) data.obstacle.typeName = type.obstacle_type_name;
+      await this.conformityReportService.generateReport(data);
+    } finally {
+      this.isGeneratingReport.set(false);
+    }
+  }
+
+  async exportConformity(): Promise<void> {
+    if (this.isExporting()) return;
+    const calculation = this.displayedCalculation();
+    if (!calculation) {
       this.notificationService.error(this.translocoService.translate('studio.conformity.export-invalid-data-error'));
       return;
     }
+    const { obstacle, results, inputs, point, rules } = calculation;
     const section = this.spanService.section();
     const units: ConformityExportUnits = {
       ...CONFORMITY_EXPORT_UNITS,
@@ -745,7 +807,6 @@ export class ConformityComponent implements OnDestroy {
       celsius: this.translocoService.translate(CONFORMITY_EXPORT_UNIT_I18N_KEYS.celsius),
       pascal: this.translocoService.translate(CONFORMITY_EXPORT_UNIT_I18N_KEYS.pascal)
     };
-    const rules = this.exportRules().map(({ value, label }) => ({ value, label }));
     const json = buildConformityExportJson({
       section,
       study: this.plotService.study(),

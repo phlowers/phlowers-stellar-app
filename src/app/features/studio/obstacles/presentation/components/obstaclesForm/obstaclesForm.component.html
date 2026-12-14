@@ -443,10 +443,19 @@
   <app-conformity [isOpen]="isConformityModalOpen()" />
 
   <ng-template #footer>
-    <button app-btn btnStyle="outlined" type="button" data-testid="conformity-report-btn" disabled>
+    <button
+      app-btn
+      btnStyle="outlined"
+      type="button"
+      data-testid="conformity-report-btn"
+      [btnLoading]="conformityRef()?.isGeneratingReport() ?? false"
+      [disabled]="!conformityRef()?.canExport()"
+      (click)="conformityRef()?.generateReport()"
+    >
       <app-icon icon="description" aria-hidden="true" />
       <ng-container>{{ 'common.report' | transloco }}</ng-container>
     </button>
+
     <button
       app-btn
       btnStyle="outlined"
@@ -459,6 +468,7 @@
       <app-icon icon="download" aria-hidden="true" />
       <ng-container>{{ 'common.export' | transloco }}</ng-container>
     </button>
+
     <button
       app-btn
       type="button"
