@@ -29,6 +29,17 @@ const FORMULA_TRIGGER = /^[=+\-@\t\r]/;
 
 const neutralizeFormula = (text: string): string => (FORMULA_TRIGGER.test(text) ? `'${text}` : text);
 
+/**
+ * Identifier of a support in a CSV export: its full number, or its 1-based index when it has none.
+ * Unlike the display label of the PlotSpanService, it is never truncated, so distinct supports stay distinct.
+ */
+export const getSupportExportLabel = (support: { number?: string | null } | undefined, index: number): string =>
+  support?.number ? support.number : String(index + 1);
+
+/** Identifier of the span starting at `index` in a CSV export, e.g. "12 - 13". */
+export const getSpanExportLabel = (supports: ({ number?: string | null } | undefined)[], index: number): string =>
+  `${getSupportExportLabel(supports[index], index)} - ${getSupportExportLabel(supports[index + 1], index + 1)}`;
+
 // The columns shared by both exports, or null when the reference support or a load without guying is missing
 function withoutGuyingColumns(data: VtlGuyingExportData): string[] | null {
   const { load } = VTL_GUYING_EXPORT_NUMBER_FORMATS;

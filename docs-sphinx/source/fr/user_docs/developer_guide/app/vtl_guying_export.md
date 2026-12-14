@@ -40,7 +40,9 @@ jamais traduits et ne dépendent pas de la langue de l'interface.
 | Les deux états | `Export VHL & Haubanage_<étude>_<canton>_<AAAA-MM-JJ>.csv` | Les 9 colonnes ci-dessus, puis `HAUBAN_ALTITUDE`, `HAUBAN_DISTANCE_H`, `HAUBAN_POULIE`, `TENSION_HAUBAN`, `V_AVEC_HAUBANAGE`, `H_AVEC_HAUBANAGE`, `L_AVEC_HAUBANAGE`, `COMMENTAIRE` |
 
 - Le fichier contient une ligne d'en-tête et une ligne de données, écrites par `buildCsv()` (BOM UTF-8, `;`, CRLF).
-- Origine des données : `PORTEE` est le libellé de la portée (`12 - 13`), `SUPPORT` le libellé du support de référence,
+- Origine des données : `PORTEE` est l'identifiant de la portée (`12 - 13`) et `SUPPORT` celui du support de référence, tous deux construits
+  à partir des numéros complets des supports par `getSpanExportLabel()` / `getSupportExportLabel()` (l'index à partir de 1
+  si un support n'a pas de numéro), jamais à partir des libellés d'affichage tronqués à 5 caractères ;
   `TYPE_DE_SUPPORT` le type de support affiché dans le formulaire (donc dans la langue active), `SET_ACCROCHE` et
   `POSITION_ACCROCHE` les `attachmentSet` et `attachmentPosition` du support de référence dans les données du canton
   (vides si absents). Les colonnes `*_SANS_HAUBANAGE` viennent de `vtlWithoutGuying()`, les colonnes de haubanage des

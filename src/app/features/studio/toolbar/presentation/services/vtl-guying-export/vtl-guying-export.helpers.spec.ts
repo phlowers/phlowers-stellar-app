@@ -9,7 +9,9 @@ import {
   buildVtlAndGuyingCsv,
   buildVtlAndGuyingFilename,
   buildVtlWithoutGuyingCsv,
-  buildVtlWithoutGuyingFilename
+  buildVtlWithoutGuyingFilename,
+  getSpanExportLabel,
+  getSupportExportLabel
 } from './vtl-guying-export.helpers';
 import { VtlGuyingExportData } from './vtl-guying-export.interfaces';
 
@@ -141,5 +143,21 @@ describe('export file names', () => {
 
   it('sanitizes the study and section names', () => {
     expect(buildVtlAndGuyingFilename('A/B', 'C:D', date)).toBe('Export VHL & Haubanage_A-B_C-D_2026-12-11.csv');
+  });
+});
+
+describe('support and span identifiers', () => {
+  it('keeps the full support number, without truncation', () => {
+    expect(getSupportExportLabel({ number: 'SUPPORT-0001-A' }, 0)).toBe('SUPPORT-0001-A');
+  });
+
+  it('falls back to the 1-based index when the support has no number', () => {
+    expect(getSupportExportLabel({ number: null }, 2)).toBe('3');
+    expect(getSupportExportLabel(undefined, 0)).toBe('1');
+  });
+
+  it('joins the full numbers of the two supports of a span', () => {
+    expect(getSpanExportLabel([{ number: 'ABCDEF-1' }, { number: 'ABCDEF-2' }, {}], 0)).toBe('ABCDEF-1 - ABCDEF-2');
+    expect(getSpanExportLabel([{ number: 'A' }, {}], 0)).toBe('A - 2');
   });
 });

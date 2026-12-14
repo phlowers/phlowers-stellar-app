@@ -39,7 +39,9 @@ translated and do not depend on the UI language.
 | Both states | `Export VHL & Haubanage_<study>_<section>_<YYYY-MM-DD>.csv` | The 9 columns above, then `HAUBAN_ALTITUDE`, `HAUBAN_DISTANCE_H`, `HAUBAN_POULIE`, `TENSION_HAUBAN`, `V_AVEC_HAUBANAGE`, `H_AVEC_HAUBANAGE`, `L_AVEC_HAUBANAGE`, `COMMENTAIRE` |
 
 - The file holds a header line and one data line, written by `buildCsv()` (UTF-8 BOM, `;`, CRLF).
-- Data sources: `PORTEE` is the span label (`12 - 13`), `SUPPORT` the reference support label, `TYPE_DE_SUPPORT` the support
+- Data sources: `PORTEE` is the span identifier (`12 - 13`) and `SUPPORT` the reference support identifier, both built from the full
+  support numbers by `getSpanExportLabel()` / `getSupportExportLabel()` (the 1-based index when a support has no number),
+  never from the display labels truncated to 5 characters; `TYPE_DE_SUPPORT` the support
   type displayed in the form (so in the active language), `SET_ACCROCHE` and `POSITION_ACCROCHE` the `attachmentSet` and
   `attachmentPosition` of the reference support in the section data (empty when missing). `*_SANS_HAUBANAGE` come from
   `vtlWithoutGuying()`, the guying columns from the form inputs and from `results()`.

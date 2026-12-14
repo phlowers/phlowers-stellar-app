@@ -26,7 +26,7 @@ import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { InputTextModule } from 'primeng/inputtext';
 import { CardComponent } from '@shared/components/atoms/card/card.component';
-import { Task } from '@services/worker_python/tasks/types';
+import { Task, TaskInputs } from '@services/worker_python/tasks/types';
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 import { VtlAndGuying } from '@shared/domain';
 import { SectionService } from '@services/section/section.service';
@@ -45,7 +45,9 @@ import {
   buildVtlAndGuyingCsv,
   buildVtlAndGuyingFilename,
   buildVtlWithoutGuyingCsv,
-  buildVtlWithoutGuyingFilename
+  buildVtlWithoutGuyingFilename,
+  getSpanExportLabel,
+  getSupportExportLabel
 } from '../../services/vtl-guying-export/vtl-guying-export.helpers';
 import { VtlGuyingExportData } from '../../services/vtl-guying-export/vtl-guying-export.interfaces';
 
@@ -278,18 +280,17 @@ export class VhlAndGuyingComponent {
     if (!this.isFormValid()) {
       return;
     }
-    const formValue = this.form.value;
+    const inputs = this.buildGuyingInputs();
+    const contextKey = this.getCalculationContextKey(inputs);
     this.isCalculating.set(true);
     try {
-      const { result, error } = await this.workerPythonService.runTask(Task.calculateGuying, {
-        altitude: formValue.altitude!,
-        horizontalDistance: formValue.horizontalDistance!,
-        hasPulley: formValue.hasPulley ?? false,
-        selectedSpanIndex: formValue.selectedSpan?.index || 0,
-        selectedSupport: formValue.selectedSupport || null
-      });
+      const { result, error } = await this.workerPythonService.runTask(Task.calculateGuying, inputs);
       if (error) {
         this.logger.error(error);
+        return;
+      }
+      // The form edits clear the results: a response computed for other inputs or another section must not restore them
+      if (this.getCalculationContextKey(this.buildGuyingInputs()) !== contextKey) {
         return;
       }
       this.results.set(result);
@@ -297,6 +298,22 @@ export class VhlAndGuyingComponent {
       this.isCalculating.set(false);
     }
   };
+
+  private buildGuyingInputs(): TaskInputs[Task.calculateGuying] {
+    const formValue = this.form.value;
+    return {
+      altitude: formValue.altitude!,
+      horizontalDistance: formValue.horizontalDistance!,
+      hasPulley: formValue.hasPulley ?? false,
+      selectedSpanIndex: formValue.selectedSpan?.index || 0,
+      selectedSupport: formValue.selectedSupport || null
+    };
+  }
+
+  /** Identity of a calculation request: a result only belongs to the section and inputs it was computed from. */
+  private getCalculationContextKey(inputs: TaskInputs[Task.calculateGuying]): string {
+    return JSON.stringify([this.spanService.section()?.uuid, inputs]);
+  }
 
   /**
    * Exports the state without guying as a CSV file. The dialog stays open.
@@ -326,17 +343,19 @@ export class VhlAndGuyingComponent {
     return this.supportOptions().find((o) => o.value === this.form.value.selectedSupport)?.label;
   }
 
-  // Current form state, as read by the CSV exports; the attachment comes from the section data of the reference support
+  // Current form state, as read by the CSV exports; the attachment comes from the section data of the reference support.
+  // The span and support identifiers use the full support numbers, not the truncated display labels.
   private buildExportData(): VtlGuyingExportData {
     const formValue = this.form.value;
     const results = this.results();
     const vtl = this.vtlWithoutGuying();
+    const supports = this.spanService.section()?.supports ?? [];
     const spanIndex = formValue.selectedSpan?.index ?? 0;
     const supportIndex = formValue.selectedSupport === 'LEFT' ? spanIndex : spanIndex + 1;
-    const support = formValue.selectedSupport ? this.spanService.section()?.supports[supportIndex] : undefined;
+    const support = formValue.selectedSupport ? supports[supportIndex] : undefined;
     return {
-      guyingSpan: this.selectedSpanLabel() ?? '',
-      referenceSupport: this.referenceSupportLabel() ?? '',
+      guyingSpan: formValue.selectedSpan ? getSpanExportLabel(supports, spanIndex) : '',
+      referenceSupport: formValue.selectedSupport ? getSupportExportLabel(support, supportIndex) : '',
       supportType: this.supportType() ?? '',
       attachmentSet: support?.attachmentSet ?? null,
       attachmentPosition: support?.attachmentPosition ?? null,

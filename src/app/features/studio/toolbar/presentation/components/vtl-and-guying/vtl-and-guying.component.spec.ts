@@ -261,6 +261,60 @@ describe('VhlAndGuyingComponent', () => {
     expect(component.results()).toEqual(mockResult);
   });
 
+  describe('response computed for outdated inputs', () => {
+    const staleResult = {
+      tensionInGuy: 1,
+      guyAngle: 2,
+      chargeVUnderConsole: 3,
+      chargeHUnderConsole: 4,
+      chargeLIfPulley: 5
+    };
+
+    const fillForm = (): void => {
+      component.form.controls.altitude.setValue(10);
+      component.form.controls.horizontalDistance.setValue(5);
+      component.form.controls.selectedSpan.setValue({ index: 0, uuid: 'span-uuid-1' });
+      component.form.controls.selectedSupport.setValue('LEFT');
+    };
+
+    const calculateWhileEditing = async (edit: () => void): Promise<void> => {
+      let resolveTask!: (value: unknown) => void;
+      mockWorkerPythonService.runTask.mockReturnValueOnce(new Promise((resolve) => (resolveTask = resolve)) as never);
+      fillForm();
+
+      const calculation = component.onCalculate();
+      edit();
+      resolveTask({ result: staleResult, error: null, diagnostics: [] });
+      await calculation;
+    };
+
+    it.each([
+      ['the pulley setting', () => component.form.controls.hasPulley.setValue(true)],
+      ['the altitude', () => component.form.controls.altitude.setValue(20)],
+      ['the horizontal distance', () => component.form.controls.horizontalDistance.setValue(50)],
+      ['the reference support', () => component.form.controls.selectedSupport.setValue('RIGHT')]
+    ])('should drop the response when %s is edited during the calculation', async (_label, edit) => {
+      await calculateWhileEditing(edit);
+
+      expect(component.results()).toBeNull();
+      expect(component.isCalculating()).toBe(false);
+    });
+
+    it('should drop the response when the section changes during the calculation', async () => {
+      await calculateWhileEditing(() =>
+        mockSpanService.section.set({ uuid: 'other-section', supports: [{ chainV: true }, { chainV: false }] } as never)
+      );
+
+      expect(component.results()).toBeNull();
+    });
+
+    it('should keep the response when the inputs are unchanged', async () => {
+      await calculateWhileEditing(() => undefined);
+
+      expect(component.results()).toEqual(staleResult);
+    });
+  });
+
   it('should not calculate when inputs are missing', async () => {
     component.form.controls.altitude.setValue(null);
     component.form.controls.horizontalDistance.setValue(5);
@@ -366,8 +420,8 @@ describe('VhlAndGuyingComponent', () => {
       mockSpanService.section.set({
         name: 'Section B',
         supports: [
-          { chainV: true, attachmentSet: 2, attachmentPosition: 'left' },
-          { chainV: false, attachmentSet: 3, attachmentPosition: 'right' }
+          { number: 'S1', chainV: true, attachmentSet: 2, attachmentPosition: 'left' },
+          { number: 'S2', chainV: false, attachmentSet: 3, attachmentPosition: 'right' }
         ]
       } as never);
       component.form.controls.selectedSpan.setValue({ index: 0, uuid: 'span-uuid-1' });
@@ -432,10 +486,29 @@ describe('VhlAndGuyingComponent', () => {
 
       const { content, filename, options } = savedFile();
       expect(filename).toMatch(/^Export VHL Sans Haubanage_Study A_Section B_\d{4}-\d{2}-\d{2}\.csv$/);
-      expect(content.split('\r\n')[1]).toBe('Span 1;1;Suspension;2;left;10;15;5;30');
+      expect(content.split('\r\n')[1]).toBe('S1 - S2;S1;Suspension;2;left;10;15;5;30');
       expect(options).toMatchObject({ mimeType: 'text/csv;charset=utf-8' });
       expect(closeToolSpy).not.toHaveBeenCalled();
       expect(mockNotificationService.error).not.toHaveBeenCalled();
+    });
+
+    it('identifies the span and the support by their full numbers, not by the truncated display labels', async () => {
+      selectReferenceSupport();
+      mockSpanService.section.update(
+        (section) =>
+          ({
+            ...section,
+            supports: [
+              { ...section!.supports[0], number: 'SUPPORT-0001-A' },
+              { ...section!.supports[1], number: 'SUPPORT-0001-B' }
+            ]
+          }) as never
+      );
+      component.form.controls.selectedSupport.setValue('RIGHT');
+
+      await component.onExportVhl();
+
+      expect(savedFile().content.split('\r\n')[1]).toMatch(/^SUPPORT-0001-A - SUPPORT-0001-B;SUPPORT-0001-B;/);
     });
 
     it('saves both states and keeps the dialog open', async () => {
@@ -447,7 +520,7 @@ describe('VhlAndGuyingComponent', () => {
 
       const { content, filename } = savedFile();
       expect(filename).toMatch(/^Export VHL & Haubanage_Study A_Section B_\d{4}-\d{2}-\d{2}\.csv$/);
-      expect(content.split('\r\n')[1]).toBe('Span 1;1;Suspension;2;left;10;15;5;30;-10;500;NON;4811,3;500;0;0;A note');
+      expect(content.split('\r\n')[1]).toBe('S1 - S2;S1;Suspension;2;left;10;15;5;30;-10;500;NON;4811,3;500;0;0;A note');
       expect(closeToolSpy).not.toHaveBeenCalled();
     });
 
