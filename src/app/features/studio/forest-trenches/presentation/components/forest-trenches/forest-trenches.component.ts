@@ -602,7 +602,7 @@ export class ForestTrenchesComponent implements OnDestroy {
       });
     } catch (error) {
       this.logger.error('Forest trenches points export failed', error);
-      this.notificationService.error(this.translocoService.translate('studio.forest-trenches.export-failed'));
+      this.notificationService.error(this.translocoService.translate('common.export-failed'));
     } finally {
       this.isExporting.set(false);
     }

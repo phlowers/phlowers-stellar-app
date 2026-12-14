@@ -30,6 +30,8 @@ les utilise.
 | `HangingTableReportService` | `HangingTableComponent` | Portrait uniquement | `drawTable()` |
 | `VtlGuyingReportService` | `VtlAndGuyingComponent` | Portrait uniquement, avec une image de schéma | — |
 
+Les exports CSV de la même boîte de dialogue sont décrits dans {doc}`vtl_guying_export`.
+
 Les services de rapport se trouvent dans `src/app/features/studio/toolbar/presentation/services/<name>-report/`,
 répartis en `*.service.ts`, `*.helpers.ts` (dessin des pages), `*.constantes.ts` (métriques et clés
 d'étiquettes) et `*.interfaces.ts` (données et étiquettes).

@@ -59,7 +59,7 @@
             type="button"
             (click)="onExportVhl()"
             class="vtl-guying__export-btn"
-            [disabled]="true"
+            [disabled]="!hasReferenceSupport() || isExporting()"
             data-testid="export-vtl-btn"
           >
             <app-icon icon="download" />
@@ -253,7 +253,14 @@
       <app-icon icon="picture_as_pdf" aria-hidden="true" />
       <ng-container>{{ 'common.report' | transloco }}</ng-container>
     </button>
-    <button [disabled]="true" app-btn type="button" btnSize="m" (click)="onExport()" data-testid="export-dialog-btn">
+    <button
+      [disabled]="!results() || isExporting()"
+      app-btn
+      type="button"
+      btnSize="m"
+      (click)="onExport()"
+      data-testid="export-dialog-btn"
+    >
       <app-icon icon="download" aria-hidden="true" />
       <span>{{ 'common.export' | transloco }}</span>
     </button>
