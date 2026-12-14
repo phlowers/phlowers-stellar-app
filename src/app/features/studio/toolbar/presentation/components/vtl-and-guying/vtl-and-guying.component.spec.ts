@@ -520,7 +520,9 @@ describe('VhlAndGuyingComponent', () => {
 
       const { content, filename } = savedFile();
       expect(filename).toMatch(/^Export VHL & Haubanage_Study A_Section B_\d{4}-\d{2}-\d{2}\.csv$/);
-      expect(content.split('\r\n')[1]).toBe('S1 - S2;S1;Suspension;2;left;10;15;5;30;-10;500;NON;4811,3;500;0;0;A note');
+      expect(content.split('\r\n')[1]).toBe(
+        'S1 - S2;S1;Suspension;2;left;10;15;5;30;-10;500;NON;4811,3;500;0;0;A note'
+      );
       expect(closeToolSpy).not.toHaveBeenCalled();
     });
 
