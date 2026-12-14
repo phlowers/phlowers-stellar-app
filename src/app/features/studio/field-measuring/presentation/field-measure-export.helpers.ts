@@ -8,7 +8,7 @@
 import { Section, Study } from '@shared/domain';
 import { GetSectionOutput } from '@services/worker_python/tasks/types';
 import { TranslocoService } from '@jsverse/transloco';
-import { FieldMeasure, PapotoResult } from '../domain/types';
+import { FieldMeasure, PapotoResult, PepResult } from '../domain/types';
 import { formatSpanLabel, getActiveParameterOutput, readNumber } from './helpers';
 import {
   formatRfc9557,
@@ -28,6 +28,7 @@ import {
 } from './components/calculus-setting/tangent-aiming-common/tangent-aiming-common.constantes';
 import {
   PAPOTO_VALIDITY_CRITERION_PERCENT,
+  PEP_VALIDITY_CRITERION_PERCENT,
   PARAMETER_CALCULATION_METHOD_TRANSLATION_KEYS,
   SEASON_EXPORT_KEYS,
   TANGENT_AIMING_VALIDITY_CRITERION_PERCENT,
@@ -231,8 +232,8 @@ export const buildTemperatureCalculationExport = (
   };
 };
 
-/** Builds the `intermediateParameters` and `calculatedParameter` blocks shared by PAPOTO and PEP results. */
-const buildResultExport = (result: PapotoResult | null | undefined) => ({
+/** Builds the `intermediateParameters` and `calculatedParameter` blocks for PAPOTO results. */
+const buildPapotoResultExport = (result: PapotoResult | null | undefined) => ({
   intermediateParameters: createValueUnit(
     {
       p12: result?.parameter_1_2 ?? null,
@@ -270,7 +271,7 @@ const buildPapotoMethodExport = (measureData: FieldMeasure, litData: GetSectionO
       { VG: measureData.VL, V1: measureData.V1, V2: measureData.V2, V3: measureData.V3, VD: measureData.VR },
       GRADE_EXPORT_UNIT
     ),
-    ...buildResultExport(papoto)
+    ...buildPapotoResultExport(papoto)
   };
 };
 
@@ -323,6 +324,24 @@ const buildTangentialSightsMethodExport = (
   };
 };
 
+/** Builds the `intermediateParameters` and `calculatedParameter` blocks for PEP results. */
+const buildPepResultExport = (result: PepResult | null | undefined) => ({
+  intermediateParameters: createValueUnit(
+    {
+      p1: result?.parameter_1 ?? null,
+      p2: result?.parameter_2 ?? null,
+      p3: result?.parameter_3 ?? null
+    },
+    'm'
+  ),
+  calculatedParameter: result
+    ? {
+        parameter: createUncertainValueUnit(result.parameter, 'm', result.uncertainty),
+        criterion: { threshold: PEP_VALIDITY_CRITERION_PERCENT, unit: '%' as const, status: result.checkValidity }
+      }
+    : undefined
+});
+
 /** Builds the PEP method export block from raw inputs and the PEP result. */
 const buildPepMethodExport = (measureData: FieldMeasure): PepMethodExport => ({
   sightsDeltaLength: createValueUnit(measureData.lengthBetweenSightGD, 'm'),
@@ -335,7 +354,7 @@ const buildPepMethodExport = (measureData: FieldMeasure): PepMethodExport => ({
     { Y1: measureData.ySight1, Y2: measureData.ySight2, Y3: measureData.ySight3 },
     'm'
   ),
-  ...buildResultExport(measureData.outputs.pep)
+  ...buildPepResultExport(measureData.outputs.pep)
 });
 
 /**

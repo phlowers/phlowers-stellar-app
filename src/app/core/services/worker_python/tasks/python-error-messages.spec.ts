@@ -57,7 +57,12 @@ describe('formatPythonError', () => {
                 'The target cannot be reached: it needs less than {{ lowerBound }}.',
               'shared.python-errors.estimation-warning': 'The existing load on the estimated span was ignored.',
               'shared.python-errors.conformity-input-error': 'The conformity inputs are missing or invalid.',
-              'shared.python-errors.engine-config-warning': 'Hidden engine options were modified.'
+              'shared.python-errors.engine-config-warning': 'Hidden engine options were modified.',
+              'shared.python-errors.pep-point-out-of-span-error':
+                'The PEP measured points must be strictly inside the span.',
+              'shared.python-errors.pep-point-near-support-error': 'A PEP measured point is too close to a support.',
+              'shared.python-errors.pep-parameter-out-of-range-error':
+                'The calculated PEP parameter is outside the accepted range.'
             }
           },
           translocoConfig: {
@@ -95,7 +100,10 @@ describe('formatPythonError', () => {
     [PythonErrorCode.EstimationWarning, 'The existing load on the estimated span was ignored.'],
     [PythonErrorCode.ObstacleNotFoundError, 'The obstacle is not registered in the calculation engine.'],
     [PythonErrorCode.ConformityInputError, 'The conformity inputs are missing or invalid.'],
-    [PythonErrorCode.EngineConfigWarning, 'Hidden engine options were modified.']
+    [PythonErrorCode.EngineConfigWarning, 'Hidden engine options were modified.'],
+    [PythonErrorCode.PepPointOutOfSpanError, 'The PEP measured points must be strictly inside the span.'],
+    [PythonErrorCode.PepPointNearSupportError, 'A PEP measured point is too close to a support.'],
+    [PythonErrorCode.PepParameterOutOfRangeError, 'The calculated PEP parameter is outside the accepted range.']
   ])('should return the localized message for %s', (code, expected) => {
     expect(formatPythonError(code, translocoService)).toBe(expected);
   });

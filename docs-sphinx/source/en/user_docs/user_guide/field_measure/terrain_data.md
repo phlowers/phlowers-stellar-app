@@ -136,7 +136,7 @@ Only the **displayed** tab is checked: to check another tab, display it. In the 
 For the **Tangent aiming** method, `methodName` is `VISEES_TANGENTES` and `subMethodName` is `SUPPORT`, `INTERIEUR` or `EXTERIEUR`. The calculated parameter comes with its criterion (`threshold`: 0.5% for PAPOTO, 1% for tangent aiming; `status`: criterion met or not). The left support is exported with the label displayed in the form.
 
 ```{note}
-The **PEP** method is not available yet: its export will be added with the method.
+For the **PEP** method, the `parameterCalculation` block contains the left support, the span length and elevation difference, the three measured points (X and Y), the parameters 1, 2 and 3 and the calculated parameter with its criterion (`threshold`: 0.5%). Without a calculated result, the parameters are exported empty.
 ```
 
 ## Tips

@@ -492,3 +492,15 @@ class PoseTableInputs:
     stepTemperature: float
     baseTemperature: float
     numberValues: int
+
+
+@dataclass
+class PepInputs:
+    spanLength: float
+    elevationDifference: float
+    x1: float
+    z1: float
+    x2: float
+    z2: float
+    x3: float
+    z3: float

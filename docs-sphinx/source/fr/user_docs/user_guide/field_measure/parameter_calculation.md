@@ -21,7 +21,7 @@ Trois méthodes sont disponibles dans un sélecteur radio :
 
 - **PEP**
   - Calcule le paramètre à partir des positions de trois visées sur le câble, mesurées avec un télémètre laser
-  - Voir [Mesure PEP](#mesure-pep) ci-dessous. Le résultat est actuellement une valeur **simulée**, le moteur de calcul n'implémentant pas encore PEP
+  - Voir [Mesure PEP](#mesure-pep) ci-dessous. Le résultat est calculé par le moteur de calcul
 
 ## Configuration de la mesure PAPOTO
 
@@ -128,9 +128,9 @@ La méthode PEP n'est utilisable que si la distance entre les points sur le câb
 
 Les champs numériques valent **0** par défaut. Le bouton **Calculer** est désactivé tant que le support de gauche est vide ou qu'une valeur est hors bornes.
 
-La section **Résultats** (paramètre, incertitude, paramètres 1-2, 2-3 et 1-3, critère 0,5 % avec son icône ✓/✗) est masquée jusqu'au clic sur **Calculer**. Modifier une entrée PEP la masque de nouveau et efface le résultat précédent. Les champs restent modifiables après le calcul.
+La section **Résultats** (paramètre, incertitude, paramètres 1-2, 2-3 et 1-3, critère 0,5 % avec son icône ✓/✗) est masquée jusqu'au clic sur **Calculer**. Si le calcul échoue (un X mesuré sur un support ou hors de la portée, un point trop proche d'un support, ou un paramètre hors de 20 à 4000 m), un message d'erreur s'affiche et aucun résultat n'est montré. Modifier une entrée PEP masque de nouveau les résultats et efface le résultat précédent. Les champs restent modifiables après le calcul.
 
-Toute modification d'une entrée PEP peut être enregistrée. Le résultat PEP est disponible pour l'onglet **Paramètre à 15 °C sans vent** en mode « auto ». Le rapport et l'export d'une mesure ne sont pas encore disponibles avec PEP.
+Toute modification d'une entrée PEP peut être enregistrée. Le résultat PEP est disponible pour l'onglet **Paramètre à 15 °C sans vent** en mode « auto ». Une fois la mesure enregistrée avec des entrées PEP valides, le rapport et l'export de la mesure sont disponibles, comme pour les autres méthodes ; sans résultat calculé, les champs de résultat restent vides.
 
 ## Étape suivante
 

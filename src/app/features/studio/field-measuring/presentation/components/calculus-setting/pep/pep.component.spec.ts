@@ -6,18 +6,33 @@ import { Dialog } from 'primeng/dialog';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { PepComponent } from './pep.component';
-import { PEP_MOCK_RESULT } from './pep.constantes';
 import { createTestMeasureData } from '@features/studio/field-measuring/presentation/helpers';
 import { PlotService } from '@services/plot/plot.service';
 import { PlotSpanService } from '@services/plot/plot-span.service';
-import { FieldMeasure } from '@features/studio/field-measuring/domain/types';
+import { FieldMeasure, PepResult } from '@features/studio/field-measuring/domain/types';
 
 import { TranslocoTestingModule } from '@jsverse/transloco';
+import { WorkerPythonService } from '@services/worker_python/worker-python.service';
+import { PythonErrorCode, Task } from '@services/worker_python/tasks/types';
+import { LoggerService } from '@core/services/logger/logger.service';
+import { NotificationService } from '@core/services/notification/notification.service';
+
+const PEP_RESULT: PepResult = {
+  parameter: 2000,
+  uncertainty: 5,
+  parameter_1: 1990,
+  parameter_2: 2010,
+  parameter_3: 2000,
+  checkValidity: true
+};
 
 describe('Pep component', () => {
   let fixture: ComponentFixture<PepComponent>;
   let componentRef: ComponentRef<PepComponent>;
   let component: PepComponent;
+  let workerPythonServiceMock: vi.Mocked<WorkerPythonService>;
+  const logger = { error: vi.fn() };
+  const notification = { error: vi.fn() };
 
   const getByTestId = (testId: string): HTMLElement | null =>
     fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
@@ -31,6 +46,11 @@ describe('Pep component', () => {
   };
 
   beforeEach(async () => {
+    vi.clearAllMocks();
+    workerPythonServiceMock = {
+      runTask: vi.fn().mockResolvedValue({ result: PEP_RESULT, error: null, diagnostics: [] })
+    } as unknown as vi.Mocked<WorkerPythonService>;
+
     await TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
@@ -56,7 +76,10 @@ describe('Pep component', () => {
           useValue: {
             litData: signal({ output_parameters: { span_length: [100, 150, 200], elevation: [5.5, 10.75, -3.25] } })
           }
-        }
+        },
+        { provide: WorkerPythonService, useValue: workerPythonServiceMock },
+        { provide: LoggerService, useValue: logger },
+        { provide: NotificationService, useValue: notification }
       ]
     }).compileComponents();
 
@@ -121,9 +144,9 @@ describe('Pep component', () => {
     expect(getByTestId('pep-length-input')?.closest('.pep__form')?.textContent).toContain('150');
   });
 
-  it('should follow the left support and invalidate the previous result when it changes (RG.PEP.SUP.1)', () => {
-    component.calculate();
-    expect(component.measureData().outputs.pep).toEqual(PEP_MOCK_RESULT);
+  it('should follow the left support and invalidate the previous result when it changes (RG.PEP.SUP.1)', async () => {
+    await component.calculate();
+    expect(component.measureData().outputs.pep).toEqual(PEP_RESULT);
 
     component.updateField('pepLeftSupport', '0');
     fixture.detectChanges();
@@ -168,15 +191,16 @@ describe('Pep component', () => {
     );
   });
 
-  it('should disable the calculate button without left support (RG.PEP.CAL-BNT.1)', () => {
+  it('should disable the calculate button without left support (RG.PEP.CAL-BNT.1)', async () => {
     setMeasure({ pepLeftSupport: null });
     expect((getByTestId('pep-calculate-btn') as HTMLButtonElement).disabled).toBe(true);
-    component.calculate();
+    await component.calculate();
+    expect(workerPythonServiceMock.runTask).not.toHaveBeenCalled();
     expect(component.measureData().outputs.pep).toBeNull();
   });
 
   it('should hide the results of a stored result when the form is invalid', () => {
-    setMeasure({ xSight2: -1, outputs: { ...createTestMeasureData().outputs, pep: PEP_MOCK_RESULT } });
+    setMeasure({ xSight2: -1, outputs: { ...createTestMeasureData().outputs, pep: PEP_RESULT } });
     expect(getByTestId('pep-parameter')).toBeNull();
   });
 
@@ -195,8 +219,8 @@ describe('Pep component', () => {
     expect(calculated('lengthBetweenSightGD-calculated').textContent).toContain('-');
   });
 
-  it('should render the results as read-only text with no input (RG.PEP.PAR-RES.2)', () => {
-    component.calculate();
+  it('should render the results as read-only text with no input (RG.PEP.PAR-RES.2)', async () => {
+    await component.calculate();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.pep__results')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.pep__results input')).toBeNull();
@@ -219,31 +243,33 @@ describe('Pep component', () => {
     expect(getByTestId('pep-parameter')).toBeNull();
   });
 
-  it('should show the results on calculate, keeping the inputs editable (RG.PEP.CAL-BNT.2, PAR/INC/P*-RES.1)', () => {
+  it('should show the results on calculate, keeping the inputs editable (RG.PEP.CAL-BNT.2, PAR/INC/P*-RES.1)', async () => {
     (getByTestId('pep-calculate-btn') as HTMLButtonElement).click();
+    await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(component.measureData().outputs.pep).toEqual(PEP_MOCK_RESULT);
+    expect(component.measureData().outputs.pep).toEqual(PEP_RESULT);
     expect(getByTestId('pep-parameter')?.textContent?.trim()).toContain('2,000');
     expect(getByTestId('pep-uncertainty')?.textContent?.trim()).toContain('5.0');
-    expect(getByTestId('pep-parameter-1-2')?.textContent?.trim()).toContain('1,990');
-    expect(getByTestId('pep-parameter-2-3')?.textContent?.trim()).toContain('2,010');
-    expect(getByTestId('pep-parameter-1-3')?.textContent?.trim()).toContain('2,000');
+    expect(getByTestId('pep-parameter-1')?.textContent?.trim()).toContain('1,990');
+    expect(getByTestId('pep-parameter-2')?.textContent?.trim()).toContain('2,010');
+    expect(getByTestId('pep-parameter-3')?.textContent?.trim()).toContain('2,000');
     expect((getByTestId('pep-x-sight-1-input') as HTMLInputElement).disabled).toBe(false);
   });
 
   it('should show the criterion as met or not met with its icon (RG.PEP.CRI-RES.1/3)', () => {
-    setMeasure({ outputs: { ...createTestMeasureData().outputs, pep: { ...PEP_MOCK_RESULT, checkValidity: true } } });
+    setMeasure({ outputs: { ...createTestMeasureData().outputs, pep: { ...PEP_RESULT, checkValidity: true } } });
     expect(getByTestId('pep-criterion')?.textContent).toContain('common.yes');
     expect(getByTestId('pep-criterion')?.querySelector('.criterion-ok')).toBeTruthy();
 
-    setMeasure({ outputs: { ...createTestMeasureData().outputs, pep: { ...PEP_MOCK_RESULT, checkValidity: false } } });
+    setMeasure({ outputs: { ...createTestMeasureData().outputs, pep: { ...PEP_RESULT, checkValidity: false } } });
     expect(getByTestId('pep-criterion')?.textContent).toContain('common.no');
     expect(getByTestId('pep-criterion')?.querySelector('.criterion-ko')).toBeTruthy();
   });
 
-  it('should hide the results when an input is modified or invalid', () => {
-    component.calculate();
+  it('should hide the results when an input is modified or invalid', async () => {
+    await component.calculate();
+    fixture.detectChanges();
     fixture.detectChanges();
     expect(getByTestId('pep-parameter')).toBeTruthy();
 
@@ -255,9 +281,106 @@ describe('Pep component', () => {
     expect(getByTestId('pep-parameter')).toBeNull();
   });
 
-  it('should not calculate an invalid form', () => {
+  it('should not calculate an invalid form', async () => {
     component.updateField('ySight3', 1000.01);
-    component.calculate();
+    await component.calculate();
+    expect(workerPythonServiceMock.runTask).not.toHaveBeenCalled();
     expect(component.measureData().outputs.pep).toBeNull();
+  });
+
+  describe('calculation', () => {
+    const failWith = (code: PythonErrorCode | null) =>
+      workerPythonServiceMock.runTask.mockResolvedValue({
+        result: null,
+        error: 'CALCULATION_ERROR',
+        diagnostics: code ? [{ code, severity: 'error', origin: 'exception', rawText: 'raw' }] : []
+      } as never);
+
+    it('should run Task.calculatePep with the span and the three sights', async () => {
+      setMeasure({
+        lengthBetweenSightGD: 466.07,
+        elevationDifferenceBetweenSightGD: -1.56,
+        xSight1: 198.33,
+        ySight1: -13.29,
+        xSight2: 205.04,
+        ySight2: -13.44,
+        xSight3: 298.82,
+        ySight3: -12.88
+      });
+      await component.calculate();
+
+      expect(workerPythonServiceMock.runTask).toHaveBeenCalledWith(Task.calculatePep, {
+        spanLength: 466.07,
+        elevationDifference: -1.56,
+        x1: 198.33,
+        z1: -13.29,
+        x2: 205.04,
+        z2: -13.44,
+        x3: 298.82,
+        z3: -12.88
+      });
+    });
+
+    it.each([
+      [PythonErrorCode.PepPointOutOfSpanError, 'shared.python-errors.pep-point-out-of-span-error'],
+      [PythonErrorCode.PepPointNearSupportError, 'shared.python-errors.pep-point-near-support-error'],
+      [PythonErrorCode.PepParameterOutOfRangeError, 'shared.python-errors.pep-parameter-out-of-range-error']
+    ])('should toast the localized message of %s and show no result', async (code, key) => {
+      failWith(code);
+      await component.calculate();
+      fixture.detectChanges();
+
+      expect(notification.error).toHaveBeenCalledWith(key);
+      expect(logger.error).toHaveBeenCalled();
+      expect(component.measureData().outputs.pep).toBeNull();
+      expect(getByTestId('pep-parameter')).toBeNull();
+      expect(component.isCalculating()).toBe(false);
+    });
+
+    it('should toast the generic message when the error has no known code', async () => {
+      failWith(null);
+      await component.calculate();
+
+      expect(notification.error).toHaveBeenCalledWith('common.error-occurred-label');
+      expect(component.measureData().outputs.pep).toBeNull();
+    });
+
+    it('should toast the generic message and stop loading when the task is rejected', async () => {
+      workerPythonServiceMock.runTask.mockRejectedValue(new Error('worker not ready'));
+      await component.calculate();
+
+      expect(notification.error).toHaveBeenCalledWith('common.error-occurred-label');
+      expect(logger.error).toHaveBeenCalled();
+      expect(component.isCalculating()).toBe(false);
+    });
+
+    it('should ignore a result computed for inputs edited during the calculation', async () => {
+      let resolveTask!: (value: unknown) => void;
+      workerPythonServiceMock.runTask.mockReturnValue(new Promise((resolve) => (resolveTask = resolve)) as never);
+
+      const calculation = component.calculate();
+      component.updateField('xSight1', 12);
+      resolveTask({ result: PEP_RESULT, error: null, diagnostics: [] });
+      await calculation;
+
+      expect(component.measureData().outputs.pep).toBeNull();
+      expect(component.isCalculating()).toBe(false);
+    });
+
+    it('should disable the button and flag the results as busy while calculating', async () => {
+      let resolveTask!: (value: unknown) => void;
+      workerPythonServiceMock.runTask.mockReturnValue(new Promise((resolve) => (resolveTask = resolve)) as never);
+
+      const calculation = component.calculate();
+      fixture.detectChanges();
+      expect((getByTestId('pep-calculate-btn') as HTMLButtonElement).disabled).toBe(true);
+      expect(fixture.nativeElement.querySelector('output').getAttribute('aria-busy')).toBe('true');
+
+      resolveTask({ result: PEP_RESULT, error: null, diagnostics: [] });
+      await calculation;
+      fixture.detectChanges();
+      expect((getByTestId('pep-calculate-btn') as HTMLButtonElement).disabled).toBe(false);
+      expect(fixture.nativeElement.querySelector('output').getAttribute('aria-busy')).toBe('false');
+    });
   });
 });

@@ -59,6 +59,15 @@ const papotoResult = {
   checkValidity: true
 };
 
+const pepResult = {
+  parameter: 1234.4,
+  uncertainty: 5.4,
+  parameter_1: 1200.1,
+  parameter_2: 1210.2,
+  parameter_3: 1220.3,
+  checkValidity: true
+};
+
 const tangentResult = { parameter: 900.6, uncertainty: 3.2, criterion: 1, checkValidity: false };
 
 const measure = (overrides: Partial<FieldMeasure> = {}): FieldMeasure =>
@@ -376,12 +385,12 @@ describe('field-measure-report helpers', () => {
       expect(findItem(rows, `${LABEL_KEYS.sightX}:{"index":3}`)).toBeDefined();
       expect(findItem(rows, LABEL_KEYS.parameter)?.value).toBe('-');
       expect(findItem(rows, LABEL_KEYS.criterion)).toMatchObject({ value: '-', status: undefined });
-      expect(findItem(rows, LABEL_KEYS.parameter23)?.value).toBe('-');
+      expect(findItem(rows, LABEL_KEYS.parameter2)?.value).toBe('-');
     });
 
     it('should report the PEP result when it is calculated', () => {
       const rows = buildParameterCalculationRows(
-        measure({ calculationMethod: 'pep', outputs: { ...measure().outputs, pep: papotoResult } }),
+        measure({ calculationMethod: 'pep', outputs: { ...measure().outputs, pep: pepResult } }),
         section,
         litData,
         translocoService
@@ -390,9 +399,9 @@ describe('field-measure-report helpers', () => {
       expect(findItem(rows, LABEL_KEYS.parameter)?.value).toBe('1234 m');
       expect(findItem(rows, LABEL_KEYS.uncertainty)?.value).toBe('5 m');
       expect(findItem(rows, LABEL_KEYS.criterion)).toMatchObject({ status: true });
-      expect(findItem(rows, LABEL_KEYS.parameter12)?.value).toBe('1200 m');
-      expect(findItem(rows, LABEL_KEYS.parameter23)?.value).toBe('1210 m');
-      expect(findItem(rows, LABEL_KEYS.parameter13)?.value).toBe('1220 m');
+      expect(findItem(rows, LABEL_KEYS.parameter1)?.value).toBe('1200 m');
+      expect(findItem(rows, LABEL_KEYS.parameter2)?.value).toBe('1210 m');
+      expect(findItem(rows, LABEL_KEYS.parameter3)?.value).toBe('1220 m');
     });
 
     it.each([

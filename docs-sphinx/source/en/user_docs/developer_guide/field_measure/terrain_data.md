@@ -124,7 +124,7 @@ All fields are mandatory and checked for range:
 
 **Export and report:** both buttons are enabled only when `canReportOrExport()` is true: the global form (`isGlobalFormValid`: name, span, longitude, latitude, altitude, azimuth) valid, the displayed tab valid (`isTerrainDataValid`, `isParameterCalculationValid`, `isTemperatureCalculationValid` or `isParameter15CValid`, the other tabs are ignored) and no unsaved change (`isSaved`: same calculation method as the last saved snapshot and no edited input, see `hasEditedInputs`).
 
-- `isParameterCalculationValid` delegates to `TANGENT_AIMING_MODES[method].isDataValid` for the three tangent aiming variants, to `isPapotoDataValid` for PAPOTO, and is always true for the PEP placeholder.
+- `isParameterCalculationValid` delegates to `TANGENT_AIMING_MODES[method].isDataValid` for the three tangent aiming variants, to `isPapotoDataValid` for PAPOTO, to `isPepDataValid` for PEP (a calculated result is not required, as for the other methods).
 - `isParameter15CValid` is always true in `auto` mode (the tab has no editable input) and uses `isManual15CDataValid` in `manual` mode.
 - While the buttons are disabled, `reportExportBlockedReason()` computes the message displayed in the footer (`data-testid="report-export-blocked-reason"`), built from the `field-measuring.report.blocked-invalid-global`, `blocked-invalid-tabs` and `blocked-unsaved` keys.
 
@@ -155,12 +155,12 @@ All fields are mandatory and checked for range:
   - `leftSupport` is the support number shown by the form: the PAPOTO label as stored, or for tangent aiming the number resolved from the stored support index (`buildSpanSupportOptions`).
   - Tangent aiming exports `methodName: "VISEES_TANGENTES"` and `subMethodName` `SUPPORT` / `EXTERIEUR` / `INTERIEUR`. The `tangentialSights` block reads the fields of the retained variant through `TANGENT_AIMING_REPORT_CONFIGS`. In the Support variant the entered distance is exported as `leftSupportMeasures.verticalDistance` (no left vertical angle); the other variants export `horizontalDistance` and `verticalAngle`.
   - `calculatedParameter.criterion` is `{ threshold, unit: "%", status }`, with `threshold` = `0.5` for PAPOTO and `1` for tangent aiming (`PAPOTO_VALIDITY_CRITERION_PERCENT`, `TANGENT_AIMING_VALIDITY_CRITERION_PERCENT`). It is absent while the method is not calculated.
-  - The PEP block is still a placeholder.
+  - PEP exports `methodName` (the PEP label) and the `pep` block: `sightsDeltaLength` and `sightsDeltaElevation`, `horizontalDistances` (`X1` to `X3`), `verticalDistances` (`Y1` to `Y3`), `intermediateParameters` (`p1`, `p2`, `p3`) and `calculatedParameter` with its `criterion` (`threshold` = `0.5`, `PEP_VALIDITY_CRITERION_PERCENT`). `calculatedParameter` is absent while PEP is not calculated. `leftSupport` is the support number shown by the PEP form (`getPepLeftSupportLabel`).
 
 ### Report
 
 - **Handler**: `FieldMeasuringComponent.onReport()`
-- **Condition**: enabled when `canReportOrExport()` (all calculation methods, including tangent aiming)
+- **Condition**: enabled when `canReportOrExport()` (all calculation methods, including tangent aiming and PEP)
 - **Output**: A4 portrait PDF (jsPDF, Nunito font): study / section cartouche then one paragraph per tab. Only the retained parameter calculation method (and sub-method) and the values of the retained "Update values" mode are reported; conditional data (phase number, parameter or tangent angle) are present only when their condition is met
 - **Units**: those of US.MES.RAP (sight angles in `gr`, wind speed in m/s, etc.), defined in `field-measure-report.constantes.ts`
 - **Filename**: `Rapport Mesure de terrain_<measure name>_<section name>_<generation date and time>.pdf`

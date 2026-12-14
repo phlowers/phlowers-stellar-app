@@ -334,9 +334,9 @@ const buildPepRows = (
       meters(transloco.translate(LABEL_KEYS.sightY, { index: index + 1 }), y)
     ]),
     [result.parameter, result.uncertainty],
-    [result.criterion, intermediate(LABEL_KEYS.parameter12, pep?.parameter_1_2)],
-    [null, intermediate(LABEL_KEYS.parameter23, pep?.parameter_2_3)],
-    [null, intermediate(LABEL_KEYS.parameter13, pep?.parameter_1_3)]
+    [result.criterion, intermediate(LABEL_KEYS.parameter1, pep?.parameter_1)],
+    [null, intermediate(LABEL_KEYS.parameter2, pep?.parameter_2)],
+    [null, intermediate(LABEL_KEYS.parameter3, pep?.parameter_3)]
   ];
 };
 

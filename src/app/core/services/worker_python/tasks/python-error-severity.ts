@@ -46,5 +46,8 @@ export const PYTHON_ERROR_SEVERITY: Record<PythonErrorCode, DiagnosticSeverity> 
   [PythonErrorCode.EstimationTargetBelowBoundsWarning]: 'warning',
   [PythonErrorCode.EstimationWarning]: 'warning',
   [PythonErrorCode.ConformityInputError]: 'error',
-  [PythonErrorCode.EngineConfigWarning]: 'warning'
+  [PythonErrorCode.EngineConfigWarning]: 'warning',
+  [PythonErrorCode.PepPointOutOfSpanError]: 'error',
+  [PythonErrorCode.PepPointNearSupportError]: 'error',
+  [PythonErrorCode.PepParameterOutOfRangeError]: 'error'
 };

@@ -90,6 +90,9 @@ export const PAPOTO_VALIDITY_CRITERION_PERCENT = 0.5;
 /** Tangential sights validity criterion threshold (1%), not exposed by the tangent aiming result — used for the JSON export. */
 export const TANGENT_AIMING_VALIDITY_CRITERION_PERCENT = 1;
 
+/** PEP validity criterion threshold (0.5%), not exposed by `PepResult` — used for the JSON export. */
+export const PEP_VALIDITY_CRITERION_PERCENT = 0.5;
+
 /** Maps the internal `season` value to a Transloco key for JSON export label. */
 export const SEASON_EXPORT_KEYS: Record<FieldMeasure['season'], string> = {
   summer: 'field-measuring.export-labels.season.summer',

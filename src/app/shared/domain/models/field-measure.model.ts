@@ -45,8 +45,8 @@ export interface FieldMeasure {
   skyCover: SkyCover | null;
   // Parameter calculation fields
   calculationMethod: 'papoto' | 'tangente-aiming' | 'tangente-aiming-exterior' | 'tangente-aiming-interior' | 'pep';
-  // Papoto fields
   leftSupport: string | null;
+  // Papoto fields
   spanLength: number | null;
   measuredElevationDifference: number | null;
   HL: number | null;
@@ -138,7 +138,7 @@ export interface FieldMeasureOutputs {
   /** Tangent aiming (interior) calculation result, if computed. */
   tangentAimingInterior: TangentAimingSupportResult | null;
   /** PEP calculation result, if computed (absent from measures saved before PEP existed). */
-  pep?: PapotoResult | null;
+  pep?: PepResult | null;
 }
 
 /** Result of the tangent aiming (support) parameter calculation. */
@@ -169,6 +169,16 @@ export interface PapotoResult {
   parameter_1_2: number;
   parameter_2_3: number;
   parameter_1_3: number;
+  checkValidity: boolean;
+  uncertainty: number;
+}
+
+/** Result of the PEP parameter calculation with validity check. */
+export interface PepResult {
+  parameter: number;
+  parameter_1: number;
+  parameter_2: number;
+  parameter_3: number;
   checkValidity: boolean;
   uncertainty: number;
 }

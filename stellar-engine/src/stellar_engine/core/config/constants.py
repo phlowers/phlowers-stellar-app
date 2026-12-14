@@ -117,6 +117,10 @@ ENGINE_CONFIG_CONSTANTS = {
     # 0.01 grad
     "measure_uncertainty.angle_uncertainty": 0.01 * math.pi / 200,
     "measure_uncertainty.span_length_uncertainty": 0.5,
+    "measure_uncertainty.pep.forbidden_zone_percentage": 0.005,  # Different from mechaphlowers default
+    "measure_uncertainty.pep.threshold_active": False,
+    "measure_uncertainty.pep.threshold_value": 0.01,
+    "measure_uncertainty.pep.validity_criteria": 0.005,
     "measure_uncertainty.input_length_uncertainty": 0.1,
     "measure_uncertainty.distance_uncertainty": 0.5,
     "measure_uncertainty.max_accepted_uncertainty": 0.01,

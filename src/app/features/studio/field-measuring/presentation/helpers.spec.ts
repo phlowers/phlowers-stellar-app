@@ -153,7 +153,7 @@ describe('getActiveParameterOutput', () => {
   );
 
   it('should return the PEP result for the PEP method, null without result and never the PAPOTO one', () => {
-    const pep = { ...papoto, parameter_1_2: 1, parameter_2_3: 2, parameter_1_3: 3, checkValidity: true };
+    const pep = { ...papoto, parameter_1: 1, parameter_2: 2, parameter_3: 3, checkValidity: true };
     expect(getActiveParameterOutput(withOutputs('pep', { pep: pep as FieldMeasureOutputs['pep'] }))).toEqual({
       parameter: 900,
       uncertainty: 3

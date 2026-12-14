@@ -46,6 +46,10 @@ import { buildFieldMeasureReportData } from '../../services/field-measure-report
 import { getDateLocale } from '@shared/helpers/modification-date.helpers';
 import { SECTION_TITLE_KEYS } from '../../services/field-measure-report/field-measure-report.constantes';
 import { getDefaultLeftSupport } from '@features/studio/field-measuring/presentation/components/calculus-setting/tangent-aiming-common/tangent-aiming-common.helpers';
+import {
+  dropLegacyPepResult,
+  isPepDataValid
+} from '@features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.helpers';
 import { TANGENT_AIMING_MODES } from '../../tangent-aiming-modes.constantes';
 import {
   applyActiveTangentAimingDefaults,
@@ -242,8 +246,8 @@ export class FieldMeasuringComponent implements OnDestroy {
   readonly isTangentAimingMethod = computed(() => !!TANGENT_AIMING_MODES[this.measureData().calculationMethod]);
 
   /**
-   * Validity of the "Parameter calculation" tab (RG.MES.EXP-BTN.2). Only the PAPOTO method has an
-   * implemented form to validate; the other methods (placeholders) are always considered valid.
+   * Validity of the "Parameter calculation" tab (RG.MES.EXP-BTN.2): the inputs of the retained method (tangent aiming,
+   * PAPOTO or PEP) must be valid; a calculated result is not required.
    */
   readonly isParameterCalculationValid = computed(() => {
     const measureData = this.measureData();
@@ -251,14 +255,15 @@ export class FieldMeasuringComponent implements OnDestroy {
     if (mode) {
       return mode.isDataValid(measureData);
     }
-    if (!this.isParameterMethodReportable()) {
-      return false;
+    switch (measureData.calculationMethod) {
+      case 'papoto':
+        return isPapotoDataValid(measureData);
+      case 'pep':
+        return isPepDataValid(measureData);
+      default:
+        return true;
     }
-    return measureData.calculationMethod !== 'papoto' || isPapotoDataValid(measureData);
   });
-
-  /** PEP has no real result to report or export yet, whatever the displayed tab (RG.PEP.RAP-BTN.1, EXP-BTN.1). */
-  private readonly isParameterMethodReportable = computed(() => this.measureData().calculationMethod !== 'pep');
 
   /** Validity of the "Temperature calculation" tab (RG.MES.EXP-BTN.2). */
   readonly isTemperatureCalculationValid = computed(() => isTemperatureDataValid(this.measureData()));
@@ -313,9 +318,7 @@ export class FieldMeasuringComponent implements OnDestroy {
   });
 
   /** The "Rapport" and "Exporter" buttons: active when the global form and the displayed tab are valid and saved. */
-  readonly canReportOrExport = computed(
-    () => this.isGlobalFormValid() && this.isActiveTabValid() && this.isParameterMethodReportable() && this.isSaved()
-  );
+  readonly canReportOrExport = computed(() => this.isGlobalFormValid() && this.isActiveTabValid() && this.isSaved());
 
   /** Tells why "Rapport" and "Exporter" are inactive, one reason at a time (invalid data first, then the missing save); `null` when active. */
   readonly reportExportBlockedReason = computed(() => {
@@ -336,10 +339,6 @@ export class FieldMeasuringComponent implements OnDestroy {
     }
     if (!this.isActiveTabValid()) {
       reasons.push(t('field-measuring.report.blocked-invalid-tabs', { tabs: t(activeTabTitleKey) }));
-    } else if (!this.isParameterMethodReportable()) {
-      reasons.push(
-        t('field-measuring.report.blocked-invalid-tabs', { tabs: t(SECTION_TITLE_KEYS.parameterCalculation) })
-      );
     }
     if (!this.isSaved()) {
       reasons.push(t('field-measuring.report.blocked-unsaved'));
@@ -360,11 +359,14 @@ export class FieldMeasuringComponent implements OnDestroy {
     }
 
     // A measure saved before an output existed lacks its key: `undefined` would read as "computed" / "not recalculable".
-    // Likewise, a tangent aiming measure may lack inputs or hold a calculation type that is no longer supported.
-    const measure = normalizeFieldMeasureDates({
-      ...selectedFieldMeasure,
-      outputs: { ...initialFieldMeasureOutputs, ...selectedFieldMeasure.outputs }
-    });
+    // Likewise, a tangent aiming measure may lack inputs or hold a calculation type that is no longer supported,
+    // and a PEP measure may hold the former mocked result, which is not a real calculation.
+    const measure = dropLegacyPepResult(
+      normalizeFieldMeasureDates({
+        ...selectedFieldMeasure,
+        outputs: { ...initialFieldMeasureOutputs, ...selectedFieldMeasure.outputs }
+      })
+    );
     this.measureData.set(applyActiveTangentAimingDefaults(measure, getDefaultLeftSupport(measure.span)));
     this.activeTab.set(selectedFieldMeasure.savedTab ?? 'terrainData');
 

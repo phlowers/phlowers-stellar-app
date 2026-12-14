@@ -504,7 +504,7 @@ describe('field-measure-export.helpers', () => {
       expect(result.method.tangentialSights).toBeUndefined();
       expect(result.method.pep?.calculatedParameter).toBeUndefined();
       expect(result.method.pep?.intermediateParameters).toEqual({
-        value: { p12: null, p23: null, p13: null },
+        value: { p1: null, p2: null, p3: null },
         unit: 'm'
       });
     });
@@ -549,9 +549,9 @@ describe('field-measure-export.helpers', () => {
           papoto: null,
           pep: {
             parameter: 450,
-            parameter_1_2: 1,
-            parameter_2_3: 2,
-            parameter_1_3: 3,
+            parameter_1: 1,
+            parameter_2: 2,
+            parameter_3: 3,
             checkValidity: false,
             uncertainty: 0.7
           },
@@ -563,7 +563,7 @@ describe('field-measure-export.helpers', () => {
         }
       });
       const { pep } = buildParameterCalculationExport(measureData, null, null, mockTranslocoService).method;
-      expect(pep?.intermediateParameters).toEqual({ value: { p12: 1, p23: 2, p13: 3 }, unit: 'm' });
+      expect(pep?.intermediateParameters).toEqual({ value: { p1: 1, p2: 2, p3: 3 }, unit: 'm' });
       expect(pep?.calculatedParameter).toEqual({
         parameter: { value: 450, unit: 'm', uncertainty: 0.7 },
         criterion: { threshold: 0.5, unit: '%', status: false }
