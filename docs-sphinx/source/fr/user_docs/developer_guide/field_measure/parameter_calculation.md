@@ -185,3 +185,4 @@ Le rapport PDF (`buildPepRows`) et l'export JSON (`buildPepMethodExport`) lisent
   Ces champs aident les utilisateurs à valider leurs mesures manuelles.
 - Les angles sont affichés et saisis en **grads (Gr)** dans l'interface ; le backend Python attend la même unité.
 - Les valeurs de paramètre sont **arrondies à une décimale au niveau du calcul Python**.
+- Les résultats de PAPOTO, des visées tangentes et de PEP affichent paramètres et incertitude en mètres entiers via le pipe partagé `localizedNumber` (`@shared/pipes/localized-number.pipe`), qui formate avec les séparateurs de la langue Transloco active (le pipe `number` suit `LOCALE_ID`, toujours `en-US`).

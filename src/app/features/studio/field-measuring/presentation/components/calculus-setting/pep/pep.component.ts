@@ -10,6 +10,7 @@ import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { MessageModule } from 'primeng/message';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { TooltipModule } from 'primeng/tooltip';
+import { LocalizedNumberPipe } from '@shared/pipes/localized-number.pipe';
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
 import { ButtonComponent } from '@shared/components/atoms/button/button.component';
 import { ParameterHelpDialogComponent } from '@features/studio/field-measuring/presentation/components/calculus-setting/parameter-help/parameter-help-dialog.component';
@@ -46,6 +47,7 @@ import {
   imports: [
     FormsModule,
     DecimalPipe,
+    LocalizedNumberPipe,
     SelectModule,
     InputTextModule,
     InputGroupModule,

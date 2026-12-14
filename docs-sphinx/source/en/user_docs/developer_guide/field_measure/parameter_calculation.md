@@ -185,3 +185,4 @@ The PDF report (`buildPepRows`) and the JSON export (`buildPepMethodExport`) rea
   These assist users in validating their manual measurements.
 - Angles are displayed and input in **gradians (Gr)** in the UI; the Python backend expects the same unit.
 - Parameter values are **rounded to one decimal place at the Python calculation level**.
+- The results of PAPOTO, tangent aiming and PEP display parameters and uncertainty in whole meters through the shared `localizedNumber` pipe (`@shared/pipes/localized-number.pipe`), which formats with the separators of the active Transloco language (the `number` pipe follows `LOCALE_ID`, always `en-US`).

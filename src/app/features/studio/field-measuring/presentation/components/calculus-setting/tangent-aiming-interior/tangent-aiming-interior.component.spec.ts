@@ -183,8 +183,8 @@ describe('TangentAimingInterior component', () => {
     await component.calculate();
     fixture.detectChanges();
     expect(component.measureData().outputs.tangentAimingInterior).toEqual(TASK_RESULT);
-    expect(getByTestId('tangent-aiming-interior-parameter')?.textContent?.trim()).toBe('2000 m');
-    expect(getByTestId('tangent-aiming-interior-uncertainty')?.textContent?.trim()).toBe('13.3 m');
+    expect(getByTestId('tangent-aiming-interior-parameter')?.textContent?.trim()).toBe('2,000 m');
+    expect(getByTestId('tangent-aiming-interior-uncertainty')?.textContent?.trim()).toBe('13 m');
     expect(getByTestId('tangent-aiming-interior-criterion')?.textContent).toContain('Yes');
     expect(getByTestId('tangent-aiming-interior-criterion-ok')).toBeTruthy();
   });
@@ -261,7 +261,7 @@ describe('TangentAimingInterior component', () => {
       distance: 50
     });
     expect(component.measureData().outputs.tangentAimingInterior).toEqual(TASK_RESULT);
-    expect(getByTestId('tangent-aiming-interior-parameter')?.textContent?.trim()).toBe('2000 m');
+    expect(getByTestId('tangent-aiming-interior-parameter')?.textContent?.trim()).toBe('2,000 m');
   });
 
   it('should keep the result empty when the task returns no result', async () => {
