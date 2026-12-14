@@ -40,7 +40,10 @@ import {
   TANGENT_AIMING_CALCULATION_TYPE_LABEL_KEYS
 } from '@features/studio/field-measuring/presentation/components/calculus-setting/tangent-aiming-common/tangent-aiming-common.constantes';
 import { Section, Study } from '@shared/domain';
-import { getPepLeftSupportLabel } from '@features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.helpers';
+import {
+  getPepCalculatedDistances,
+  getPepLeftSupportLabel
+} from '@features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.helpers';
 import { PDF_UNITS } from '@shared/pdf/pdf-layout.constantes';
 import { PdfBulletItem } from '@shared/pdf/pdf-report.interfaces';
 import { buildStudyCartouche, drawTwoColumnBulletSection, formatValue } from '@shared/pdf/pdf-primitives.helpers';
@@ -156,9 +159,13 @@ export const buildTerrainDataRows = (
   ];
 };
 
-/** Criterion item: "-" until a result exists, then a yes/no validity flag. */
-const buildCriterionItem = (checkValidity: boolean | undefined, transloco: TranslocoService): PdfBulletItem => {
-  const label = transloco.translate(LABEL_KEYS.criterion);
+/** Criterion item: "-" until a result exists, then a yes/no validity flag. `labelKey` names the threshold when displayed. */
+const buildCriterionItem = (
+  checkValidity: boolean | undefined,
+  transloco: TranslocoService,
+  labelKey: string = LABEL_KEYS.criterion
+): PdfBulletItem => {
+  const label = transloco.translate(labelKey);
   if (checkValidity === undefined) {
     return item(label, '-');
   }
@@ -166,10 +173,14 @@ const buildCriterionItem = (checkValidity: boolean | undefined, transloco: Trans
   return item(label, transloco.translate(validityKey), checkValidity);
 };
 
-/** Parameter, uncertainty and criterion items shared by every method: `result` is `null` until calculated. */
+/**
+ * Parameter, uncertainty and criterion items shared by every method: `result` is `null` until calculated.
+ * `criterionLabelKey` replaces the generic criterion label (PEP displays its threshold).
+ */
 const buildResultItems = (
   result: { parameter: number; uncertainty: number; checkValidity: boolean } | null,
-  transloco: TranslocoService
+  transloco: TranslocoService,
+  criterionLabelKey?: string
 ): { parameter: PdfBulletItem; uncertainty: PdfBulletItem; criterion: PdfBulletItem } => ({
   parameter: numberItem(
     transloco.translate(LABEL_KEYS.parameter),
@@ -183,7 +194,7 @@ const buildResultItems = (
     PDF_UNITS.meters,
     DECIMALS.parameter
   ),
-  criterion: buildCriterionItem(result?.checkValidity, transloco)
+  criterion: buildCriterionItem(result?.checkValidity, transloco, criterionLabelKey)
 });
 
 /** Method and left support items opening every method block. */
@@ -302,9 +313,11 @@ const buildTangentAimingRows = (
   ];
 };
 
+/** PEP block: the measured sight distances come with the ones calculated for the span of the left support. */
 const buildPepRows = (
   measureData: FieldMeasure,
   section: Section | null,
+  litData: GetSectionOutput | null,
   transloco: TranslocoService
 ): FieldMeasureReportRow[] => {
   const t = (key: string): string => transloco.translate(key);
@@ -316,18 +329,20 @@ const buildPepRows = (
     [measureData.xSight3, measureData.ySight3]
   ];
   const pep = measureData.outputs.pep ?? null;
-  const result = buildResultItems(pep, transloco);
+  const result = buildResultItems(pep, transloco, LABEL_KEYS.pepCriterion);
   const intermediate = (key: string, value: number | undefined): PdfBulletItem =>
     numberItem(t(key), value, PDF_UNITS.meters, DECIMALS.parameter);
+  const supports = section?.supports ?? [];
+  const calculated = getPepCalculatedDistances(litData, measureData.pepLeftSupport, supports.length);
   return [
-    buildMethodRow(
-      t(METHOD_VALUE_KEYS.pep),
-      getPepLeftSupportLabel(section?.supports ?? [], measureData.pepLeftSupport),
-      transloco
-    ),
+    buildMethodRow(t(METHOD_VALUE_KEYS.pep), getPepLeftSupportLabel(supports, measureData.pepLeftSupport), transloco),
     [
       meters(t(LABEL_KEYS.sightsLength), measureData.lengthBetweenSightGD),
-      meters(t(LABEL_KEYS.sightsElevation), measureData.elevationDifferenceBetweenSightGD)
+      meters(t(LABEL_KEYS.sightsCalculatedLength), calculated.horizontal)
+    ],
+    [
+      meters(t(LABEL_KEYS.sightsElevation), measureData.elevationDifferenceBetweenSightGD),
+      meters(t(LABEL_KEYS.sightsCalculatedElevation), calculated.vertical)
     ],
     ...sights.map(([x, y], index): FieldMeasureReportRow => [
       meters(transloco.translate(LABEL_KEYS.sightX, { index: index + 1 }), x),
@@ -352,7 +367,7 @@ export const buildParameterCalculationRows = (
     case 'papoto':
       return buildPapotoRows(measureData, litData, transloco);
     case 'pep':
-      return buildPepRows(measureData, section, transloco);
+      return buildPepRows(measureData, section, litData, transloco);
     default:
       return buildTangentAimingRows(
         measureData,

@@ -380,12 +380,53 @@ describe('field-measure-report helpers', () => {
       expect(findItem(rows, LABEL_KEYS.leftSupport)?.value).toBe('12');
       expect(findItem(rows, LABEL_KEYS.sightsLength)?.value).toBe('100.00 m');
       expect(findItem(rows, LABEL_KEYS.sightsElevation)?.value).toBe('2.00 m');
+      expect(findItem(rows, LABEL_KEYS.sightsCalculatedLength)?.value).toBe('-');
+      expect(findItem(rows, LABEL_KEYS.sightsCalculatedElevation)?.value).toBe('-');
       expect(findItem(rows, `${LABEL_KEYS.sightX}:{"index":2}`)?.value).toBe('3.00 m');
       expect(findItem(rows, `${LABEL_KEYS.sightY}:{"index":2}`)?.value).toBe('4.00 m');
       expect(findItem(rows, `${LABEL_KEYS.sightX}:{"index":3}`)).toBeDefined();
       expect(findItem(rows, LABEL_KEYS.parameter)?.value).toBe('-');
-      expect(findItem(rows, LABEL_KEYS.criterion)).toMatchObject({ value: '-', status: undefined });
+      expect(findItem(rows, LABEL_KEYS.pepCriterion)).toMatchObject({ value: '-', status: undefined });
+      expect(findItem(rows, LABEL_KEYS.criterion)).toBeUndefined();
       expect(findItem(rows, LABEL_KEYS.parameter2)?.value).toBe('-');
+    });
+
+    it('should report the PEP distances calculated for the span of the left support next to the measured ones', () => {
+      const rows = buildParameterCalculationRows(
+        measure({ calculationMethod: 'pep', pepLeftSupport: '0' }),
+        section,
+        litData,
+        translocoService
+      );
+
+      const row = rows.find((cells) => cells[0]?.label === LABEL_KEYS.sightsLength);
+      expect(row?.[1]).toMatchObject({ label: LABEL_KEYS.sightsCalculatedLength, value: '250.46 m' });
+      const elevationRow = rows.find((cells) => cells[0]?.label === LABEL_KEYS.sightsElevation);
+      expect(elevationRow?.[1]).toMatchObject({ label: LABEL_KEYS.sightsCalculatedElevation, value: '12.35 m' });
+    });
+
+    it('should show dashes for the PEP calculated distances of the last support, which has no span', () => {
+      const rows = buildParameterCalculationRows(
+        measure({ calculationMethod: 'pep', pepLeftSupport: '1' }),
+        section,
+        litData,
+        translocoService
+      );
+
+      expect(findItem(rows, LABEL_KEYS.sightsCalculatedLength)?.value).toBe('-');
+      expect(findItem(rows, LABEL_KEYS.sightsCalculatedElevation)?.value).toBe('-');
+    });
+
+    it('should keep the generic criterion label for the other methods', () => {
+      const rows = buildParameterCalculationRows(
+        measure({ calculationMethod: 'papoto' }),
+        section,
+        litData,
+        translocoService
+      );
+
+      expect(findItem(rows, LABEL_KEYS.criterion)).toBeDefined();
+      expect(findItem(rows, LABEL_KEYS.pepCriterion)).toBeUndefined();
     });
 
     it('should report the PEP result when it is calculated', () => {
@@ -398,7 +439,7 @@ describe('field-measure-report helpers', () => {
 
       expect(findItem(rows, LABEL_KEYS.parameter)?.value).toBe('1234 m');
       expect(findItem(rows, LABEL_KEYS.uncertainty)?.value).toBe('5 m');
-      expect(findItem(rows, LABEL_KEYS.criterion)).toMatchObject({ status: true });
+      expect(findItem(rows, LABEL_KEYS.pepCriterion)).toMatchObject({ status: true });
       expect(findItem(rows, LABEL_KEYS.parameter1)?.value).toBe('1200 m');
       expect(findItem(rows, LABEL_KEYS.parameter2)?.value).toBe('1210 m');
       expect(findItem(rows, LABEL_KEYS.parameter3)?.value).toBe('1220 m');

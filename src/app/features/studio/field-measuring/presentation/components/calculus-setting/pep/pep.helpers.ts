@@ -11,7 +11,8 @@ import { PepNumericField } from '@features/studio/field-measuring/presentation/c
 import { clearAutoParameter15C } from '@features/studio/field-measuring/presentation/helpers';
 import { NumberInputErrorParams } from '@shared/helpers/formErrors.interfaces';
 import { formatSupportNumber } from '@shared/helpers/formatSupportNumber';
-import { Task, TaskInputs } from '@services/worker_python/tasks/types';
+import { getCalculatedSpanLength } from '@features/studio/field-measuring/presentation/components/calculus-setting/tangent-aiming-common/tangent-aiming-common.helpers';
+import { GetSectionOutput, Task, TaskInputs } from '@services/worker_python/tasks/types';
 
 const hasValidDecimals = (value: number, decimals: number): boolean =>
   Number.isInteger(Number((value * 10 ** decimals).toFixed(6)));
@@ -104,3 +105,37 @@ export const buildPepTaskInputs = (data: FieldMeasure): TaskInputs[Task.calculat
   x3: data.xSight3 || 0,
   z3: data.ySight3 || 0
 });
+
+/**
+ * Span starting at the selected left support (the PEP form stores a support index).
+ * @param pepLeftSupport - The selected support index
+ * @param supportCount - Number of supports of the section
+ * @returns The `[left, right]` support indexes, or `null` when none is selected or for the last support of the section
+ */
+export const getPepSelectedSpan = (
+  pepLeftSupport: string | null | undefined,
+  supportCount: number
+): number[] | null => {
+  const leftIndex = Number(pepLeftSupport ?? Number.NaN);
+  return Number.isNaN(leftIndex) || leftIndex + 1 >= supportCount ? null : [leftIndex, leftIndex + 1];
+};
+
+/**
+ * Horizontal and vertical distances between the attachments of the span starting at the PEP left support, as
+ * calculated by the engine (same outputs as PAPOTO). Shared by the report and the export.
+ * @param litData - The current section output parameters (or `null`)
+ * @param pepLeftSupport - The selected support index
+ * @param supportCount - Number of supports of the section
+ * @returns Both distances in meters, each `null` when unavailable
+ */
+export const getPepCalculatedDistances = (
+  litData: GetSectionOutput | null,
+  pepLeftSupport: string | null | undefined,
+  supportCount: number
+): { horizontal: number | null; vertical: number | null } => {
+  const span = getPepSelectedSpan(pepLeftSupport, supportCount);
+  return {
+    horizontal: getCalculatedSpanLength(span, litData?.output_parameters.horizontal_distance),
+    vertical: getCalculatedSpanLength(span, litData?.output_parameters.elevation)
+  };
+};

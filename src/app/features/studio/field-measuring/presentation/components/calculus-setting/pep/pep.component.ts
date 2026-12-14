@@ -33,6 +33,7 @@ import {
   buildPepSupportOptions,
   buildPepTaskInputs,
   getPepFieldError,
+  getPepSelectedSpan,
   isPepDataValid
 } from '@features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.helpers';
 
@@ -93,10 +94,9 @@ export class PepComponent {
   });
 
   /** Span starting at the selected left support, none for the last support of the section. */
-  private readonly selectedSpan = computed(() => {
-    const leftIndex = Number(this.measureData().pepLeftSupport ?? Number.NaN);
-    return Number.isNaN(leftIndex) || leftIndex + 1 >= this.supports().length ? null : [leftIndex, leftIndex + 1];
-  });
+  private readonly selectedSpan = computed(() =>
+    getPepSelectedSpan(this.measureData().pepLeftSupport, this.supports().length)
+  );
 
   readonly calculatedSpanLength = computed(() =>
     getCalculatedSpanLength(this.selectedSpan(), this.plotService.litData()?.output_parameters.span_length)

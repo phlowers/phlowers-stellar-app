@@ -2,7 +2,15 @@ import { describe, it, expect } from 'vitest';
 import { createTestMeasureData } from '@features/studio/field-measuring/presentation/helpers';
 import { FieldMeasure, PepResult } from '@features/studio/field-measuring/domain/types';
 import { PepNumericField } from './pep.interfaces';
-import { applyPepDefaults, dropLegacyPepResult, getPepFieldError, isPepDataValid } from './pep.helpers';
+import { GetSectionOutput } from '@services/worker_python/tasks/types';
+import {
+  applyPepDefaults,
+  dropLegacyPepResult,
+  getPepCalculatedDistances,
+  getPepFieldError,
+  getPepSelectedSpan,
+  isPepDataValid
+} from './pep.helpers';
 
 const pepMeasure = (overrides: Partial<FieldMeasure> = {}) =>
   createTestMeasureData({ calculationMethod: 'pep', pepLeftSupport: '1', ...overrides });
@@ -109,5 +117,36 @@ describe('dropLegacyPepResult', () => {
     expect(dropLegacyPepResult(calculated)).toBe(calculated);
     const empty = withOutputs(null);
     expect(dropLegacyPepResult(empty)).toBe(empty);
+  });
+});
+
+describe('getPepSelectedSpan', () => {
+  it.each<[string | null | undefined, number | null]>([
+    ['0', 0],
+    ['1', 1],
+    ['2', null],
+    [null, null],
+    [undefined, null],
+    ['abc', null]
+  ])('left support %s gives the span starting at %s', (left, start) => {
+    expect(getPepSelectedSpan(left, 3)).toEqual(start === null ? null : [start, start + 1]);
+  });
+});
+
+describe('getPepCalculatedDistances', () => {
+  const litData = {
+    output_parameters: { horizontal_distance: [250.4, 300.1, 0], elevation: [12.3, -4.5, 0] }
+  } as unknown as GetSectionOutput;
+
+  it('reads the engine distances of the span starting at the left support', () => {
+    expect(getPepCalculatedDistances(litData, '1', 3)).toEqual({ horizontal: 300.1, vertical: -4.5 });
+  });
+
+  it.each<[string, GetSectionOutput | null, string | null]>([
+    ['without litData', null, '0'],
+    ['without left support', litData, null],
+    ['for the last support', litData, '2']
+  ])('gives null distances %s', (_, data, left) => {
+    expect(getPepCalculatedDistances(data, left, 3)).toEqual({ horizontal: null, vertical: null });
   });
 });
