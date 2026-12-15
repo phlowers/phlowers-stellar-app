@@ -137,6 +137,13 @@ sélection. `translate` relit la sélection au moment de l'appel : `ngx-slider` 
 fonctions quand il compare les options, la sélection ne doit donc pas être capturée dans
 l'objet d'options.
 
+Pendant le glissement d'une poignée, la sélection validée (`plotOptions`) ne change qu'après
+`userChangeEnd` et un debounce. Chaque composant garde donc un signal `liveSelection` alimenté par
+`(userChange)` (`onSliderUserChange`), que `translate` préfère à la sélection validée jusqu'à ce
+que `updateSliderOptions` (`userChangeEnd`) le vide. Une fin de sélection au-delà du dernier
+support (l'onglet graphique initialise `endSupport` au nombre de supports) est ramenée au plafond
+de la frise, de sorte que l'extrémité droite reste libellée.
+
 ---
 
 ## 3. `calculateAndSave()` — `ObstacleFormService`

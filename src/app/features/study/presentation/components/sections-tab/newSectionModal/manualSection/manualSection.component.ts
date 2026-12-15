@@ -44,6 +44,7 @@ import { PlotService } from '@services/plot/plot.service';
 import { PlotSpanService } from '@services/plot/plot-span.service';
 import { PlotOptionsService } from '@services/plot/plot-options.service';
 import { translateSupportSliderValue } from '@shared/helpers/supportSliderLabel.helpers';
+import { SupportSliderSelection } from '@shared/helpers/supportSliderLabel.interfaces';
 import { DEFAULT_TABLE_ROWS_PER_PAGE, TABLE_ROWS_PER_PAGE_OPTIONS } from '@shared/constants/tablePagination';
 import { LocationComponent } from './location/location.component';
 import {
@@ -121,6 +122,9 @@ export class ManualSectionComponent implements OnInit {
   private readonly spanService = inject(PlotSpanService);
   readonly plotOptionsService = inject(PlotOptionsService);
 
+  /** Handle positions while a slider endpoint is being dragged; `null` once the drag ended. */
+  private readonly liveSelection = signal<SupportSliderSelection | null>(null);
+
   //TODO: To put into the plot service
   sliderOptions = computed<Options>(() => {
     return {
@@ -139,7 +143,7 @@ export class ManualSectionComponent implements OnInit {
         return translateSupportSliderValue(value, label, {
           supportNumber: supports?.[value]?.number,
           supportsCount: supports?.length ?? 0,
-          selection: { start: startSupport, end: endSupport }
+          selection: this.liveSelection() ?? { start: startSupport, end: endSupport }
         });
       }
     };
@@ -551,8 +555,15 @@ export class ManualSectionComponent implements OnInit {
     this.plotService.plotOptionsChange({ [key]: value });
   }, DEBOUNCED_REFRESH_STUDIO_DELAY);
 
+  /** Follows the handles while dragging so tick labels stay in sync before the selection is committed. */
+  onSliderUserChange({ value, highValue }: { value?: number; highValue?: number }) {
+    const { startSupport, endSupport } = this.plotOptionsService.plotOptions();
+    this.liveSelection.set({ start: value ?? startSupport, end: highValue ?? endSupport });
+  }
+
   //TODO: To put into the plot service
   updateSliderOptions({ value, highValue }: { value?: number; highValue?: number }) {
+    this.liveSelection.set(null);
     const options = this.plotOptionsService.plotOptions();
     [
       { val: value, key: 'startSupport' as const, opt: options.startSupport },

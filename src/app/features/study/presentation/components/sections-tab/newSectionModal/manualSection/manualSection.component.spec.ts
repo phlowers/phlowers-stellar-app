@@ -914,6 +914,50 @@ describe('ManualSectionComponent', () => {
     });
   });
 
+  describe('slider tick labels while dragging', () => {
+    const supports = Array.from({ length: SUPPORT_SLIDER_MAX_LABELLED_SUPPORTS + 1 }, (_, i) => ({ number: `S${i}` }));
+    const ticks = () => {
+      const translate = component.sliderOptions().translate!;
+      return [0, 1, 2, 3, 4, 5].map((i) => translate(i, LabelType.TickValue));
+    };
+
+    beforeEach(() => {
+      (component.section as unknown as () => Section) = () => ({ supports }) as unknown as Section;
+      vi.spyOn(component.plotOptionsService, 'plotOptions').mockReturnValue({
+        startSupport: 0,
+        endSupport: 1
+      } as ReturnType<typeof component.plotOptionsService.plotOptions>);
+    });
+
+    it('follows the handles before the selection is committed, then reverts to the committed selection', () => {
+      expect(ticks()).toEqual(['S0', 'S1', '', '', '', '']);
+
+      component.onSliderUserChange({ value: 1, highValue: 4 });
+      expect(ticks()).toEqual(['', 'S1', '', '', 'S4', '']);
+
+      component.onSliderUserChange({ value: 1 });
+      expect(ticks()).toEqual(['', 'S1', '', '', '', '']);
+    });
+
+    it('stops following the handles once the drag ended', () => {
+      component.onSliderUserChange({ value: 1, highValue: 4 });
+      component.updateSliderOptions({});
+
+      expect(ticks()).toEqual(['S0', 'S1', '', '', '', '']);
+    });
+
+    it('labels the right endpoint when the graphical tab sets the selection end to the supports count', () => {
+      vi.spyOn(component.plotOptionsService, 'plotOptions').mockReturnValue({
+        startSupport: 0,
+        endSupport: supports.length
+      } as ReturnType<typeof component.plotOptionsService.plotOptions>);
+
+      expect(component.sliderOptions().translate!(supports.length - 1, LabelType.TickValue)).toBe(
+        `S${supports.length - 1}`
+      );
+    });
+  });
+
   describe('updateSliderOptions', () => {
     it('debounces a change to the plot service for a changed value', () => {
       vi.useFakeTimers();

@@ -41,6 +41,22 @@ describe('getSupportSliderTickLabel', () => {
     );
   });
 
+  it('labels the last support when the selection end is beyond the slider ceiling', () => {
+    const supportsCount = SUPPORT_SLIDER_MAX_LABELLED_SUPPORTS + 1;
+    const result = Array.from({ length: supportsCount }, (_, index) =>
+      getSupportSliderTickLabel({
+        index,
+        supportNumber: `S${index}`,
+        supportsCount,
+        selection: { start: 0, end: supportsCount }
+      })
+    );
+
+    expect(result[0]).toBe('S0');
+    expect(result[supportsCount - 1]).toBe(`S${supportsCount - 1}`);
+    expect(result.slice(1, -1).every((label) => label === '')).toBe(true);
+  });
+
   it('truncates the support number to 5 characters', () => {
     expect(
       getSupportSliderTickLabel({ index: 2, supportNumber: '1234567', supportsCount: 5, selection: SELECTION })

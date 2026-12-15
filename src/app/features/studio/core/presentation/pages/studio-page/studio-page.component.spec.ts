@@ -426,6 +426,34 @@ describe('StudioPageComponent', () => {
       expect(translate(2, LabelType.TickValue)).toBe('C');
     });
 
+    it('follows the dragged handles, then reverts to the committed selection once the drag ended', () => {
+      const count = SUPPORT_SLIDER_MAX_LABELLED_SUPPORTS + 1;
+      selectSupports(
+        Array.from({ length: count }, (_, i) => ({ number: `S${i}` })),
+        0,
+        1
+      );
+      const translate = component.sliderOptions().translate!;
+      const ticks = () => [0, 1, 2, 3, 4].map((i) => translate(i, LabelType.TickValue));
+
+      component.onSliderUserChange({ value: 1, highValue: 4 });
+      expect(ticks()).toEqual(['', 'S1', '', '', 'S4']);
+
+      component.updateSliderOptions({});
+      expect(ticks()).toEqual(['S0', 'S1', '', '', '']);
+    });
+
+    it('labels the last support when the selection end is the supports count', () => {
+      const count = SUPPORT_SLIDER_MAX_LABELLED_SUPPORTS + 1;
+      selectSupports(
+        Array.from({ length: count }, (_, i) => ({ number: `S${i}` })),
+        0,
+        count
+      );
+
+      expect(component.sliderOptions().translate!(count - 1, LabelType.TickValue)).toBe(`S${count - 1}`);
+    });
+
     it('keeps handle labels complete and falls back to the one-based index', () => {
       selectSupports([{ number: 'A' }, { number: null }, { number: 'C' }], 0, 0);
       const translate = component.sliderOptions().translate!;

@@ -562,6 +562,7 @@
           <ngx-slider
             [value]="plotOptionsService.plotOptions().startSupport"
             [highValue]="plotOptionsService.plotOptions().endSupport"
+            (userChange)="onSliderUserChange($event)"
             (userChangeEnd)="updateSliderOptions($event)"
             [options]="sliderOptions()"
             class="block pb-4"

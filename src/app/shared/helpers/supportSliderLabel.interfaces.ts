@@ -5,6 +5,12 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+/** Selected supports of a support slider, as zero-based indexes (`start <= end`). */
+export interface SupportSliderSelection {
+  start: number;
+  end: number;
+}
+
 /** Inputs of {@link getSupportSliderTickLabel}. */
 export interface SupportSliderTickLabelParams {
   /** Zero-based support index of the tick. */
@@ -13,8 +19,8 @@ export interface SupportSliderTickLabelParams {
   supportNumber: string | null | undefined;
   /** Total number of supports shown by the slider. */
   supportsCount: number;
-  /** Selected supports (`start <= end`), as zero-based indexes. */
-  selection: { start: number; end: number };
+  /** Selected supports; an `end` beyond the last support is clamped to it. */
+  selection: SupportSliderSelection;
 }
 
 /** Inputs of `translateSupportSliderValue` that do not depend on the slider value. */

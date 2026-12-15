@@ -135,6 +135,13 @@ spans, because tick spacing is `width / (N - 1)` whatever the selection. `transl
 the selection when it is called: `ngx-slider` ignores functions when it compares options, so
 the selection must not be captured in the options object.
 
+While an endpoint is dragged, the committed selection (`plotOptions`) only changes after
+`userChangeEnd` and a debounce. Each component therefore keeps a `liveSelection` signal fed by
+`(userChange)` (`onSliderUserChange`), which `translate` prefers over the committed selection until
+`updateSliderOptions` (`userChangeEnd`) clears it. A selection end beyond the last support (the
+graphical tab initialises `endSupport` to the supports count) is clamped to the slider ceiling, so
+the right endpoint stays labelled.
+
 ---
 
 ## 3. `calculateAndSave()` — `ObstacleFormService`

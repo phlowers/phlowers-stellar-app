@@ -52,6 +52,7 @@ import { ObstaclesFormComponent } from '@features/studio/obstacles/presentation/
 import { STUDIO_PLOT_DEBOUNCE_DELAY } from '@shared/components/studio/section/helpers/plot.constants';
 import { CableLengthChangeComponent } from '@features/studio/loads/presentation/components/cable-length-change/cable-length-change';
 import { translateSupportSliderValue } from '@shared/helpers/supportSliderLabel.helpers';
+import { SupportSliderSelection } from '@shared/helpers/supportSliderLabel.interfaces';
 import { CableSpanManipComponent } from '@features/studio/loads/presentation/components/cable-span-manip/cable-span-manip';
 import { findMiddleSpan } from '@shared/helpers/findMiddleSpan';
 import { CableSupportManipComponent } from '@features/studio/loads/presentation/components/cable-support-manip/cable-support-manip.component';
@@ -181,6 +182,9 @@ export class StudioPageComponent implements OnInit, OnDestroy {
     );
   });
 
+  /** Handle positions while a slider endpoint is being dragged; `null` once the drag ended. */
+  private readonly liveSelection = signal<SupportSliderSelection | null>(null);
+
   sliderOptions = computed<Options>(() => {
     return {
       floor: 0,
@@ -200,7 +204,7 @@ export class StudioPageComponent implements OnInit, OnDestroy {
         return translateSupportSliderValue(value, label, {
           supportNumber: supports?.[value]?.number,
           supportsCount: supports?.length ?? 0,
-          selection: { start: startSupport, end: endSupport }
+          selection: this.liveSelection() ?? { start: startSupport, end: endSupport }
         });
       },
       rightToLeft: this.plotOptionsService.plotOptions().invert
@@ -458,7 +462,14 @@ export class StudioPageComponent implements OnInit, OnDestroy {
     return 'all';
   }
 
+  /** Follows the handles while dragging so tick labels stay in sync before the selection is committed. */
+  onSliderUserChange({ value, highValue }: { value?: number; highValue?: number }) {
+    const { startSupport, endSupport } = this.plotOptionsService.plotOptions();
+    this.liveSelection.set({ start: value ?? startSupport, end: highValue ?? endSupport });
+  }
+
   updateSliderOptions({ value, highValue }: { value?: number; highValue?: number }) {
+    this.liveSelection.set(null);
     const options = this.plotOptionsService.plotOptions();
     [
       { val: value, key: 'startSupport' as const, opt: options.startSupport },

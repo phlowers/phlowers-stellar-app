@@ -24,6 +24,7 @@ export function getSupportSliderFullLabel(index: number, supportNumber: string |
 /**
  * Label of a slider tick: only selected supports are labelled, and above
  * `SUPPORT_SLIDER_MAX_LABELLED_SUPPORTS` supports only the selection ends are, so labels do not overlap.
+ * A selection end beyond the last support (the slider ceiling) is clamped to it, so the right end stays labelled.
  *
  * @returns The support label, or an empty string when the tick must stay unlabelled
  */
@@ -33,9 +34,10 @@ export function getSupportSliderTickLabel({
   supportsCount,
   selection
 }: SupportSliderTickLabelParams): string {
-  if (index < selection.start || index > selection.end) return '';
+  const end = Math.min(selection.end, supportsCount - 1);
+  if (index < selection.start || index > end) return '';
   const isLabelled =
-    supportsCount <= SUPPORT_SLIDER_MAX_LABELLED_SUPPORTS || index === selection.start || index === selection.end;
+    supportsCount <= SUPPORT_SLIDER_MAX_LABELLED_SUPPORTS || index === selection.start || index === end;
   return isLabelled ? getSupportSliderFullLabel(index, supportNumber) : '';
 }
 
