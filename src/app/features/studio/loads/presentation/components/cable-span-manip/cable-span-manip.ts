@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { v4 as uuidv4 } from 'uuid';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -32,6 +33,9 @@ import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { LoggerService } from '@core/services/logger/logger.service';
 import { NotificationService } from '@services/notification/notification.service';
 import { LoadFormsService } from '../../services/loadForms.service';
+import { WorkerPythonService } from '@services/worker_python/worker-python.service';
+import { Task } from '@services/worker_python/tasks/types';
+import { buildCableSpanManipDistanceInputs } from './cable-span-manip.helpers';
 
 @Component({
   selector: 'app-cable-span-manip',
@@ -45,7 +49,8 @@ import { LoadFormsService } from '../../services/loadForms.service';
     MessageModule,
     ButtonComponent,
     IconComponent,
-    TranslocoModule
+    TranslocoModule,
+    DecimalPipe
   ],
   templateUrl: './cable-span-manip.html',
   styleUrl: './cable-span-manip.scss',
@@ -84,8 +89,17 @@ export class CableSpanManipComponent implements OnInit {
   private readonly translocoService = inject(TranslocoService);
   private readonly logger = inject(LoggerService);
   private readonly notificationService = inject(NotificationService);
+  private readonly workerPythonService = inject(WorkerPythonService);
 
   readonly isLoading = signal(false);
+  /**
+   * Indicative 3D distance (m) between the manipulated cable point and the fixed point, `null` until calculated.
+   * Never persisted nor sent to Calculate; cleared as soon as an input changes.
+   */
+  readonly distance = signal<number | null>(null);
+  readonly isCalculatingDistance = signal(false);
+  /** Incremented each time the distance is cleared, so that a response received afterwards is ignored. */
+  private distanceContext = 0;
   /** Whether the form has been modified since the last save (a successful Calculate saves). */
   readonly isDirtySinceLastSave = signal(false);
   // Whether the selected span has a manipulation to delete, saved in the section or only in the load case
@@ -242,6 +256,7 @@ export class CableSpanManipComponent implements OnInit {
     // scope changes are corrected immediately by onScopeChange().
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.isDirtySinceLastSave.set(true);
+      this.clearDistance();
     });
 
     // Dynamic range validators that read min/max from signals on each validation run.
@@ -318,6 +333,7 @@ export class CableSpanManipComponent implements OnInit {
   }
 
   onScopeChange(uuid: string | null): void {
+    this.clearDistance();
     if (!uuid) {
       this.supportRefOptions.set([]);
       this.form.controls.referenceSupport.reset();
@@ -365,6 +381,7 @@ export class CableSpanManipComponent implements OnInit {
   }
 
   resetForm(): void {
+    this.clearDistance();
     this.form.reset(
       { ...CABLE_SPAN_MANIP_DEFAULTS, spanUuid: this.form.controls.spanUuid.value },
       { emitEvent: false }
@@ -456,6 +473,7 @@ export class CableSpanManipComponent implements OnInit {
         ? (normalizedManips.find((m) => m.spanUuid === spanUuid && m.chargeUuid === chargeUuid)?.uuid ?? null)
         : null;
     if (!spanUuid) {
+      this.clearDistance();
       this.form.reset({ ...CABLE_SPAN_MANIP_DEFAULTS, spanUuid }, { emitEvent: false });
       this.canDelete.set(false);
       return;
@@ -487,6 +505,7 @@ export class CableSpanManipComponent implements OnInit {
       if ((this.spanService.section()?.selected_charge_uuid ?? null) !== chargeUuid) return;
       // Another span may have been selected in the meantime: its form is left alone
       if (this.form.controls.spanUuid.value === spanUuid) {
+        this.clearDistance();
         this.form.reset({ ...CABLE_SPAN_MANIP_DEFAULTS, spanUuid }, { emitEvent: false });
         this.canDelete.set(false);
       }
@@ -501,6 +520,54 @@ export class CableSpanManipComponent implements OnInit {
 
   isFormInvalid(): boolean {
     return this.form.invalid;
+  }
+
+  /** The distance calculation is unavailable while a required input is empty or invalid, or one is running. */
+  isDistanceCalculationDisabled(): boolean {
+    return this.isCalculatingDistance() || this.getDistanceInputs() === null;
+  }
+
+  /**
+   * Asks the engine for the distance between the manipulated cable point and the fixed point. The result is only
+   * displayed: the form, the load case and the saved manipulation are left untouched.
+   */
+  async calculateDistance(): Promise<void> {
+    const inputs = this.getDistanceInputs();
+    if (!inputs || this.isCalculatingDistance()) return;
+    const context = ++this.distanceContext;
+    this.distance.set(null);
+    this.isCalculatingDistance.set(true);
+    try {
+      const { result, error } = await this.workerPythonService.runTask(Task.calculateSpanManipDistance, inputs);
+      if (context !== this.distanceContext) return;
+      if (error) {
+        this.notifyDistanceError(error);
+        return;
+      }
+      this.distance.set(result.distance);
+    } catch (error: unknown) {
+      if (context !== this.distanceContext) return;
+      this.notifyDistanceError(error);
+    } finally {
+      if (context === this.distanceContext) this.isCalculatingDistance.set(false);
+    }
+  }
+
+  private getDistanceInputs() {
+    const uuid = this.form.controls.spanUuid.value;
+    return uuid ? buildCableSpanManipDistanceInputs(this.spanService.getSupportIndex(uuid), this.form.controls) : null;
+  }
+
+  /** Forgets the displayed distance and invalidates any calculation still running. */
+  private clearDistance(): void {
+    this.distanceContext++;
+    this.distance.set(null);
+    this.isCalculatingDistance.set(false);
+  }
+
+  private notifyDistanceError(error: unknown): void {
+    this.logger.error('Failed to calculate the distance between the manipulation points', error);
+    this.notificationService.error(this.translocoService.translate('shared.global-error-handler.unexpected-error'));
   }
 
   getErrorIds(controlName: keyof CableSpanManipFormControls, errorTypes: string[]): string | null {

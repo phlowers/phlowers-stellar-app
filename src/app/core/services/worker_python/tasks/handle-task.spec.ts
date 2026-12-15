@@ -129,6 +129,23 @@ describe('Task handlers', () => {
       expect(mockPyodide.loadPackage).not.toHaveBeenCalled();
     });
 
+    it('should answer calculateSpanManipDistance with a 1 m TypeScript mock, without calling Python', async () => {
+      const inputs = {
+        spanIndex: 0,
+        referenceSupport: 'LEFT',
+        distanceToRefSupport: 34,
+        longitudinalDistance: 23,
+        lateralDistance: 45,
+        altitude: 44.82
+      } as const;
+
+      const result = await handleTask(mockPyodide, Task.calculateSpanManipDistance, inputs);
+
+      expect(result).toMatchObject({ result: { distance: 1 }, error: null });
+      expect(mockPyodide.globals.get).not.toHaveBeenCalled();
+      expect(mockPyodide.loadPackage).not.toHaveBeenCalled();
+    });
+
     it('should handle unknown task', async () => {
       // Setup
       vi.spyOn(console, 'error').mockReturnValue(undefined);

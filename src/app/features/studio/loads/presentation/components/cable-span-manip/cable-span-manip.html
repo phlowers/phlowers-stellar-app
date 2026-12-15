@@ -283,14 +283,23 @@
     </div>
 
     <div class="distance-calc-line">
-      <button app-btn type="button" disabled aria-disabled="true" data-testid="cable-span-manip-dist-calc-btn">
+      <button
+        app-btn
+        type="button"
+        (click)="calculateDistance()"
+        [disabled]="isDistanceCalculationDisabled()"
+        [btnLoading]="isCalculatingDistance()"
+        data-testid="cable-span-manip-dist-calc-btn"
+      >
         <app-icon icon="rocket_launch" aria-hidden="true" />
         <ng-container>{{ 'loads.cable-span-manip.dist-calc-between-points-label' | transloco }}</ng-container>
       </button>
 
       <dl>
         <dt class="label">{{ 'common.distance-label' | transloco }}</dt>
-        <dd class="read-only-info" data-testid="cable-span-manip-dist-result">- m</dd>
+        <dd class="read-only-info" data-testid="cable-span-manip-dist-result" aria-live="polite">
+          @if (distance() !== null) { {{ distance() | number: '1.0-2' }} m } @else { - m }
+        </dd>
       </dl>
     </div>
   </fieldset>
