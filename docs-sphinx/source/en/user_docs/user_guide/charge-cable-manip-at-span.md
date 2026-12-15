@@ -45,10 +45,23 @@ Enter the distance in metres from the reference support where the modification i
 
 ---
 
+## Distance between points
+
+In the **Position of the manipulation fixed point** block, the **Dist. calc. between points** button gives an indicative **3D distance** (in metres) between the manipulated point of the cable and the fixed point whose position you entered. The result is shown in the **Distance** field, which is read-only.
+
+- The button is only available when the span, the reference support, the distance to the reference support and the fixed point position (longitudinal distance, lateral distance, altitude) are filled in and valid.
+- The distance is displayed in metres with at most two decimals. Without a result, the field shows **- m**.
+- As soon as an input changes, the span changes or the form is reset, the field goes back to **- m**: click the button again to refresh it.
+- This calculation is optional. The distance is neither saved nor used by **Calculate**, **Delete** or the sling length validation.
+- If the calculation fails, an error is shown and the field keeps **- m**.
+
+---
+
 ## Buttons
 
 | Button | Role |
 |---|---|
+| **Dist. calc. between points** | Calculates the indicative distance between the manipulated point of the cable and the fixed point. Nothing is saved. |
 | **Reset** | Resets the form to default values or to the last saved modification for this span. |
 | **Delete** | Removes the saved modification for the selected span, saves the load case without it and updates the chart. This button is only available when a modification has already been saved. |
 | **Calculate** | Runs the calculation, updates the chart to reflect the modification applied to the span and, if the calculation succeeds, saves the entered modification in the load case. |

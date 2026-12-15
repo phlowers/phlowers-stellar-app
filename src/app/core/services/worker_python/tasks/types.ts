@@ -140,7 +140,9 @@ export enum Task {
   // Estimate the wind pressure bringing the cable closest to an obstacle
   estimateMinimumDistanceWind = 'estimateMinimumDistanceWind',
   // Convert a gust speed into the engineering wind speed and the pressure on the cables (stateless, no study)
-  convertWindSpeedToPressure = 'convertWindSpeedToPressure'
+  convertWindSpeedToPressure = 'convertWindSpeedToPressure',
+  // 3D distance between the manipulated cable point and the fixed point of a span manipulation (not persisted)
+  calculateSpanManipDistance = 'calculateSpanManipDistance'
 }
 
 /**
@@ -650,6 +652,8 @@ export interface TaskInputs {
   [Task.estimateWind]: EstimateWindInputs;
   // Inputs for estimateMinimumDistanceWind task
   [Task.estimateMinimumDistanceWind]: EstimateMinimumDistanceWindInputs;
+  // Inputs for calculateSpanManipDistance task
+  [Task.calculateSpanManipDistance]: SpanManipDistanceInputs;
 }
 
 /**
@@ -836,6 +840,29 @@ export interface SpanManipInputs extends Omit<
   'uuid' | 'spanUuid' | 'chargeUuid' | 'chainName' | 'chainLength' | 'chainWeight' | 'chainSurface' | 'counterWeight'
 > {
   spanIndex: number;
+}
+
+/**
+ * Inputs for the calculateSpanManipDistance task: the manipulated cable point (located from the reference support)
+ * and the fixed point of the manipulation. All distances and the altitude are in meters.
+ *
+ * @category Worker Types
+ */
+export interface SpanManipDistanceInputs extends Pick<
+  SpanManipInputs,
+  'spanIndex' | 'referenceSupport' | 'distanceToRefSupport' | 'longitudinalDistance' | 'lateralDistance' | 'altitude'
+> {
+  longitudinalDistance: number;
+}
+
+/**
+ * Output of the calculateSpanManipDistance task.
+ *
+ * @category Worker Types
+ */
+export interface SpanManipDistanceOutput {
+  /** 3D euclidean distance between the manipulated cable point and the fixed point (m). */
+  distance: number;
 }
 
 export interface ObstacleOutput {
@@ -1303,4 +1330,6 @@ export interface TaskOutputs {
   [Task.estimateWind]: EstimationResult;
   // Output from estimateMinimumDistanceWind task: wind pressure in Pa with the minimum distance in m
   [Task.estimateMinimumDistanceWind]: MinimumDistanceWindEstimationResult;
+  // Output from calculateSpanManipDistance task: 3D distance in m
+  [Task.calculateSpanManipDistance]: SpanManipDistanceOutput;
 }

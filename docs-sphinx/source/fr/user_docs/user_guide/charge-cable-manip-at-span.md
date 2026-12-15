@@ -45,10 +45,23 @@ Saisissez la distance en mètres à partir du support de référence à laquelle
 
 ---
 
+## Distance entre points
+
+Dans le bloc **Position du point fixe de la manipulation**, le bouton **Calcul distance entre points** donne une **distance 3D** indicative (en mètres) entre le point manipulé du câble et le point fixe dont vous avez saisi la position. Le résultat s'affiche dans le champ **Distance**, en lecture seule.
+
+- Le bouton n'est disponible que si la travée, le support de référence, la distance au support de référence et la position du point fixe (distance longitudinale, distance latérale, altitude) sont renseignés et valides.
+- La distance est affichée en mètres avec au plus deux décimales. Sans résultat, le champ affiche **- m**.
+- Dès qu'une saisie change, que la travée change ou que le formulaire est réinitialisé, le champ revient à **- m** : cliquez de nouveau sur le bouton pour l'actualiser.
+- Ce calcul est facultatif. La distance n'est ni enregistrée ni utilisée par **Calculer**, **Supprimer** ou la validation de la longueur d'élingue.
+- Si le calcul échoue, une erreur est affichée et le champ conserve **- m**.
+
+---
+
 ## Boutons
 
 | Bouton | Rôle |
 |---|---|
+| **Calcul distance entre points** | Calcule la distance indicative entre le point manipulé du câble et le point fixe. Rien n'est enregistré. |
 | **Réinitialiser** | Réinitialise le formulaire aux valeurs par défaut ou à la dernière modification enregistrée pour cette travée. |
 | **Supprimer** | Supprime la modification enregistrée pour la travée sélectionnée, l'enregistre dans le cas de charge et met à jour le graphique. Ce bouton n'est disponible que si une modification a déjà été enregistrée. |
 | **Calculer** | Lance le calcul, met à jour le graphique pour refléter la modification appliquée à la travée et, si le calcul réussit, enregistre la modification saisie dans le cas de charge. |

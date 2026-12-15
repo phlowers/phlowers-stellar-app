@@ -14,6 +14,8 @@ import { fakeFailedSaveLoadCase, fakeSaveLoadCase } from '@features/studio/loads
 import { SaveLoadCaseOptions } from '@features/studio/loads/presentation/services/load-forms.interfaces';
 import { LoggerService } from '@core/services/logger/logger.service';
 import { NotificationService } from '@services/notification/notification.service';
+import { WorkerPythonService } from '@services/worker_python/worker-python.service';
+import { Task, TaskError } from '@services/worker_python/tasks/types';
 
 function createSignalMock<T>(initialValue: T) {
   let value = initialValue;
@@ -44,6 +46,7 @@ describe('CableSpanManipComponent', () => {
   let mockCableSpanManipService: vi.Mocked<CableSpanManipService>;
   let mockChainsService: { getChains: vi.Mock };
   let mockLoadFormsService: vi.Mocked<LoadFormsService>;
+  let mockWorkerPythonService: { runTask: Mock };
 
   const getByTestId = (testId: string): HTMLElement | null =>
     fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
@@ -87,6 +90,8 @@ describe('CableSpanManipComponent', () => {
       saveTemporaryLoadDataInSection: vi.fn(fakeSaveLoadCase(mockPlotService))
     } as unknown as vi.Mocked<LoadFormsService>;
 
+    mockWorkerPythonService = { runTask: vi.fn() };
+
     await TestBed.configureTestingModule({
       imports: [
         CableSpanManipComponent,
@@ -112,7 +117,8 @@ describe('CableSpanManipComponent', () => {
         { provide: PlotSpanService, useValue: mockPlotSpanService },
         { provide: CableSpanManipService, useValue: mockCableSpanManipService },
         { provide: ChainsService, useValue: mockChainsService },
-        { provide: LoadFormsService, useValue: mockLoadFormsService }
+        { provide: LoadFormsService, useValue: mockLoadFormsService },
+        { provide: WorkerPythonService, useValue: mockWorkerPythonService }
       ]
     }).compileComponents();
 
@@ -1306,6 +1312,203 @@ describe('CableSpanManipComponent', () => {
 
       expect(tempParams()).toHaveLength(1);
       expect(tempParams()[0].lateralDistance).toBe(3);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Distance between points (indicative, never persisted)
+  // ---------------------------------------------------------------------------
+  describe('distance between points', () => {
+    const button = () => getByTestId('cable-span-manip-dist-calc-btn') as HTMLButtonElement;
+    const result = () => getByTestId('cable-span-manip-dist-result')?.textContent?.trim();
+
+    const selectSpan = (): void => {
+      component.form.controls.spanUuid.setValue('support-uuid-1');
+      component.onScopeChange('support-uuid-1');
+      fixture.detectChanges();
+    };
+
+    const deferred = <T>() => {
+      let resolve!: (value: T) => void;
+      const promise = new Promise<T>((r) => (resolve = r));
+      return { promise, resolve };
+    };
+
+    const ok = (distance: number) => ({ result: { distance }, error: null, diagnostics: [] });
+
+    it('AC2: should be disabled until a span is selected, then enabled with valid fields', () => {
+      expect(button().disabled).toBe(true);
+
+      selectSpan();
+
+      expect(button().disabled).toBe(false);
+      expect(button().type).toBe('button');
+    });
+
+    it.each(['distanceToRefSupport', 'longitudinalDistance', 'lateralDistance', 'altitude'] as const)(
+      'AC2: should be disabled when %s is invalid or empty',
+      (name) => {
+        selectSpan();
+
+        component.form.controls[name].setValue(100000);
+        fixture.detectChanges();
+        expect(button().disabled).toBe(true);
+
+        component.form.controls[name].setValue(null);
+        fixture.detectChanges();
+        expect(button().disabled).toBe(true);
+      }
+    );
+
+    it('AC2: should be disabled when no reference support is selected', () => {
+      selectSpan();
+
+      component.form.controls.referenceSupport.setValue(null);
+      fixture.detectChanges();
+
+      expect(button().disabled).toBe(true);
+    });
+
+    it('AC3: should send both positions to the engine on click, without submitting the form', async () => {
+      mockWorkerPythonService.runTask.mockResolvedValue(ok(1));
+      selectSpan();
+      component.form.patchValue({
+        referenceSupport: 'RIGHT',
+        distanceToRefSupport: 10,
+        longitudinalDistance: 20,
+        lateralDistance: 3,
+        altitude: 4
+      });
+      fixture.detectChanges();
+
+      button().click();
+      await fixture.whenStable();
+
+      expect(mockWorkerPythonService.runTask).toHaveBeenCalledWith(Task.calculateSpanManipDistance, {
+        spanIndex: 0,
+        referenceSupport: 'RIGHT',
+        distanceToRefSupport: 10,
+        longitudinalDistance: 20,
+        lateralDistance: 3,
+        altitude: 4
+      });
+      expect(mockLoadFormsService.saveTemporaryLoadDataInSection).not.toHaveBeenCalled();
+    });
+
+    it('AC4: should display the distance in meters with at most two decimals', async () => {
+      selectSpan();
+      expect(result()).toBe('- m');
+
+      mockWorkerPythonService.runTask.mockResolvedValue(ok(1));
+      await component.calculateDistance();
+      fixture.detectChanges();
+      expect(result()).toBe('1 m');
+
+      mockWorkerPythonService.runTask.mockResolvedValue(ok(12.3456));
+      await component.calculateDistance();
+      fixture.detectChanges();
+      expect(result()).toBe('12.35 m');
+    });
+
+    it('AC5: should go back to "- m" when an input changes', async () => {
+      mockWorkerPythonService.runTask.mockResolvedValue(ok(5));
+      selectSpan();
+      await component.calculateDistance();
+      expect(component.distance()).toBe(5);
+
+      component.form.controls.altitude.setValue(7);
+      fixture.detectChanges();
+
+      expect(component.distance()).toBeNull();
+      expect(result()).toBe('- m');
+    });
+
+    it('AC5: should go back to "- m" when the span changes or the form is reset', async () => {
+      mockWorkerPythonService.runTask.mockResolvedValue(ok(5));
+      selectSpan();
+      await component.calculateDistance();
+
+      component.onScopeChange('support-uuid-1');
+      expect(component.distance()).toBeNull();
+
+      await component.calculateDistance();
+      component.resetForm();
+      expect(component.distance()).toBeNull();
+    });
+
+    it('AC5: should ignore a response received after an input changed', async () => {
+      const pending = deferred<ReturnType<typeof ok>>();
+      mockWorkerPythonService.runTask.mockReturnValue(pending.promise);
+      selectSpan();
+
+      const calculation = component.calculateDistance();
+      expect(component.isCalculatingDistance()).toBe(true);
+      fixture.detectChanges();
+      expect(button().disabled).toBe(true);
+      component.form.controls.altitude.setValue(9);
+      pending.resolve(ok(42));
+      await calculation;
+
+      expect(component.distance()).toBeNull();
+      expect(component.isCalculatingDistance()).toBe(false);
+    });
+
+    it('AC5: should not start a second calculation while one is running', async () => {
+      const pending = deferred<ReturnType<typeof ok>>();
+      mockWorkerPythonService.runTask.mockReturnValue(pending.promise);
+      selectSpan();
+
+      const first = component.calculateDistance();
+      void component.calculateDistance();
+      pending.resolve(ok(1));
+      await first;
+
+      expect(mockWorkerPythonService.runTask).toHaveBeenCalledTimes(1);
+    });
+
+    it('AC7: should log, notify and keep "- m" when the engine answers with an error', async () => {
+      const logger = vi.spyOn(TestBed.inject(LoggerService), 'error').mockImplementation(() => undefined);
+      const notify = vi.spyOn(TestBed.inject(NotificationService), 'error').mockImplementation(() => undefined);
+      mockWorkerPythonService.runTask.mockResolvedValue({
+        result: null,
+        error: TaskError.CALCULATION_ERROR,
+        diagnostics: []
+      });
+      selectSpan();
+
+      await component.calculateDistance();
+      fixture.detectChanges();
+
+      expect(logger).toHaveBeenCalledOnce();
+      expect(notify).toHaveBeenCalledOnce();
+      expect(result()).toBe('- m');
+      expect(component.isCalculatingDistance()).toBe(false);
+    });
+
+    it('AC7: should log and notify when the worker rejects', async () => {
+      const logger = vi.spyOn(TestBed.inject(LoggerService), 'error').mockImplementation(() => undefined);
+      const notify = vi.spyOn(TestBed.inject(NotificationService), 'error').mockImplementation(() => undefined);
+      mockWorkerPythonService.runTask.mockRejectedValue(new Error('worker down'));
+      selectSpan();
+
+      await component.calculateDistance();
+
+      expect(logger).toHaveBeenCalledOnce();
+      expect(notify).toHaveBeenCalledOnce();
+      expect(component.distance()).toBeNull();
+    });
+
+    it('AC6: should not require the distance to calculate or save the manipulation', async () => {
+      selectSpan();
+      expect(component.distance()).toBeNull();
+      expect(component.isFormInvalid()).toBe(false);
+
+      await component.calculateSpanManip();
+
+      expect(mockLoadFormsService.saveTemporaryLoadDataInSection).toHaveBeenCalledOnce();
+      expect(mockCableSpanManipService.save).toHaveBeenCalledWith(
+        expect.not.objectContaining({ distance: expect.anything() })
+      );
     });
   });
 });
