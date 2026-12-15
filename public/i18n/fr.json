@@ -513,6 +513,7 @@
     "studio": {
       "section-caption": "Vue graphique du canton d'étude",
       "no-cable-found": "Aucun câble trouvé : vérifier les données obligatoires du canton.",
+      "non-linear-cable-not-supported": "Le câble sélectionné est non linéaire, ce qui n'est pas pris en charge pour le moment",
       "no-initial-condition": "Aucune condition initiale valide sélectionnée",
       "calculation-error": "Erreur de calcul",
       "solver-did-not-converge": "Erreur de calcul : 'Solver did not converge'",
