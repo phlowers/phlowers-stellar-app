@@ -1236,7 +1236,7 @@
     "floor": {
       "reference-support-point-title": "Reference support point",
       "closing-support-point-title": "Closing support point",
-      "point-title": "Point {{distance}} m",
+      "point-title": "Pt {{distance}} m",
       "point-alt-label": "Alt. point.",
       "delete-floor-aria-label": "delete ground",
       "min-vertical-distance-label": "Minimum vertical distance",
