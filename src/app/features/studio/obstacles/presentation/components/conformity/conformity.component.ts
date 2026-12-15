@@ -754,6 +754,9 @@ export class ConformityComponent implements OnDestroy {
       return;
     }
     const { obstacle, results, inputs, point, rules } = calculation;
+    // Altitude and line-axis distance come from the calculated point drawn in the diagram (x = line-axis
+    // distance, y = absolute altitude), not from the raw inputs, which depend on the altitude type
+    const plotPoint = plot.obstacle.points[0];
     // Read before the first await: the modal can close while the report is being generated
     const data = {
       generatedAt: new Date(),
@@ -765,8 +768,8 @@ export class ConformityComponent implements OnDestroy {
         spanLabel: this.spanLabel(),
         referenceSupportLabel: this.referenceSupportLabel(),
         distanceToRefSupport: point.x,
-        altitude: point.z,
-        distanceToLineAxis: point.y
+        altitude: plotPoint?.y ?? null,
+        distanceToLineAxis: plotPoint?.x ?? null
       },
       assumptions: {
         voltage: this.electricTensionLabel(),

@@ -357,7 +357,7 @@ describe('ConformityComponent', () => {
         ]
       };
       await createComponent();
-      expect(component.positions().length).toBe(2);
+      expect(component.positions()).toHaveLength(2);
       expect(component.hasMultiplePoints()).toBe(true);
       expect(component.pointOptions()).toEqual([
         { label: 'Point 1', value: 0 },
@@ -1356,8 +1356,8 @@ describe('ConformityComponent', () => {
             pointLabel: 'Point 1',
             spanLabel: 'Span 1',
             distanceToRefSupport: 1,
-            distanceToLineAxis: 2,
-            altitude: 3
+            distanceToLineAxis: CONFORMITY_PLOT_MOCK.obstacle.points[0].x,
+            altitude: CONFORMITY_PLOT_MOCK.obstacle.points[0].y
           }),
           assumptions: expect.objectContaining({
             voltage: '400 kV',
@@ -1367,6 +1367,18 @@ describe('ConformityComponent', () => {
           })
         })
       );
+    });
+
+    it('should report the calculated altitude, not the entered one, for a relative altitude type', async () => {
+      obstacle = { ...defaultObstacle(), altitudeType: 'relative' };
+      await createComponent();
+      await component.calculate();
+
+      await component.generateReport();
+
+      const reported = mockReportService.generateReport.mock.calls[0][0].obstacle;
+      expect(reported.altitude).toBe(CONFORMITY_PLOT_MOCK.obstacle.points[0].y);
+      expect(reported.altitude).not.toBe(obstacle.positions[0].z);
     });
 
     it('should notify an error and generate nothing when there are no results', async () => {
@@ -1445,7 +1457,8 @@ describe('ConformityComponent', () => {
       await createComponent();
       fixture.componentRef.setInput('isOpen', true);
       fixture.detectChanges();
-      const original = mockWorkerPython.runTaskWithTimeout.getMockImplementation();
+      const original = mockWorkerPython.runTaskWithTimeout.getMockImplementation() as
+        ((...args: unknown[]) => unknown) | undefined;
       let release: (() => void) | null = null;
       mockWorkerPython.runTaskWithTimeout.mockImplementationOnce(
         (...args: unknown[]) =>

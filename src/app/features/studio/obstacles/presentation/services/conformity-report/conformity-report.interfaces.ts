@@ -14,7 +14,8 @@ import { ObstacleConformityType } from '@infrastructure/database/entities/catalo
 import { BaseReportLabels, StudyCartoucheData } from '@shared/pdf/pdf-report.interfaces';
 import { PdfTableModel } from '@shared/pdf/pdf-table.interfaces';
 
-// The checked obstacle point
+// The checked obstacle point. The distance to the reference support is the entered one; the altitude and the
+// line-axis distance are the calculated coordinates drawn in the diagram (absolute altitude, whatever the altitude type)
 export interface ConformityReportObstacle {
   name: string;
   typeName: string;
