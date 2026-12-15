@@ -26,6 +26,7 @@ import { LoggerService } from '@core/services/logger/logger.service';
 import { ObstacleStateService } from '@services/obstacle-state/obstacle-state.service';
 import { getBaseClimate } from '@shared/domain/helpers/climate.helpers';
 import { alignSectionSpanLoadsToSupports } from './plot-section-loads.helpers';
+import { checkCable } from './plot-cable.helpers';
 import { computeMissingFloorDistances, mapFloorToObstacle } from '@shared/domain/floor/floor-form.helpers';
 import { hasCutStrand, NO_CUT_STRANDS, toEngineCutStrands } from '@shared/domain/helpers/cut-strands.helpers';
 import { NotificationService } from '@core/services/notification/notification.service';
@@ -194,11 +195,12 @@ export class PlotService {
     );
   }
 
-  // The engine study still belongs to the previous section (or none) until initSectionStudio replaces it: projecting
-  // before that would render the previous section's obstacles and floors
+  // The engine study still belongs to the previous section (or none) until initSectionStudio replaces it, and stays
+  // that way if the initialization fails (unusable cable, initLit error): projecting before a successful one would
+  // render the previous section's cable, obstacles and floors
   private isEngineStudyCurrent(): boolean {
     const sectionUuid = this.spanService.section()?.uuid;
-    return !!sectionUuid && sectionUuid === this.currentSectionUuid;
+    return !!sectionUuid && sectionUuid === this.engineStudySectionUuid();
   }
 
   initSectionStudio = async (section: Section) => {
@@ -223,19 +225,12 @@ export class PlotService {
     this.loading.set(true);
     // The studio may be left, or another section opened, while the awaits below are pending
     const isSuperseded = () => this.currentSectionUuid !== section.uuid;
-    const cable = await this.cableService.getCable(section.cable_name);
+    const { error: cableError, cable } = checkCable(await this.cableService.getCable(section.cable_name));
     if (isSuperseded()) return;
-    if (!cable) {
-      this.logger.error('no cable found: ', section.cable_name);
+    if (cableError) {
+      this.logger.error(`cable unusable (${cableError}): `, section.cable_name);
       this.loading.set(false);
-      this.error.set(DataError.NO_CABLE_FOUND);
-      return;
-    }
-    // mechaphlowers has no deformation model for polynomial cables: initLit would only fail with a generic error
-    if (cable.is_polynomial) {
-      this.logger.error('non-linear cable not supported: ', section.cable_name);
-      this.loading.set(false);
-      this.error.set(DataError.NON_LINEAR_CABLE_NOT_SUPPORTED);
+      this.error.set(cableError);
       return;
     }
     const { result, error, diagnostics } = await this.workerPythonService.runTask(Task.initLit, {

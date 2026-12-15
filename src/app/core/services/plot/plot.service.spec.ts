@@ -432,6 +432,58 @@ describe('PlotService', () => {
       expect(mockWorkerPythonService.runTask).toHaveBeenCalledWith(Task.refreshProjection, expect.anything());
     });
 
+    describe('after an initialization that failed', () => {
+      const failures: [string, () => void][] = [
+        ['the cable is missing from the catalog', () => mockCablesService.getCable.mockResolvedValue(undefined)],
+        [
+          'the cable is non-linear',
+          () => mockCablesService.getCable.mockResolvedValue({ ...mockCable, is_polynomial: true })
+        ],
+        [
+          'initLit fails',
+          () =>
+            mockWorkerPythonService.runTask.mockImplementation((task: unknown) =>
+              Promise.resolve(
+                task === Task.initLit
+                  ? { result: null, error: TaskError.CALCULATION_ERROR }
+                  : { result: null, error: null }
+              )
+            )
+        ]
+      ];
+
+      beforeEach(() => {
+        mockWorkerPythonService.setReady?.(true);
+        mockCablesService.getCable.mockResolvedValue(mockCable);
+      });
+
+      it.each(failures)('should not project a view change when %s', async (_reason, makeInitFail) => {
+        makeInitFail();
+        await service.initSectionStudio(mockSection);
+        expect(service.loading()).toBe(false);
+        mockWorkerPythonService.runTask.mockClear();
+
+        service.plotOptionsChange({ view: '2d' });
+
+        expect(mockWorkerPythonService.runTask).not.toHaveBeenCalledWith(Task.refreshProjection, expect.anything());
+      });
+
+      it('should project a view change again once another section initializes', async () => {
+        mockCablesService.getCable.mockResolvedValueOnce({ ...mockCable, is_polynomial: true });
+        await service.initSectionStudio(mockSection);
+        mockWorkerPythonService.runTask.mockImplementation((task: unknown) =>
+          Promise.resolve(task === Task.refreshProjection ? projection : { result: { success: true }, error: null })
+        );
+        await service.initSectionStudio({ ...mockSection, uuid: 'other-section' });
+        service.loading.set(false);
+        mockWorkerPythonService.runTask.mockClear();
+
+        service.plotOptionsChange({ view: '2d' });
+
+        expect(mockWorkerPythonService.runTask).toHaveBeenCalledWith(Task.refreshProjection, expect.anything());
+      });
+    });
+
     it('should ignore the projection of a studio left while it was being computed', async () => {
       mockWorkerPythonService.setReady?.(true);
       mockCablesService.getCable.mockResolvedValue(mockCable);
