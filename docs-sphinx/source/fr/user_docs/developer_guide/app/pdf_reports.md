@@ -87,7 +87,11 @@ export class ObstaclesTableReportService extends PdfBaseService {
    premier appel puis mis en cache par le service.
 2. **`generatePdfReport()`** exécute `build`, enregistre le document sous le nom de fichier renvoyé et
    affiche la notification de succès. Si `build` lève une erreur, il la journalise et affiche la
-   notification d'erreur : l'erreur n'est jamais propagée à l'appelant.
+   notification d'erreur : l'erreur n'est jamais propagée à l'appelant. Un rapport qui laisse
+   l'utilisateur choisir où l'enregistrer (rapport de conformité) passe `pickDestination` : il est exécuté
+   en premier, depuis le clic et avant `build`, car la fenêtre « Enregistrer sous » du navigateur est
+   refusée une fois l'activation utilisateur du clic expirée pendant une construction longue. Une
+   annulation de la fenêtre arrête le rapport sans le construire ni notifier.
 3. **`buildReportLabels()`** résout les étiquettes fixes du rapport via Transloco, à partir d'une
    constante qui associe chaque champ de l'interface d'étiquettes à sa clé de traduction.
 4. **La page 1** est dessinée par les helpers propres au rapport, à partir des primitives partagées.

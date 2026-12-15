@@ -86,7 +86,10 @@ export class ObstaclesTableReportService extends PdfBaseService {
    cached by the service.
 2. **`generatePdfReport()`** runs `build`, saves the document under the returned file name and shows
    the success notification. If `build` throws, it logs the error and shows the error notification:
-   the error is never rethrown to the caller.
+   the error is never rethrown to the caller. A report that lets the user choose where to save it
+   (conformity report) passes `pickDestination`: it runs first, from the click and before `build`, because
+   the browser "Save as" picker is refused once the user activation of the click has expired during a
+   long build. A cancellation of the picker stops the report without building it or notifying.
 3. **`buildReportLabels()`** resolves the report's fixed labels through Transloco, from a constant that
    maps each field of the labels interface to its translation key.
 4. **Page 1** is drawn by the report's own helpers, from the shared primitives.

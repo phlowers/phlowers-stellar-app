@@ -34,9 +34,12 @@ export class ConformityReportService extends PdfBaseService {
   private readonly translocoService = inject(TranslocoService);
   private readonly fileExportService = inject(FileExportService);
 
-  // Generates the report and saves it where the user chooses
+  // Generates the report and saves it where the user chooses. The picker opens before the build, from the click:
+  // the font loading and the diagrams can outlast the user activation, after which the browser refuses the picker
   async generateReport(data: ConformityReportData): Promise<void> {
     const translate = (key: string): string => this.translocoService.translate(key);
+    const labels = buildReportLabels<ConformityReportLabels>(translate, PDF_CONFORMITY_LABEL_KEYS);
+    const filename = buildConformityReportFilename(labels.reportTitle, data);
 
     await generatePdfReport({
       logger: this.logger,
@@ -45,14 +48,15 @@ export class ConformityReportService extends PdfBaseService {
       errorLogMessage: 'Failed to generate conformity distances report',
       successKey: 'common.report-generated-successfully-label',
       errorKey: 'common.failed-to-generate-report',
-      save: (doc, filename) =>
-        this.fileExportService.save(doc.output('blob'), filename, {
+      pickDestination: async () => {
+        const target = await this.fileExportService.pickTarget(filename, {
           mimeType: 'application/pdf',
           pickerTypes: CONFORMITY_REPORT_FILE_PICKER_TYPES
-        }),
+        });
+        return target === 'cancelled' ? target : (doc) => this.fileExportService.write(target, doc.output('blob'));
+      },
       build: async () => {
         const doc = await this.createDoc();
-        const labels = buildReportLabels<ConformityReportLabels>(translate, PDF_CONFORMITY_LABEL_KEYS);
         const rows = {
           common: getVisibleConformityCommonRows(getConformityCommonRows(this.translocoService), data.conformityType),
           minimumCase: getConformityCableTrackRows(this.translocoService)
@@ -65,7 +69,7 @@ export class ConformityReportService extends PdfBaseService {
         drawConformityReport(doc, date, data, rows, diagrams, labels);
         drawPageFooters(doc, labels.pageLabel);
 
-        return { doc, filename: buildConformityReportFilename(labels.reportTitle, data) };
+        return { doc, filename };
       }
     });
   }

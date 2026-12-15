@@ -11,6 +11,7 @@ import { TranslocoService } from '@jsverse/transloco';
 import jsPDF from 'jspdf';
 import Plotly from 'plotly.js-dist-min';
 
+import { FileExportTarget } from '@core/services/file-export/file-export.interfaces';
 import { FileExportService } from '@core/services/file-export/file-export.service';
 import { LoggerService } from '@core/services/logger/logger.service';
 import { NotificationService } from '@core/services/notification/notification.service';
@@ -108,16 +109,22 @@ const data: ConformityReportData = {
   ruleColors: { rule_a: '#a80000' }
 };
 
+const PICKED_TARGET: FileExportTarget = { filename: 'picked.pdf', mimeType: 'application/pdf', handle: null };
+
 describe('ConformityReportService', () => {
   let service: ConformityReportService;
-  let mockFileExport: { save: ReturnType<typeof vi.fn> };
+  let mockFileExport: { pickTarget: ReturnType<typeof vi.fn>; write: ReturnType<typeof vi.fn> };
   let mockNotification: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
+  let fetchSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    mockFileExport = { save: vi.fn().mockResolvedValue('saved') };
+    mockFileExport = {
+      pickTarget: vi.fn().mockResolvedValue(PICKED_TARGET),
+      write: vi.fn().mockResolvedValue('saved')
+    };
     mockNotification = { success: vi.fn(), error: vi.fn() };
     // Fonts are not served in tests
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false, status: 404 } as Response);
+    fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false, status: 404 } as Response);
 
     TestBed.configureTestingModule({
       providers: [
@@ -136,12 +143,25 @@ describe('ConformityReportService', () => {
   it('should save the PDF where the user chooses and notify success', async () => {
     await service.generateReport(data);
 
-    expect(mockFileExport.save).toHaveBeenCalledWith(
-      expect.any(Blob),
+    expect(mockFileExport.pickTarget).toHaveBeenCalledWith(
       'studio.conformity-report.title_Canton_Oak_2026-12-10 14-05.pdf',
       { mimeType: 'application/pdf', pickerTypes: CONFORMITY_REPORT_FILE_PICKER_TYPES }
     );
+    expect(mockFileExport.write).toHaveBeenCalledWith(PICKED_TARGET, expect.any(Blob));
     expect(mockNotification.success).toHaveBeenCalled();
+  });
+
+  it('should open the picker before loading the fonts and drawing the diagrams', async () => {
+    vi.mocked(Plotly.toImage).mockClear();
+
+    await service.generateReport(data);
+
+    const pickOrder = mockFileExport.pickTarget.mock.invocationCallOrder[0];
+    expect(pickOrder).toBeLessThan(fetchSpy.mock.invocationCallOrder[0]);
+    expect(pickOrder).toBeLessThan(vi.mocked(Plotly.toImage).mock.invocationCallOrder[0]);
+    expect(mockFileExport.write.mock.invocationCallOrder[0]).toBeGreaterThan(
+      vi.mocked(Plotly.toImage).mock.invocationCallOrder[0]
+    );
   });
 
   it('should draw one diagram per checked conformity, showing that conformity alone', async () => {
@@ -194,19 +214,22 @@ describe('ConformityReportService', () => {
     );
   });
 
-  it('should stay silent when the user cancels the picker', async () => {
-    mockFileExport.save.mockResolvedValue('cancelled');
+  it('should stay silent and build nothing when the user cancels the picker', async () => {
+    vi.mocked(Plotly.toImage).mockClear();
+    mockFileExport.pickTarget.mockResolvedValue('cancelled');
 
     await service.generateReport(data);
 
+    expect(Plotly.toImage).not.toHaveBeenCalled();
+    expect(mockFileExport.write).not.toHaveBeenCalled();
     expect(mockNotification.success).not.toHaveBeenCalled();
     expect(mockNotification.error).not.toHaveBeenCalled();
   });
 
-  it('should notify an error when the report cannot be built', async () => {
+  it('should notify an error and write nothing when the report cannot be built', async () => {
     await service.generateReport({ ...data, results: {} });
 
     expect(mockNotification.error).toHaveBeenCalledWith('common.failed-to-generate-report');
-    expect(mockFileExport.save).not.toHaveBeenCalled();
+    expect(mockFileExport.write).not.toHaveBeenCalled();
   });
 });

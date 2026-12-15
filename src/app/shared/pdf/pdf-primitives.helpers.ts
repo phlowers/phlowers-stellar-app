@@ -7,7 +7,6 @@
 
 import jsPDF from 'jspdf';
 
-import { FileExportResult } from '@core/services/file-export/file-export.interfaces';
 import { LoggerService } from '@core/services/logger/logger.service';
 import { NotificationService } from '@core/services/notification/notification.service';
 
@@ -485,6 +484,9 @@ export function buildReportLabels<T>(translate: (key: string) => string, keys: {
  * Runs a PDF report `build` callback, saves the resulting document and notifies success;
  * on failure, logs the error and notifies the user instead. Shared by all PDF report services
  * to avoid duplicating the try/catch/notify boilerplate around report generation.
+ *
+ * With `pickDestination`, the destination is chosen before `build` runs, so that a browser "Save as" picker
+ * still has the user activation of the click; otherwise the document is downloaded once built.
  */
 export async function generatePdfReport(options: {
   logger: LoggerService;
@@ -494,13 +496,16 @@ export async function generatePdfReport(options: {
   successKey: string;
   errorKey: string;
   build: () => Promise<{ doc: jsPDF; filename: string }>;
-  // Replaces the direct download; resolving 'cancelled' skips the success notification
-  save?: (doc: jsPDF, filename: string) => Promise<FileExportResult>;
+  // Replaces the direct download. Runs first, before `build`: resolves the function that writes the built
+  // document to the chosen destination, or 'cancelled' to stop without building or notifying
+  pickDestination?: () => Promise<((doc: jsPDF) => Promise<unknown>) | 'cancelled'>;
 }): Promise<void> {
   try {
+    const writeDocument = options.pickDestination ? await options.pickDestination() : null;
+    if (writeDocument === 'cancelled') return;
     const { doc, filename } = await options.build();
-    if (options.save) {
-      if ((await options.save(doc, filename)) === 'cancelled') return;
+    if (writeDocument) {
+      await writeDocument(doc);
     } else {
       doc.save(filename);
     }

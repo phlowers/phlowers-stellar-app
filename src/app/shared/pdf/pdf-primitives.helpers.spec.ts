@@ -851,14 +851,12 @@ describe('pdf-primitives helpers', () => {
       expect(notificationService.error).not.toHaveBeenCalled();
     });
 
-    it.each([
-      ['saved', 1],
-      ['downloaded', 1],
-      ['cancelled', 0]
-    ] as const)('should use a custom save, notifying success when the file is %s', async (result, successCount) => {
+    it('should pick the destination before the build, then write the built document there', async () => {
       const doc = createMockDoc();
       const notificationService = createMockNotificationService();
-      const save = vi.fn().mockResolvedValue(result);
+      const write = vi.fn().mockResolvedValue(undefined);
+      const pickDestination = vi.fn().mockResolvedValue(write);
+      const build = vi.fn().mockResolvedValue({ doc, filename: 'report.pdf' });
 
       await generatePdfReport({
         logger: createMockLogger(),
@@ -867,13 +865,56 @@ describe('pdf-primitives helpers', () => {
         errorLogMessage: 'Failed to build report',
         successKey: 'report.success',
         errorKey: 'report.error',
-        build: () => Promise.resolve({ doc, filename: 'report.pdf' }),
-        save
+        build,
+        pickDestination
       });
 
-      expect(save).toHaveBeenCalledWith(doc, 'report.pdf');
+      expect(pickDestination.mock.invocationCallOrder[0]).toBeLessThan(build.mock.invocationCallOrder[0]);
+      expect(write).toHaveBeenCalledWith(doc);
       expect(doc.save).not.toHaveBeenCalled();
-      expect(notificationService.success).toHaveBeenCalledTimes(successCount);
+      expect(notificationService.success).toHaveBeenCalledTimes(1);
+    });
+
+    it('should build and notify nothing when the destination picker is cancelled', async () => {
+      const notificationService = createMockNotificationService();
+      const build = vi.fn();
+
+      await generatePdfReport({
+        logger: createMockLogger(),
+        notificationService,
+        translate: (key: string) => key,
+        errorLogMessage: 'Failed to build report',
+        successKey: 'report.success',
+        errorKey: 'report.error',
+        build,
+        pickDestination: () => Promise.resolve('cancelled')
+      });
+
+      expect(build).not.toHaveBeenCalled();
+      expect(notificationService.success).not.toHaveBeenCalled();
+      expect(notificationService.error).not.toHaveBeenCalled();
+    });
+
+    it('should log and notify an error, writing nothing, when build rejects after the destination was picked', async () => {
+      const logger = createMockLogger();
+      const notificationService = createMockNotificationService();
+      const write = vi.fn();
+      const buildError = new Error('boom');
+
+      await generatePdfReport({
+        logger,
+        notificationService,
+        translate: (key: string) => key,
+        errorLogMessage: 'Failed to build report',
+        successKey: 'report.success',
+        errorKey: 'report.error',
+        build: () => Promise.reject(buildError),
+        pickDestination: () => Promise.resolve(write)
+      });
+
+      expect(write).not.toHaveBeenCalled();
+      expect(logger.error).toHaveBeenCalledWith('Failed to build report', buildError);
+      expect(notificationService.error).toHaveBeenCalledWith('report.error');
     });
 
     it('should log and notify an error when build rejects', async () => {

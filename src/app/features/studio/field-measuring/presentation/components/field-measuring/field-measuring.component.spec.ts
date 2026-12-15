@@ -491,7 +491,7 @@ describe('FieldMeasuringComponent', () => {
         ...overrides
       });
 
-    it('should export successfully even when a tab is invalid, exporting missing fields as null', () => {
+    it('should export successfully even when a tab is invalid, exporting missing fields as null', async () => {
       component.measureData.set(createTestMeasureData({ name: 'Invalid' }));
       const notificationService = TestBed.inject(NotificationService);
       const errorSpy = vi.spyOn(notificationService, 'error');
@@ -499,7 +499,7 @@ describe('FieldMeasuringComponent', () => {
       const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
       const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
 
-      component.onExport();
+      await component.onExport();
 
       expect(errorSpy).not.toHaveBeenCalled();
       expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
@@ -509,7 +509,7 @@ describe('FieldMeasuringComponent', () => {
       clickSpy.mockRestore();
     });
 
-    it('should download the measure data as a JSON file via the Blob fallback when showSaveFilePicker is unavailable', () => {
+    it('should download the measure data as a JSON file via the Blob fallback when showSaveFilePicker is unavailable', async () => {
       component.measureData.set(createFullyValidMeasureData());
 
       const createObjectUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test');
@@ -517,7 +517,7 @@ describe('FieldMeasuringComponent', () => {
       const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
       const createElementSpy = vi.spyOn(document, 'createElement');
 
-      component.onExport();
+      await component.onExport();
 
       expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
       const blobArg = createObjectUrlSpy.mock.calls[0][0] as Blob;
