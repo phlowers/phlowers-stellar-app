@@ -584,6 +584,31 @@ describe('PlotService', () => {
       expect(service.loading()).toBe(false);
     });
 
+    it('should set NON_LINEAR_CABLE_NOT_SUPPORTED without running initLit for a polynomial cable', async () => {
+      mockWorkerPythonService.setReady?.(true);
+      mockCablesService.getCable.mockResolvedValue({ ...mockCable, is_polynomial: true });
+
+      await service.initSectionStudio(mockSection);
+
+      expect(service.error()).toBe(DataError.NON_LINEAR_CABLE_NOT_SUPPORTED);
+      expect(service.loading()).toBe(false);
+      expect(mockWorkerPythonService.runTask).not.toHaveBeenCalled();
+    });
+
+    it('should clear the non-linear cable error when switching back to a linear cable', async () => {
+      mockWorkerPythonService.setReady?.(true);
+      mockWorkerPythonService.runTask.mockResolvedValue({ result: { success: true }, error: null });
+      mockCablesService.getCable.mockResolvedValueOnce({ ...mockCable, is_polynomial: true });
+      await service.initSectionStudio(mockSection);
+      expect(service.error()).toBe(DataError.NON_LINEAR_CABLE_NOT_SUPPORTED);
+
+      mockCablesService.getCable.mockResolvedValueOnce(mockCable);
+      await service.initSectionStudio(mockSection);
+
+      expect(service.error()).toBeNull();
+      expect(mockWorkerPythonService.runTask).toHaveBeenCalledWith(Task.initLit, expect.anything());
+    });
+
     it('should call getCable with section cable_name', async () => {
       mockWorkerPythonService.setReady?.(true);
       mockCablesService.getCable.mockResolvedValue(mockCable);

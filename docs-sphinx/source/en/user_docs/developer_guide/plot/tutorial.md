@@ -107,6 +107,7 @@ plotService.resetAll(); // Clears plot and all state
 
 The system handles errors automatically. Common errors:
 - `NO_CABLE_FOUND` - Cable data missing
+- `NON_LINEAR_CABLE_NOT_SUPPORTED` - The selected cable is non-linear (polynomial), which is not supported yet
 - `CALCULATION_ERROR` - Calculation failed
 - `SOLVER_DID_NOT_CONVERGE` - Solver couldn't find solution
 - `PYODIDE_LOAD_ERROR` - Python worker didn't load

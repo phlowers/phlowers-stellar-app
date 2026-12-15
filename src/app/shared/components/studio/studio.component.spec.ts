@@ -225,6 +225,14 @@ describe('StudioComponent', () => {
       );
     });
 
+    it('should call notificationService.error with formatted message on NON_LINEAR_CABLE_NOT_SUPPORTED', () => {
+      mockPlotService.error.set(DataError.NON_LINEAR_CABLE_NOT_SUPPORTED);
+      fixture.detectChanges();
+      expect(mockNotificationService.error).toHaveBeenCalledWith(
+        formatStudioError(DataError.NON_LINEAR_CABLE_NOT_SUPPORTED, mockTranslocoService, null)
+      );
+    });
+
     it('should call notificationService.error with formatted message on SOLVER_DID_NOT_CONVERGE', () => {
       mockPlotService.error.set(TaskError.SOLVER_DID_NOT_CONVERGE);
       fixture.detectChanges();

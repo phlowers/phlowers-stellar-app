@@ -513,6 +513,7 @@
     "studio": {
       "section-caption": "Study's section graph view",
       "no-cable-found": "No cable found: check section's mandatory data.",
+      "non-linear-cable-not-supported": "The selected cable is non-linear, which is not supported yet",
       "no-initial-condition": "No valid initial condition selected",
       "calculation-error": "Calculation error",
       "solver-did-not-converge": "Calculation error: 'Solver did not converge'",

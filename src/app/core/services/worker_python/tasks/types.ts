@@ -151,6 +151,8 @@ export enum Task {
 export enum DataError {
   // Cable not found in catalog
   NO_CABLE_FOUND = 'NO_CABLE_FOUND',
+  // Cable is non-linear (polynomial): its deformation model is not implemented in mechaphlowers yet
+  NON_LINEAR_CABLE_NOT_SUPPORTED = 'NON_LINEAR_CABLE_NOT_SUPPORTED',
   // No initial condition configured or selected for this section
   NO_INITIAL_CONDITION = 'NO_INITIAL_CONDITION'
 }

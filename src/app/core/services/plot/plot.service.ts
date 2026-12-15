@@ -231,6 +231,13 @@ export class PlotService {
       this.error.set(DataError.NO_CABLE_FOUND);
       return;
     }
+    // mechaphlowers has no deformation model for polynomial cables: initLit would only fail with a generic error
+    if (cable.is_polynomial) {
+      this.logger.error('non-linear cable not supported: ', section.cable_name);
+      this.loading.set(false);
+      this.error.set(DataError.NON_LINEAR_CABLE_NOT_SUPPORTED);
+      return;
+    }
     const { result, error, diagnostics } = await this.workerPythonService.runTask(Task.initLit, {
       section: alignSectionSpanLoadsToSupports(section),
       cable
