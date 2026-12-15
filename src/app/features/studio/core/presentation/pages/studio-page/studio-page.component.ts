@@ -14,7 +14,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, from, switchMap } from 'rxjs';
-import { NgxSliderModule, Options } from '@angular-slider/ngx-slider';
+import { LabelType, NgxSliderModule, Options } from '@angular-slider/ngx-slider';
 import { debounce, round } from 'lodash';
 import { truncateNumberToOneDecimal } from '@shared/helpers/truncateDecimals';
 import { StudiesService } from '@services/studies/studies.service';
@@ -51,7 +51,7 @@ import { ObstacleStateService } from '@services/obstacle-state/obstacle-state.se
 import { ObstaclesFormComponent } from '@features/studio/obstacles/presentation/components/obstaclesForm/obstaclesForm.component';
 import { STUDIO_PLOT_DEBOUNCE_DELAY } from '@shared/components/studio/section/helpers/plot.constants';
 import { CableLengthChangeComponent } from '@features/studio/loads/presentation/components/cable-length-change/cable-length-change';
-import { formatSupportNumber } from '@shared/helpers/formatSupportNumber';
+import { translateSupportSliderValue } from '@shared/helpers/supportSliderLabel.helpers';
 import { CableSpanManipComponent } from '@features/studio/loads/presentation/components/cable-span-manip/cable-span-manip';
 import { findMiddleSpan } from '@shared/helpers/findMiddleSpan';
 import { CableSupportManipComponent } from '@features/studio/loads/presentation/components/cable-support-manip/cable-support-manip.component';
@@ -193,9 +193,15 @@ export class StudioPageComponent implements OnInit, OnDestroy {
       noSwitching: true,
       minRange: 1,
       disabled: this.plotService.loading() || this.plotOptionsService.isFreePositioningMode(),
-      translate: (value: number) => {
-        const num = this.spanService.section()?.supports?.[value]?.number;
-        return num ? formatSupportNumber(num) : String(value + 1);
+      // Read at call time: ngx-slider ignores functions when deciding whether options changed
+      translate: (value: number, label: LabelType) => {
+        const supports = this.spanService.section()?.supports;
+        const { startSupport, endSupport } = this.plotOptionsService.plotOptions();
+        return translateSupportSliderValue(value, label, {
+          supportNumber: supports?.[value]?.number,
+          supportsCount: supports?.length ?? 0,
+          selection: { start: startSupport, end: endSupport }
+        });
       },
       rightToLeft: this.plotOptionsService.plotOptions().invert
     };

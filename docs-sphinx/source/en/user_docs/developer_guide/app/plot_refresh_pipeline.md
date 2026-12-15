@@ -118,6 +118,23 @@ The filtering of obstacles by span range happens **before** this call, at the
 `refreshProjection` runs, `plt_line` only contains the obstacles that belong to
 the currently selected span window.
 
+### Support slider tick labels
+
+Both support sliders (Studio page and the section form "graphical view" tab) label their
+ticks with `translateSupportSliderValue` (`@shared/helpers/supportSliderLabel.helpers`), so
+that long sections do not display overlapping support numbers:
+
+- only the supports of the selection (`startSupport`..`endSupport`) get a tick label;
+- if the slider has at most `SUPPORT_SLIDER_MAX_LABELLED_SUPPORTS` supports
+  (`supportSliderLabel.constantes.ts`), every selected support is labelled;
+- above that threshold, only `startSupport` and `endSupport` are labelled;
+- handle, floor and ceil labels (used by `ariaValueText`) always stay complete and non-empty.
+
+The criterion is the total number of supports of the slider, not the number of selected
+spans, because tick spacing is `width / (N - 1)` whatever the selection. `translate` reads
+the selection when it is called: `ngx-slider` ignores functions when it compares options, so
+the selection must not be captured in the options object.
+
 ---
 
 ## 3. `calculateAndSave()` — `ObstacleFormService`

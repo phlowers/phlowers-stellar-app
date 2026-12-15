@@ -39,10 +39,11 @@ import { MessageModule } from 'primeng/message';
 import { ButtonComponent } from '@shared/components/atoms/button/button.component';
 import { PaginatorModule } from 'primeng/paginator';
 import { v4 as uuidv4 } from 'uuid';
-import { NgxSliderModule, Options } from '@angular-slider/ngx-slider';
+import { LabelType, NgxSliderModule, Options } from '@angular-slider/ngx-slider';
 import { PlotService } from '@services/plot/plot.service';
 import { PlotSpanService } from '@services/plot/plot-span.service';
 import { PlotOptionsService } from '@services/plot/plot-options.service';
+import { translateSupportSliderValue } from '@shared/helpers/supportSliderLabel.helpers';
 import { DEFAULT_TABLE_ROWS_PER_PAGE, TABLE_ROWS_PER_PAGE_OPTIONS } from '@shared/constants/tablePagination';
 import { LocationComponent } from './location/location.component';
 import {
@@ -131,8 +132,15 @@ export class ManualSectionComponent implements OnInit {
       animate: false,
       animateOnMove: false,
       disabled: this.plotService.loading(),
-      translate: (value: number) => {
-        return (value + 1).toString();
+      // Read at call time: ngx-slider ignores functions when deciding whether options changed
+      translate: (value: number, label: LabelType) => {
+        const supports = this.section().supports;
+        const { startSupport, endSupport } = this.plotOptionsService.plotOptions();
+        return translateSupportSliderValue(value, label, {
+          supportNumber: supports?.[value]?.number,
+          supportsCount: supports?.length ?? 0,
+          selection: { start: startSupport, end: endSupport }
+        });
       }
     };
   });
