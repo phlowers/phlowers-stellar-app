@@ -98,7 +98,7 @@ export class CableSpanManipComponent implements OnInit {
    */
   readonly distance = signal<number | null>(null);
   readonly isCalculatingDistance = signal(false);
-  /** Incremented each time the distance is cleared, so that a response received afterwards is ignored. */
+  // Incremented each time the distance is cleared, so that a response received afterwards is ignored.
   private distanceContext = 0;
   /** Whether the form has been modified since the last save (a successful Calculate saves). */
   readonly isDirtySinceLastSave = signal(false);
@@ -522,7 +522,7 @@ export class CableSpanManipComponent implements OnInit {
     return this.form.invalid;
   }
 
-  /** The distance calculation is unavailable while a required input is empty or invalid, or one is running. */
+  // The distance calculation is unavailable while a required input is empty or invalid, or one is running.
   isDistanceCalculationDisabled(): boolean {
     return this.isCalculatingDistance() || this.getDistanceInputs() === null;
   }
@@ -558,7 +558,7 @@ export class CableSpanManipComponent implements OnInit {
     return uuid ? buildCableSpanManipDistanceInputs(this.spanService.getSupportIndex(uuid), this.form.controls) : null;
   }
 
-  /** Forgets the displayed distance and invalidates any calculation still running. */
+  // Forgets the displayed distance and invalidates any calculation still running.
   private clearDistance(): void {
     this.distanceContext++;
     this.distance.set(null);
@@ -566,6 +566,7 @@ export class CableSpanManipComponent implements OnInit {
   }
 
   private notifyDistanceError(error: unknown): void {
+    // TODO: surface the Python error returned by the task instead of this generic message.
     this.logger.error('Failed to calculate the distance between the manipulation points', error);
     this.notificationService.error(this.translocoService.translate('shared.global-error-handler.unexpected-error'));
   }
