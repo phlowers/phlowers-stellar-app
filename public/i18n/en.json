@@ -456,7 +456,7 @@
       "shape-error": "A shape mismatch was detected in arrays.",
       "data-warning": "A data-related warning was raised.",
       "balance-engine-warning": "A balance engine warning was raised.",
-      "non-linear-cable-not-available": "Studio cannot launch because nonlinear cable feature not available in this version",
+      "non-linear-cable-not-available": "Studio cannot launch because the nonlinear cable feature is not available in this version.",
       "rts-data-not-available": "RTS catalog data (rts_cable, rts_layer_*) is missing or contains NaN values.",
       "no-intersection-plane-warning": "The object position imposes a distance plane that does not intersect the cable.",
       "no-intersection-plane-for-distance-error": "No intersection plane was found for the distance calculation.",
