@@ -176,7 +176,7 @@ class PepPointNearSupportError(ValueError):
     `options.measure_uncertainty.pep.forbidden_zone_percentage`. The class name
     is matched on the frontend (PythonErrorCode).
 
-    Note: if this setting is set to 0.0 (as in Stellar), this error is never raised.
+    Note: if this setting is set to 0.0, this error is never raised.
     """
 
 
