@@ -15,7 +15,7 @@ Les chemins sont relatifs à `src/app/`, sauf `public/`, relatif à la racine du
 
 | Fichier | Rôle |
 |---|---|
-| `features/tools/presentation/pages/tools/tools.component.html` | Modale de la page Outils : affiche le formulaire pour l'outil `wind-pressure`, un texte « bientôt disponible » pour les autres. Ne se ferme que par la croix ou **Échap** |
+| `features/tools/presentation/pages/tools/tools.component.html` | Modale de la page Outils : affiche le formulaire des outils `wind-pressure` et `ist-reduction`, un texte « bientôt disponible » pour les autres. Ne se ferme que par la croix ou **Échap** |
 | `features/tools/presentation/components/wind-pressure-conversion/wind-pressure-conversion.component.ts` | Formulaire, calcul, résultats, compteur du commentaire, langue active du schéma |
 | `features/tools/presentation/components/wind-pressure-conversion/wind-pressure-conversion.constantes.ts` | Bornes et décimales des champs, listes d'options, valeurs par défaut, formats d'affichage, schéma par langue, URL Météo France |
 | `features/tools/presentation/components/wind-pressure-conversion/wind-pressure-conversion.interfaces.ts` | Types du formulaire, des options et des résultats |
@@ -146,5 +146,5 @@ France s'adressent par lieu, que le formulaire ne demande pas.
 |---|---|
 | `wind-pressure-conversion.component.spec.ts` | Valeurs par défaut, bornes et décimales, activation de **Calculer** (champs et worker), appel de `runTask`, arrondis d'affichage, erreur et rejet, résultats masqués au changement, compteur du commentaire, bouton Rapport, schéma par langue |
 | `wind-pressure-conversion.helpers.spec.ts` | `getWindDiagramSrc()` et `toWindPressureInputs()` |
-| `tools.component.spec.ts` | Le formulaire s'ouvre pour `wind-pressure`, « bientôt disponible » pour les autres, la modale n'est pas fermable depuis le masque |
+| `tools.component.spec.ts` | Le formulaire s'ouvre pour `wind-pressure` et `ist-reduction`, « bientôt disponible » pour les autres, la modale n'est pas fermable depuis le masque |
 | `tasks/handle-task.spec.ts` | La réponse bouchonnée de la task |

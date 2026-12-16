@@ -14,7 +14,7 @@ import { PythonErrorCode, Task, TaskError, TaskInputs, TaskOutputs } from './typ
 export type PyodideAPI = Awaited<ReturnType<typeof loadPyodide>>;
 
 /** Tasks answered by a TypeScript mock: the Python function does not exist yet. */
-type MockedTask = Task.convertWindSpeedToPressure | Task.calculateSpanManipDistance;
+type MockedTask = Task.convertWindSpeedToPressure | Task.calculateSpanManipDistance | Task.calculateReducedIst;
 
 /**
  * MOCK: constant answers, no calculation and no Pyodide call. Once the Python function exists, remove the
@@ -24,7 +24,10 @@ type MockedTask = Task.convertWindSpeedToPressure | Task.calculateSpanManipDista
 const mockedTasks: { [T in MockedTask]: () => TaskOutputs[T] } = {
   [Task.convertWindSpeedToPressure]: () => ({ engineeringSpeed: 8.1, cablePressure: 90 }),
   // TODO: Replace this fixed result with the Python engine task when it is available.
-  [Task.calculateSpanManipDistance]: () => ({ distance: 1 })
+  [Task.calculateSpanManipDistance]: () => ({ distance: 1 }),
+  // TODO: Replace with the Python "intensity limitation of thermohl" function once the Python team delivers it.
+  // Distinct non-integer values per season: they detect a season inversion and exercise the display rounding.
+  [Task.calculateReducedIst]: () => ({ winter: 1234.56, intermediate: 1000.4, summer: 800.6 })
 };
 
 function isMockedTask(task: Task): task is MockedTask {

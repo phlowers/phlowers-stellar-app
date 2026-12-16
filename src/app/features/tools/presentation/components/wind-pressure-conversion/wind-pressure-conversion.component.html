@@ -226,12 +226,12 @@
           [formControl]="commentControl"
           [maxlength]="commentMaxLength"
           [rows]="3"
-          [placeholder]="'tools.wind-pressure.comment-placeholder' | transloco"
+          [placeholder]="'common.comment-placeholder' | transloco"
           class="w-full"
           data-testid="comment-textarea"
         ></textarea>
         <small class="wind-pressure__comment-counter" data-testid="comment-counter">
-          {{ 'tools.wind-pressure.comment-counter' | transloco: { count: commentLength(), max: commentMaxLength } }}
+          {{ 'common.comment-counter' | transloco: { count: commentLength(), max: commentMaxLength } }}
         </small>
       </div>
     </div>
