@@ -138,10 +138,15 @@ export interface TangentialSightsMethodExport {
   calculatedParameter: CalculatedParameterExport;
 }
 
-/** Raw inputs for the PEP parameter calculation method (placeholder, not implemented). */
+/**
+ * Inputs and results of the PEP parameter calculation method. The measured distances are the ones between the left
+ * and right sights; the calculated ones come from the engine for the span of the left support.
+ */
 export interface PepMethodExport {
-  sightsDeltaLength: ValueUnit;
-  sightsDeltaElevation: ValueUnit;
+  measuredHorizontalDistance: ValueUnit;
+  calculatedHorizontalDistance: ValueUnit;
+  measuredVerticalDistance: ValueUnit;
+  calculatedVerticalDistance: ValueUnit;
   horizontalDistances: { value: { X1: number | null; X2: number | null; X3: number | null }; unit: 'm' };
   verticalDistances: { value: { Y1: number | null; Y2: number | null; Y3: number | null }; unit: 'm' };
   intermediateParameters: { value: { p1: number | null; p2: number | null; p3: number | null }; unit: 'm' };

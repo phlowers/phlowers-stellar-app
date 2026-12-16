@@ -20,7 +20,7 @@ import {
   buildSpanSupportOptions,
   getCalculatedSpanLength
 } from './components/calculus-setting/tangent-aiming-common/tangent-aiming-common.helpers';
-import { getPepLeftSupportLabel } from './components/calculus-setting/pep/pep.helpers';
+import { getPepCalculatedDistances, getPepLeftSupportLabel } from './components/calculus-setting/pep/pep.helpers';
 import { TANGENT_AIMING_REPORT_CONFIGS } from './services/field-measure-report/field-measure-report.constantes';
 import {
   TANGENT_AIMING_CALCULATION_TYPE,
@@ -342,20 +342,29 @@ const buildPepResultExport = (result: PepResult | null | undefined) => ({
     : undefined
 });
 
-/** Builds the PEP method export block from raw inputs and the PEP result. */
-const buildPepMethodExport = (measureData: FieldMeasure): PepMethodExport => ({
-  sightsDeltaLength: createValueUnit(measureData.lengthBetweenSightGD, 'm'),
-  sightsDeltaElevation: createValueUnit(measureData.elevationDifferenceBetweenSightGD, 'm'),
-  horizontalDistances: createValueUnit(
-    { X1: measureData.xSight1, X2: measureData.xSight2, X3: measureData.xSight3 },
-    'm'
-  ),
-  verticalDistances: createValueUnit(
-    { Y1: measureData.ySight1, Y2: measureData.ySight2, Y3: measureData.ySight3 },
-    'm'
-  ),
-  ...buildPepResultExport(measureData.outputs.pep)
-});
+/** Builds the PEP method export block from raw inputs, the engine distances of the left support span and the result. */
+const buildPepMethodExport = (
+  measureData: FieldMeasure,
+  litData: GetSectionOutput | null,
+  supportCount: number
+): PepMethodExport => {
+  const calculated = getPepCalculatedDistances(litData, measureData.pepLeftSupport, supportCount);
+  return {
+    measuredHorizontalDistance: createValueUnit(measureData.lengthBetweenSightGD, 'm'),
+    calculatedHorizontalDistance: createValueUnit(calculated.horizontal, 'm'),
+    measuredVerticalDistance: createValueUnit(measureData.elevationDifferenceBetweenSightGD, 'm'),
+    calculatedVerticalDistance: createValueUnit(calculated.vertical, 'm'),
+    horizontalDistances: createValueUnit(
+      { X1: measureData.xSight1, X2: measureData.xSight2, X3: measureData.xSight3 },
+      'm'
+    ),
+    verticalDistances: createValueUnit(
+      { Y1: measureData.ySight1, Y2: measureData.ySight2, Y3: measureData.ySight3 },
+      'm'
+    ),
+    ...buildPepResultExport(measureData.outputs.pep)
+  };
+};
 
 /**
  * Builds the `parameterCalculation` export block. Only the key matching the active `calculationMethod`
@@ -388,7 +397,7 @@ export const buildParameterCalculationExport = (
       subMethodName: null,
       // The PEP form stores the support index: export the support number it displays
       leftSupport: getPepLeftSupportLabel(section?.supports ?? [], measureData.pepLeftSupport),
-      method: { pep: buildPepMethodExport(measureData) }
+      method: { pep: buildPepMethodExport(measureData, litData, section?.supports.length ?? 0) }
     };
   }
   return {

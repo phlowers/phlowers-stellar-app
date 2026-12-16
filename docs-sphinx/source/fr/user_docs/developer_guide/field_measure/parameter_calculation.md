@@ -161,7 +161,7 @@ Les erreurs du moteur sont journalisées et affichées dans un toast d'erreur (m
 
 Quand PEP est inactive, `CALCULUS_MODE_RESETTERS.pep` restaure `PEP_INPUT_DEFAULTS` (`pepLeftSupport: null`, entrées numériques à 0) et efface `outputs.pep`. `getActiveParameterOutput` renvoie `outputs.pep` pour la méthode PEP, ce qui alimente l'onglet 15 °C en mode « auto ».
 
-Le rapport PDF (`buildPepRows`) et l'export JSON (`buildPepMethodExport`) lisent `outputs.pep`. Leurs boutons suivent la règle commune à PAPOTO et aux visées tangentes (RG.MES.EXP-BTN.1, RG.MES.RAP-BTN.1) : `canReportOrExport` est vrai quand le formulaire global et l'onglet affiché (`isParameterCalculationValid`, qui utilise `isPepDataValid` pour PEP) sont valides et que la mesure est enregistrée. Un résultat calculé n'est pas exigé : sans lui, l'export omet `calculatedParameter` et le rapport affiche `-`.
+Le rapport PDF (`buildPepRows`) et l'export JSON (`buildPepMethodExport`) lisent `outputs.pep` et, via `getPepCalculatedDistances`, les distances du moteur pour la portée du support gauche (rapport : distances calculées à côté des mesurées, critère libellé « Critère 0,5% »). Leurs boutons suivent la règle commune à PAPOTO et aux visées tangentes (RG.MES.EXP-BTN.1, RG.MES.RAP-BTN.1) : `canReportOrExport` est vrai quand le formulaire global et l'onglet affiché (`isParameterCalculationValid`, qui utilise `isPepDataValid` pour PEP) sont valides et que la mesure est enregistrée. Un résultat calculé n'est pas exigé : sans lui, l'export omet `calculatedParameter` et le rapport affiche `-`.
 
 ## Tests
 
@@ -185,3 +185,4 @@ Le rapport PDF (`buildPepRows`) et l'export JSON (`buildPepMethodExport`) lisent
   Ces champs aident les utilisateurs à valider leurs mesures manuelles.
 - Les angles sont affichés et saisis en **grads (Gr)** dans l'interface ; le backend Python attend la même unité.
 - Les valeurs de paramètre sont **arrondies à une décimale au niveau du calcul Python**.
+- Les résultats de PAPOTO, des visées tangentes et de PEP affichent paramètres et incertitude en mètres entiers via le pipe partagé `localizedNumber` (`@shared/pipes/localized-number.pipe`), qui formate avec les séparateurs de la langue Transloco active (le pipe `number` suit `LOCALE_ID`, toujours `en-US`).

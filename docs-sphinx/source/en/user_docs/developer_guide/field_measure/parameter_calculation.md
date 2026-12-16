@@ -161,7 +161,7 @@ Engine errors are logged and shown as an error toast (a generic message when no 
 
 When PEP is inactive, `CALCULUS_MODE_RESETTERS.pep` restores `PEP_INPUT_DEFAULTS` (`pepLeftSupport: null`, numeric inputs 0) and clears `outputs.pep`. `getActiveParameterOutput` returns `outputs.pep` for the PEP method, which feeds the 15°C tab in "auto" mode.
 
-The PDF report (`buildPepRows`) and the JSON export (`buildPepMethodExport`) read `outputs.pep`. Their buttons follow the rule shared with PAPOTO and tangent aiming (RG.MES.EXP-BTN.1, RG.MES.RAP-BTN.1): `canReportOrExport` is true when the global form, the displayed tab (`isParameterCalculationValid`, which uses `isPepDataValid` for PEP) are valid and the measure is saved. A calculated result is not required: without it, the export omits `calculatedParameter` and the report shows `-`.
+The PDF report (`buildPepRows`) and the JSON export (`buildPepMethodExport`) read `outputs.pep` and, through `getPepCalculatedDistances`, the engine distances of the left support span (report: calculated distances next to the measured ones, criterion labelled "Criterion 0.5%"). Their buttons follow the rule shared with PAPOTO and tangent aiming (RG.MES.EXP-BTN.1, RG.MES.RAP-BTN.1): `canReportOrExport` is true when the global form, the displayed tab (`isParameterCalculationValid`, which uses `isPepDataValid` for PEP) are valid and the measure is saved. A calculated result is not required: without it, the export omits `calculatedParameter` and the report shows `-`.
 
 ## Tests
 
@@ -185,3 +185,4 @@ The PDF report (`buildPepRows`) and the JSON export (`buildPepMethodExport`) rea
   These assist users in validating their manual measurements.
 - Angles are displayed and input in **gradians (Gr)** in the UI; the Python backend expects the same unit.
 - Parameter values are **rounded to one decimal place at the Python calculation level**.
+- The results of PAPOTO, tangent aiming and PEP display parameters and uncertainty in whole meters through the shared `localizedNumber` pipe (`@shared/pipes/localized-number.pipe`), which formats with the separators of the active Transloco language (the `number` pipe follows `LOCALE_ID`, always `en-US`).

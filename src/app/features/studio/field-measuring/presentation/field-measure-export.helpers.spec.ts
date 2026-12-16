@@ -522,10 +522,33 @@ describe('field-measure-export.helpers', () => {
         ySight3: 6
       });
       const { pep } = buildParameterCalculationExport(measureData, null, null, mockTranslocoService).method;
-      expect(pep?.sightsDeltaLength).toEqual({ value: 100, unit: 'm' });
-      expect(pep?.sightsDeltaElevation).toEqual({ value: -2, unit: 'm' });
+      expect(pep?.measuredHorizontalDistance).toEqual({ value: 100, unit: 'm' });
+      expect(pep?.measuredVerticalDistance).toEqual({ value: -2, unit: 'm' });
+      expect(pep).not.toHaveProperty('sightsDeltaLength');
+      expect(pep).not.toHaveProperty('sightsDeltaElevation');
+      expect(pep?.calculatedHorizontalDistance).toEqual({ value: null, unit: 'm' });
+      expect(pep?.calculatedVerticalDistance).toEqual({ value: null, unit: 'm' });
       expect(pep?.horizontalDistances).toEqual({ value: { X1: 1, X2: 2, X3: 3 }, unit: 'm' });
       expect(pep?.verticalDistances).toEqual({ value: { Y1: 4, Y2: 5, Y3: 6 }, unit: 'm' });
+    });
+
+    it('should export the pep distances calculated for the span of the left support, null for the last support', () => {
+      const exportPep = (pepLeftSupport: string | null) =>
+        buildParameterCalculationExport(
+          createTestMeasureData({ calculationMethod: 'pep', pepLeftSupport }),
+          sectionWithSupports,
+          mockLitData,
+          mockTranslocoService
+        ).method.pep;
+      expect(exportPep('0')).toMatchObject({
+        calculatedHorizontalDistance: { value: 90, unit: 'm' },
+        calculatedVerticalDistance: { value: 1, unit: 'm' }
+      });
+      expect(exportPep('1')).toMatchObject({
+        calculatedHorizontalDistance: { value: null, unit: 'm' },
+        calculatedVerticalDistance: { value: null, unit: 'm' }
+      });
+      expect(exportPep(null)?.calculatedHorizontalDistance).toEqual({ value: null, unit: 'm' });
     });
 
     it('should export the displayed number of the selected pep left support', () => {

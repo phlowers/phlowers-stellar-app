@@ -50,42 +50,27 @@ describe('TangentAimingResults component', () => {
     expect(fixture.nativeElement.querySelector('output').getAttribute('aria-busy')).toBe('true');
   });
 
-  it('should render the validity format by default', () => {
-    fixture.componentRef.setInput('result', result);
+  it('should render parameter and uncertainty in whole meters', () => {
+    fixture.componentRef.setInput('result', { ...result, parameter: 1234.4, uncertainty: 1.5 });
     fixture.detectChanges();
-    expect(getByTestId('test-parameter')?.textContent?.trim()).toBe('1000 m');
-    expect(getByTestId('test-uncertainty')?.textContent?.trim()).toBe('1.5 m');
+    expect(getByTestId('test-parameter')?.textContent?.trim()).toBe('1,234 m');
+    expect(getByTestId('test-uncertainty')?.textContent?.trim()).toBe('2 m');
     expect(getByTestId('test-criterion')?.textContent).toContain('Yes');
     expect(getByTestId('test-criterion-ok')).toBeTruthy();
   });
 
-  it('should render the percent format', () => {
-    fixture.componentRef.setInput('result', { ...result, criterion: 5, checkValidity: false });
-    fixture.componentRef.setInput('format', 'percent');
-    fixture.detectChanges();
-    expect(getByTestId('test-uncertainty')?.textContent?.trim()).toBe('2 m');
-    expect(getByTestId('test-criterion')?.textContent).toContain('No');
-    expect(getByTestId('test-criterion-ko')).toBeTruthy();
-  });
-
   it.each([
-    ['percent', true, 'Yes', 'ok', 'ko'],
-    ['percent', false, 'No', 'ko', 'ok'],
-    ['validity', true, 'Yes', 'ok', 'ko'],
-    ['validity', false, 'No', 'ko', 'ok']
-  ] as const)(
-    'should render the criterion in %s format when validity is %s',
-    (format, checkValidity, text, icon, hiddenIcon) => {
-      fixture.componentRef.setInput('format', format);
-      fixture.componentRef.setInput('result', { ...result, criterion: 7.5, checkValidity });
-      fixture.detectChanges();
+    [true, 'Yes', 'ok', 'ko'],
+    [false, 'No', 'ko', 'ok']
+  ] as const)('should render the criterion when validity is %s', (checkValidity, text, icon, hiddenIcon) => {
+    fixture.componentRef.setInput('result', { ...result, criterion: 7.5, checkValidity });
+    fixture.detectChanges();
 
-      expect(getByTestId('test-criterion-label')?.tagName).toBe('DT');
-      expect(getByTestId('test-criterion-label')?.textContent?.trim()).toBe('1% criterion');
-      expect(getByTestId('test-criterion')?.textContent).toContain(text);
-      expect(getByTestId('test-criterion')?.textContent).not.toContain('%');
-      expect(getByTestId(`test-criterion-${icon}`)?.classList).toContain(`criterion-${icon}`);
-      expect(getByTestId(`test-criterion-${hiddenIcon}`)).toBeNull();
-    }
-  );
+    expect(getByTestId('test-criterion-label')?.tagName).toBe('DT');
+    expect(getByTestId('test-criterion-label')?.textContent?.trim()).toBe('1% criterion');
+    expect(getByTestId('test-criterion')?.textContent).toContain(text);
+    expect(getByTestId('test-criterion')?.textContent).not.toContain('%');
+    expect(getByTestId(`test-criterion-${icon}`)?.classList).toContain(`criterion-${icon}`);
+    expect(getByTestId(`test-criterion-${hiddenIcon}`)).toBeNull();
+  });
 });

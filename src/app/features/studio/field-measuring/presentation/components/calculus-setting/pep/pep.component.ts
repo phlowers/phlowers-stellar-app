@@ -10,6 +10,7 @@ import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { MessageModule } from 'primeng/message';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { TooltipModule } from 'primeng/tooltip';
+import { LocalizedNumberPipe } from '@shared/pipes/localized-number.pipe';
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
 import { ButtonComponent } from '@shared/components/atoms/button/button.component';
 import { ParameterHelpDialogComponent } from '@features/studio/field-measuring/presentation/components/calculus-setting/parameter-help/parameter-help-dialog.component';
@@ -33,6 +34,7 @@ import {
   buildPepSupportOptions,
   buildPepTaskInputs,
   getPepFieldError,
+  getPepSelectedSpan,
   isPepDataValid
 } from '@features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.helpers';
 
@@ -45,6 +47,7 @@ import {
   imports: [
     FormsModule,
     DecimalPipe,
+    LocalizedNumberPipe,
     SelectModule,
     InputTextModule,
     InputGroupModule,
@@ -93,10 +96,9 @@ export class PepComponent {
   });
 
   /** Span starting at the selected left support, none for the last support of the section. */
-  private readonly selectedSpan = computed(() => {
-    const leftIndex = Number(this.measureData().pepLeftSupport ?? Number.NaN);
-    return Number.isNaN(leftIndex) || leftIndex + 1 >= this.supports().length ? null : [leftIndex, leftIndex + 1];
-  });
+  private readonly selectedSpan = computed(() =>
+    getPepSelectedSpan(this.measureData().pepLeftSupport, this.supports().length)
+  );
 
   readonly calculatedSpanLength = computed(() =>
     getCalculatedSpanLength(this.selectedSpan(), this.plotService.litData()?.output_parameters.span_length)

@@ -195,7 +195,7 @@ describe('TangentAimingSupport component', () => {
   it('should show the results after calculating and keep the form editable', async () => {
     await component.calculate();
     fixture.detectChanges();
-    expect(getByTestId('tangent-aiming-support-parameter')?.textContent?.trim()).toBe('2000 m');
+    expect(getByTestId('tangent-aiming-support-parameter')?.textContent?.trim()).toBe('2,000 m');
     expect(getByTestId('tangent-aiming-support-uncertainty')?.textContent?.trim()).toBe('13 m');
     expect(getByTestId('tangent-aiming-support-criterion')?.textContent).toContain('Yes');
     expect(getByTestId('tangent-aiming-support-criterion-ok')).toBeTruthy();
@@ -342,7 +342,7 @@ describe('TangentAimingSupport component', () => {
       distance: 0
     });
     expect(component.measureData().outputs.tangentAimingSupport).toEqual(TASK_RESULT);
-    expect(getByTestId('tangent-aiming-support-parameter')?.textContent?.trim()).toBe('2000 m');
+    expect(getByTestId('tangent-aiming-support-parameter')?.textContent?.trim()).toBe('2,000 m');
   });
 
   it('should keep the result empty when the task returns no result', async () => {
