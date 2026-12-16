@@ -26,7 +26,6 @@ import { LoggerService } from '@core/services/logger/logger.service';
 import { ObstacleStateService } from '@services/obstacle-state/obstacle-state.service';
 import { getBaseClimate } from '@shared/domain/helpers/climate.helpers';
 import { alignSectionSpanLoadsToSupports } from './plot-section-loads.helpers';
-import { checkCable } from './plot-cable.helpers';
 import { computeMissingFloorDistances, mapFloorToObstacle } from '@shared/domain/floor/floor-form.helpers';
 import { hasCutStrand, NO_CUT_STRANDS, toEngineCutStrands } from '@shared/domain/helpers/cut-strands.helpers';
 import { NotificationService } from '@core/services/notification/notification.service';
@@ -225,12 +224,12 @@ export class PlotService {
     this.loading.set(true);
     // The studio may be left, or another section opened, while the awaits below are pending
     const isSuperseded = () => this.currentSectionUuid !== section.uuid;
-    const { error: cableError, cable } = checkCable(await this.cableService.getCable(section.cable_name));
+    const cable = await this.cableService.getCable(section.cable_name);
     if (isSuperseded()) return;
-    if (cableError) {
-      this.logger.error(`cable unusable (${cableError}): `, section.cable_name);
+    if (!cable) {
+      this.logger.error('cable not found: ', section.cable_name);
       this.loading.set(false);
-      this.error.set(cableError);
+      this.error.set(DataError.NO_CABLE_FOUND);
       return;
     }
     const { result, error, diagnostics } = await this.workerPythonService.runTask(Task.initLit, {

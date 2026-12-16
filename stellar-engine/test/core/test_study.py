@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from stellar_engine.core.study import initialize_study
+from stellar_engine.entities.errors import NonLinearCableNotAvailable
 
 
 class TestInitStudy:
@@ -307,6 +308,31 @@ class TestInitStudy:
             ].to_numpy(),
             np.array([0.01, 0.01]),
         )
+
+    def test_polynomial_cable_raises_non_linear_cable_not_available(
+        self, input_dict_2_supports: dict
+    ):
+        """mechaphlowers has no deformation model for polynomial cables:
+        its NotImplementedError is translated into NonLinearCableNotAvailable
+        before solving."""
+        input_dict_2_supports['cable'].update(
+            {
+                'name': 'POLYNOMIAL_FICTIVE',
+                'diameter': 29.56,
+                'young_modulus': 75565,
+                'linear_mass': 2.2,
+                'dilatation_coefficient': 1.77e-05,
+                'stress_strain_a1': 27804,
+                'stress_strain_a2': -6590391,
+                'stress_strain_a3': 672009160,
+                'stress_strain_a4': -24561975349,
+                'stress_strain_b1': 33140,
+                'is_polynomial': True,
+            }
+        )
+        with pytest.raises(NonLinearCableNotAvailable) as exc_info:
+            initialize_study(input_dict_2_supports)
+        assert isinstance(exc_info.value.__cause__, NotImplementedError)
 
     def test_initial_temperature(self, input_dict_2_supports: dict):
         input_dict_2_supports["section"]["initial_conditions"][0][

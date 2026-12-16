@@ -18,9 +18,6 @@ export const formatStudioError = (
   }
   const errorMessages: Record<string, string> = {
     [DataError.NO_CABLE_FOUND]: translocoService.translate('shared.studio.no-cable-found'),
-    [DataError.NON_LINEAR_CABLE_NOT_SUPPORTED]: translocoService.translate(
-      'shared.studio.non-linear-cable-not-supported'
-    ),
     [DataError.NO_INITIAL_CONDITION]: translocoService.translate('shared.studio.no-initial-condition'),
     [TaskError.CALCULATION_ERROR]: translocoService.translate('shared.studio.calculation-error'),
     [TaskError.SOLVER_DID_NOT_CONVERGE]: translocoService.translate('shared.studio.solver-did-not-converge'),

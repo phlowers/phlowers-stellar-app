@@ -126,6 +126,14 @@ class _Errors:
         )
 
 
+class NonLinearCableNotAvailable(NotImplementedError):
+    """Raised when the cable is non-linear (polynomial).
+
+    mechaphlowers has no deformation model for such cables yet; the class name
+    is a ``PythonErrorCode`` on the frontend side.
+    """
+
+
 class GeneratedPointsNoneError(ValueError):
     """Raised when generated points (spans, supports, insulators, others) are None."""
 

@@ -25,6 +25,7 @@ export const PYTHON_ERROR_SEVERITY: Record<PythonErrorCode, DiagnosticSeverity> 
   [PythonErrorCode.ShapeError]: 'error',
   [PythonErrorCode.DataWarning]: 'warning',
   [PythonErrorCode.BalanceEngineWarning]: 'warning',
+  [PythonErrorCode.NonLinearCableNotAvailable]: 'error',
   [PythonErrorCode.RtsDataNotAvailable]: 'error',
   [PythonErrorCode.NoIntersectionPlaneWarning]: 'warning',
   [PythonErrorCode.MeasurementDataNotAvailable]: 'error',

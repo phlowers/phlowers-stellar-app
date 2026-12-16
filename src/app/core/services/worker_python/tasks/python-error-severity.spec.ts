@@ -23,6 +23,7 @@ describe('PYTHON_ERROR_SEVERITY', () => {
     expect(PYTHON_ERROR_SEVERITY[PythonErrorCode.SuspectedChainReversal]).toBe('error');
     expect(PYTHON_ERROR_SEVERITY[PythonErrorCode.ConvergenceError]).toBe('error');
     expect(PYTHON_ERROR_SEVERITY[PythonErrorCode.ShapeError]).toBe('error');
+    expect(PYTHON_ERROR_SEVERITY[PythonErrorCode.NonLinearCableNotAvailable]).toBe('error');
     expect(PYTHON_ERROR_SEVERITY[PythonErrorCode.RtsDataNotAvailable]).toBe('error');
     expect(PYTHON_ERROR_SEVERITY[PythonErrorCode.EstimateOnSplitSupportError]).toBe('error');
     expect(PYTHON_ERROR_SEVERITY[PythonErrorCode.EstimationInputError]).toBe('error');
