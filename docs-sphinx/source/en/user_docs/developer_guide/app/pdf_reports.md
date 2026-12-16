@@ -27,13 +27,15 @@ Each report is a service extending `PdfBaseService` that draws the document with
 | `LoadsReportService` | `LoadsTableComponent` | Portrait page 1, landscape tables | `drawResultTablesFlow()` |
 | `ObstaclesTableReportService` | `ObstaclesTableComponent` | Portrait page 1, landscape tables | `drawResultTablesFlow()` with the compact header |
 | `HangingTableReportService` | `HangingTableComponent` | Portrait only | `drawTable()` |
+| `ConformityReportService` | `ConformityComponent` | Portrait sections, then one landscape page per diagram | `drawTable()` |
 | `VtlGuyingReportService` | `VtlAndGuyingComponent` | Portrait only, with a diagram image | — |
 
 The CSV exports of the same dialog are described in {doc}`vtl_guying_export`.
 
 The report services live in `src/app/features/studio/toolbar/presentation/services/<name>-report/`, split
 into `*.service.ts`, `*.helpers.ts` (page drawing), `*.constantes.ts` (metrics and label keys) and
-`*.interfaces.ts` (data and labels).
+`*.interfaces.ts` (data and labels). The conformity report is split the same way, in
+`src/app/features/studio/obstacles/presentation/services/conformity-report/`.
 
 ---
 
@@ -100,7 +102,9 @@ export class ObstaclesTableReportService extends PdfBaseService {
 
 The component that starts the report snapshots the data it displays (rows already translated, date
 formatted in the active language), and drives the `[disabled]` and `[btnLoading]` state of its button
-from a signal reset in a `finally` block.
+from a signal reset in a `finally` block. For the data, the conformity report is the exception:
+`ConformityComponent` passes the raw results and the generation `Date`, and `ConformityReportService`
+translates the table rows and formats the date.
 
 ---
 
@@ -134,6 +138,8 @@ from a signal reset in a `finally` block.
 | `drawCompactHeader(doc, pageWidth?)` | App name and separator line only | Next Y (18 mm) |
 | `drawSectionTitle(doc, title, y)` | Underlined section title | `y + SECTION_TITLE_HEIGHT` |
 | `drawSeparator(doc, y, width?)` | Horizontal line with a margin above and below | `y + SEPARATOR_HEIGHT` |
+| `drawSectionEndSeparator(doc, y)` | The separator closing a portrait section, left out when it would pass the bottom margin | Next Y |
+| `ensurePortraitSpace(doc, y, height?)` | Nothing, or a new portrait page under the compact header when `height` mm below `y` would pass `CONTENT_BOTTOM` | `y`, or the Y on the new page |
 | `drawFooter(doc, text, pageWidth?, pageHeight?)` | Footer text, bottom right | — |
 | `drawPageFooters(doc, pageLabel)` | "Page n / total" on every page, placed for the page's own orientation | — |
 
@@ -201,12 +207,24 @@ label is translated. Each cell is formatted by `formatCell()`:
 | `''` | The number without a unit (the label already carries it) |
 | A unit | `formatValue(value, unit, decimals)` |
 
+### Row and table options
+
+`buildTables()` leaves these unset: a report that needs them builds its `PdfTableModel`s itself, as
+the conformity report does (`buildConformityBlocks()`).
+
+| Field | Effect |
+|---|---|
+| `PdfTableRow.bold` | Draws the values in bold, e.g. for a header row (the label cell is always bold) |
+| `PdfTableRow.merged` | The row has a single value, whose cell spans every value column. The first row gives the number of columns, so it cannot be merged |
+| `PdfTableModel.fullWidth` | Spreads the value columns over the whole content width (see *Column widths*) |
+
 ### Column widths
 
 - `computeLabelColWidth(doc, tables)` sizes the label column to the widest metric label. Pass every
   table of the report so the columns line up from one section to the next.
 - Each value column takes `(content width − label column) / max(5, number of columns)`: the last chunk
-  of a section keeps the width of a full table, so its columns line up with the ones above.
+  of a section keeps the width of a full table, so its columns line up with the ones above. A
+  `fullWidth` table divides by its own number of columns instead.
 
 ### Cell wrapping
 
@@ -221,7 +239,7 @@ steps.
 
 | Function | Behavior | Used by |
 |---|---|---|
-| `drawTable(doc, table, y, pageWidth, labelColWidth)` | Draws one table at `y`, without any page handling | Hanging table (portrait, every column in one table) |
+| `drawTable(doc, table, y, pageWidth, labelColWidth)` | Draws one table at `y`, without any page handling | Hanging table (portrait, every column in one table), conformity report (which breaks its pages itself) |
 | `drawResultTablesSection(doc, date, reportTitle, sectionTitle, tables, labelColWidth)` | Starts a new landscape page, then `MAX_TABLES_PER_PAGE` (2) tables per page, each page with the full header and the section title | Section data, section state |
 | `drawResultTablesFlow(doc, date, reportTitle, sections, labelColWidth, options?)` | Stacks several titled sections continuously and only starts a new landscape page when the next table does not fit | Loads, obstacles table |
 

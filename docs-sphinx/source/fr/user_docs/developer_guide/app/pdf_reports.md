@@ -28,13 +28,15 @@ les utilise.
 | `LoadsReportService` | `LoadsTableComponent` | Page 1 en portrait, tableaux en paysage | `drawResultTablesFlow()` |
 | `ObstaclesTableReportService` | `ObstaclesTableComponent` | Page 1 en portrait, tableaux en paysage | `drawResultTablesFlow()` avec l'en-tête compact |
 | `HangingTableReportService` | `HangingTableComponent` | Portrait uniquement | `drawTable()` |
+| `ConformityReportService` | `ConformityComponent` | Sections en portrait, puis une page en paysage par schéma | `drawTable()` |
 | `VtlGuyingReportService` | `VtlAndGuyingComponent` | Portrait uniquement, avec une image de schéma | — |
 
 Les exports CSV de la même boîte de dialogue sont décrits dans {doc}`vtl_guying_export`.
 
 Les services de rapport se trouvent dans `src/app/features/studio/toolbar/presentation/services/<name>-report/`,
 répartis en `*.service.ts`, `*.helpers.ts` (dessin des pages), `*.constantes.ts` (métriques et clés
-d'étiquettes) et `*.interfaces.ts` (données et étiquettes).
+d'étiquettes) et `*.interfaces.ts` (données et étiquettes). Le rapport de conformité est découpé de la
+même façon, dans `src/app/features/studio/obstacles/presentation/services/conformity-report/`.
 
 ---
 
@@ -104,7 +106,9 @@ export class ObstaclesTableReportService extends PdfBaseService {
 
 Le composant qui lance le rapport fige les données qu'il affiche (lignes déjà traduites, date
 formatée dans la langue active), et pilote l'état `[disabled]` et `[btnLoading]` de son bouton à
-partir d'un signal réinitialisé dans un bloc `finally`.
+partir d'un signal réinitialisé dans un bloc `finally`. Pour les données, le rapport de conformité fait
+exception : `ConformityComponent` transmet les résultats bruts et la `Date` de génération, et
+`ConformityReportService` traduit les lignes des tableaux et formate la date.
 
 ---
 
@@ -139,6 +143,8 @@ partir d'un signal réinitialisé dans un bloc `finally`.
 | `drawCompactHeader(doc, pageWidth?)` | Nom de l'application et ligne de séparation uniquement | Y suivant (18 mm) |
 | `drawSectionTitle(doc, title, y)` | Titre de section souligné | `y + SECTION_TITLE_HEIGHT` |
 | `drawSeparator(doc, y, width?)` | Ligne horizontale avec une marge au-dessus et au-dessous | `y + SEPARATOR_HEIGHT` |
+| `drawSectionEndSeparator(doc, y)` | Le séparateur qui ferme une section en portrait, omis s'il dépasserait la marge basse | Y suivant |
+| `ensurePortraitSpace(doc, y, height?)` | Rien, ou une nouvelle page en portrait sous l'en-tête compact si `height` mm sous `y` dépassaient `CONTENT_BOTTOM` | `y`, ou le Y sur la nouvelle page |
 | `drawFooter(doc, text, pageWidth?, pageHeight?)` | Texte de pied de page, en bas à droite | — |
 | `drawPageFooters(doc, pageLabel)` | « Page n / total » sur chaque page, placé selon l'orientation de la page | — |
 
@@ -207,6 +213,17 @@ l'étiquette de chaque métrique est traduite. Chaque cellule est formatée par 
 | `''` | Le nombre sans unité (l'étiquette la porte déjà) |
 | Une unité | `formatValue(value, unit, decimals)` |
 
+### Options de ligne et de tableau
+
+`buildTables()` ne les renseigne pas : un rapport qui en a besoin construit lui-même ses
+`PdfTableModel`, comme le rapport de conformité (`buildConformityBlocks()`).
+
+| Champ | Effet |
+|---|---|
+| `PdfTableRow.bold` | Dessine les valeurs en gras, par exemple pour une ligne d'en-tête (la cellule d'étiquette est toujours en gras) |
+| `PdfTableRow.merged` | La ligne a une seule valeur, dont la cellule couvre toutes les colonnes de valeurs. La première ligne donne le nombre de colonnes : elle ne peut donc pas être fusionnée |
+| `PdfTableModel.fullWidth` | Répartit les colonnes de valeurs sur toute la largeur du contenu (voir *Largeur des colonnes*) |
+
 ### Largeur des colonnes
 
 - `computeLabelColWidth(doc, tables)` dimensionne la colonne des étiquettes sur l'étiquette de
@@ -214,7 +231,8 @@ l'étiquette de chaque métrique est traduite. Chaque cellule est formatée par 
   alignées d'une section à l'autre.
 - Chaque colonne de valeurs mesure `(largeur du contenu − colonne des étiquettes) / max(5, nombre de colonnes)` :
   le dernier bloc d'une section garde la largeur d'un tableau complet, et ses colonnes restent
-  alignées avec celles du dessus.
+  alignées avec celles du dessus. Un tableau `fullWidth` divise quant à lui par son propre nombre de
+  colonnes.
 
 ### Retour à la ligne dans les cellules
 
@@ -230,7 +248,7 @@ dessiner.
 
 | Fonction | Comportement | Utilisée par |
 |---|---|---|
-| `drawTable(doc, table, y, pageWidth, labelColWidth)` | Dessine un tableau à `y`, sans aucune gestion de page | Tableau de pose (portrait, toutes les colonnes dans un seul tableau) |
+| `drawTable(doc, table, y, pageWidth, labelColWidth)` | Dessine un tableau à `y`, sans aucune gestion de page | Tableau de pose (portrait, toutes les colonnes dans un seul tableau), rapport de conformité (qui gère lui-même ses sauts de page) |
 | `drawResultTablesSection(doc, date, reportTitle, sectionTitle, tables, labelColWidth)` | Commence une nouvelle page en paysage, puis `MAX_TABLES_PER_PAGE` (2) tableaux par page, chaque page avec l'en-tête complet et le titre de section | Données de canton, état du canton |
 | `drawResultTablesFlow(doc, date, reportTitle, sections, labelColWidth, options?)` | Enchaîne plusieurs sections titrées en continu et ne commence une nouvelle page en paysage que si le tableau suivant ne tient pas | Charges, tableau d'obstacles |
 

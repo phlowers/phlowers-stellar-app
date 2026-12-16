@@ -580,6 +580,7 @@ export class ConformityComponent implements OnDestroy {
   /** True while an export is in progress (file picker open or file being written), to prevent double exports. */
   readonly isExporting = signal(false);
 
+  // True while a report is being generated, to prevent double generation
   readonly isGeneratingReport = signal(false);
 
   // Gates both the export and the report
@@ -734,7 +735,8 @@ export class ConformityComponent implements OnDestroy {
     };
   }
 
-  // The displayed results with the obstacle point and form values they come from, null when incomplete
+  // The displayed results with the obstacle point and form values they come from, and the labels and wind options
+  // that both the JSON export and the PDF report write. Null when incomplete
   private displayedCalculation() {
     const obstacle = this.obstacleData();
     const results = this._conformityResults();
@@ -742,9 +744,23 @@ export class ConformityComponent implements OnDestroy {
     const point = inputs ? (this.positions()[inputs.pointIndex] ?? null) : null;
     const rules = this.exportRules().map(({ value, label }) => ({ value, label }));
     if (!obstacle || !results || !inputs || !point || !rules.length) return null;
-    return { obstacle, results, inputs, point, rules };
+    const labels = {
+      pointLabel: this.translocoService.translate('common.point-index-label', { index: inputs.pointIndex + 1 }),
+      spanLabel: this.spanLabel(),
+      referenceSupportLabel: this.referenceSupportLabel()
+    };
+    const windOptions = {
+      windZone: inputs.form.windZone,
+      windMinus: inputs.form.windMinus ?? false,
+      redZonePresence: inputs.form.redZonePresence ?? false
+    };
+    return { obstacle, results, inputs, point, rules, labels, windOptions, conformityType: this.conformityType() };
   }
 
+  /**
+   * Generates the PDF report of the displayed results. Does nothing while a report is already being generated,
+   * and notifies an error when no complete calculation is displayed.
+   */
   async generateReport(): Promise<void> {
     if (this.isGeneratingReport()) return;
     const calculation = this.displayedCalculation();
@@ -753,7 +769,7 @@ export class ConformityComponent implements OnDestroy {
       this.notificationService.error(this.translocoService.translate('common.failed-to-generate-report'));
       return;
     }
-    const { obstacle, results, inputs, point, rules } = calculation;
+    const { obstacle, results, inputs, point, rules, labels, windOptions, conformityType } = calculation;
     // Altitude and line-axis distance come from the calculated point drawn in the diagram (x = line-axis
     // distance, y = absolute altitude), not from the raw inputs, which depend on the altitude type
     const plotPoint = plot.obstacle.points[0];
@@ -764,22 +780,18 @@ export class ConformityComponent implements OnDestroy {
       obstacle: {
         name: obstacle.name,
         typeName: obstacle.type ?? '',
-        pointLabel: this.translocoService.translate('common.point-index-label', { index: inputs.pointIndex + 1 }),
-        spanLabel: this.spanLabel(),
-        referenceSupportLabel: this.referenceSupportLabel(),
+        ...labels,
         distanceToRefSupport: point.x,
         altitude: plotPoint?.y ?? null,
         distanceToLineAxis: plotPoint?.x ?? null
       },
       assumptions: {
         voltage: this.electricTensionLabel(),
-        windZone: inputs.form.windZone,
-        windMinus: inputs.form.windMinus ?? false,
-        redZonePresence: inputs.form.redZonePresence ?? false,
+        ...windOptions,
         repartitionTemperature: inputs.form.repartitionTemperature,
         lateralDistanceTemperature: inputs.form.lateralDistanceTemperature
       },
-      conformityType: this.conformityType(),
+      conformityType,
       rules,
       results,
       plot,
@@ -802,7 +814,7 @@ export class ConformityComponent implements OnDestroy {
       this.notificationService.error(this.translocoService.translate('studio.conformity.export-invalid-data-error'));
       return;
     }
-    const { obstacle, results, inputs, point, rules } = calculation;
+    const { obstacle, results, point, rules, labels, windOptions, conformityType } = calculation;
     const section = this.spanService.section();
     const units: ConformityExportUnits = {
       ...CONFORMITY_EXPORT_UNITS,
@@ -815,17 +827,11 @@ export class ConformityComponent implements OnDestroy {
       study: this.plotService.study(),
       obstacle,
       point,
-      pointLabel: this.translocoService.translate('common.point-index-label', { index: inputs.pointIndex + 1 }),
-      spanLabel: this.spanLabel(),
-      referenceSupportLabel: this.referenceSupportLabel(),
-      form: {
-        windZone: inputs.form.windZone,
-        windMinus: inputs.form.windMinus ?? false,
-        redZonePresence: inputs.form.redZonePresence ?? false
-      },
+      ...labels,
+      form: windOptions,
       rules,
       results,
-      conformityType: this.conformityType(),
+      conformityType,
       units
     });
     this.isExporting.set(true);

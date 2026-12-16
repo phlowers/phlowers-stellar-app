@@ -76,7 +76,7 @@ export const PDF_CONFORMITY_LABEL_KEYS: ConformityReportLabels = {
   windMinus: 'studio.conformity-report.wind-minus-label',
   redZonePresence: 'common.red-zone-presence-label',
   repartitionTemperature: 'common.repartition-temperature-label',
-  lateralDistanceTemperature: 'studio.conformity-report.lateral-distance-temperature-label',
+  lateralDistanceTemperature: 'common.lateral-distance-temperature-label',
   conformities: 'studio.conformity-report.conformities-label',
 
   verificationTitle: 'studio.conformity-report.verification-title',

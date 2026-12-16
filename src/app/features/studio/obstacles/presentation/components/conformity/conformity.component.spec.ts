@@ -818,6 +818,27 @@ describe('ConformityComponent', () => {
       expect(close).toHaveBeenCalled();
     });
 
+    it('should write the same labels and wind options to the PDF report as to the JSON file', async () => {
+      await createComponent();
+      component.form.controls.windMinus.setValue(true);
+      component.form.controls.redZonePresence.setValue(true);
+      await component.calculate();
+      const { write } = mockPicker();
+
+      await component.exportConformity();
+      await component.generateReport();
+
+      const { obstacleData, conformityInput } = JSON.parse(write.mock.calls[0][0]).distancesConformityCheck[0];
+      const { obstacle: reported, assumptions } = mockReportService.generateReport.mock.calls[0][0];
+      expect([reported.pointLabel, reported.spanLabel, reported.referenceSupportLabel]).toEqual([
+        obstacleData.spot,
+        obstacleData.span,
+        obstacleData.support
+      ]);
+      expect(conformityInput.wind).toEqual({ direction: 'Z1', inverted: true, redzone: true });
+      expect(assumptions).toEqual(expect.objectContaining({ windZone: 'Z1', windMinus: true, redZonePresence: true }));
+    });
+
     it('should export the unit symbols from the common translations', async () => {
       await createComponent();
       await component.calculate();

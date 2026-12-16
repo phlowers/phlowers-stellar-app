@@ -16,6 +16,7 @@ import {
 } from '@features/studio/obstacles/presentation/components/conformity/conformity.constantes';
 import { getVisibleConformityCommonRows } from '@features/studio/obstacles/presentation/components/conformity/conformity.helpers';
 import { renderConformityImage } from '@features/studio/obstacles/presentation/components/conformity/helpers/createConformityPlot';
+import { getDateLocale } from '@shared/helpers/modification-date.helpers';
 import { PdfBaseService } from '@shared/pdf/pdf-base.service';
 import { buildReportLabels, drawPageFooters, generatePdfReport } from '@shared/pdf/pdf-primitives.helpers';
 
@@ -61,10 +62,9 @@ export class ConformityReportService extends PdfBaseService {
           common: getVisibleConformityCommonRows(getConformityCommonRows(this.translocoService), data.conformityType),
           minimumCase: getConformityCableTrackRows(this.translocoService)
         };
-        const locale = this.translocoService.getActiveLang() === 'en' ? 'en-US' : 'fr-FR';
 
         const diagrams = await this.renderDiagrams(data);
-        const date = data.generatedAt.toLocaleDateString(locale);
+        const date = data.generatedAt.toLocaleDateString(getDateLocale(this.translocoService.getActiveLang()));
 
         drawConformityReport(doc, date, data, rows, diagrams, labels);
         drawPageFooters(doc, labels.pageLabel);
