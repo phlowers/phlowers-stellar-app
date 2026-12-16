@@ -20,7 +20,6 @@ src/app/shared/plugin/                       ← public contract + host (applica
 
 src/plugins/                                 ← plugins, one folder each
   stellar-plugins.config.ts                  ← plugins enabled in this build, in menu order
-  hello-world/                               ← reference example
 ```
 
 Flow:
@@ -68,7 +67,7 @@ interface StellarPluginApi {
 
 ## Writing a plugin
 
-1. Create `src/plugins/<plugin-id>/`, using `src/plugins/hello-world/` as a template:
+1. Create `src/plugins/<plugin-id>/` with the following structure:
 
    ```
    src/plugins/<plugin-id>/
@@ -130,14 +129,13 @@ interface StellarPluginApi {
 
    ```typescript
    export const ENABLED_STELLAR_PLUGIN_PROVIDERS: Provider[] = [
-     ...provideStellarPlugin(HELLO_WORLD_PLUGIN),
      ...provideStellarPlugin(MY_TOOL_PLUGIN)
    ];
    ```
 
    Remove the line to disable the plugin: it disappears from every menu and from the bundle.
 
-   The `hello-world` example is optional: it can be disabled (empty list `[]`) or its folder `src/plugins/hello-world/` deleted safely, since only `stellar-plugins.config.ts` references it. Without any plugin, Stellar behaves exactly as before plugins existed.
+   The default list is empty. Built-in tools remain available without any plugins.
 
 ---
 
@@ -166,4 +164,4 @@ TestBed.configureTestingModule({
 });
 ```
 
-Also test the manifest (id, API version, placements, `loadComponent`, i18n parity between `en.json` and `fr.json`). See `src/plugins/hello-world/*.spec.ts`.
+Also test the manifest (id, API version, placements, `loadComponent`, i18n parity between `en.json` and `fr.json`).

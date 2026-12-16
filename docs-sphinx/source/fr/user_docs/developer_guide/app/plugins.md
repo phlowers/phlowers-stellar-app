@@ -20,7 +20,6 @@ src/app/shared/plugin/                       ← contrat public + hôte (côté 
 
 src/plugins/                                 ← plugins, un dossier chacun
   stellar-plugins.config.ts                  ← plugins activés dans ce build, dans l'ordre du menu
-  hello-world/                               ← exemple de référence
 ```
 
 Fonctionnement :
@@ -68,7 +67,7 @@ interface StellarPluginApi {
 
 ## Écrire un plugin
 
-1. Créer `src/plugins/<plugin-id>/`, en partant de `src/plugins/hello-world/` :
+1. Créer `src/plugins/<plugin-id>/` avec la structure suivante :
 
    ```
    src/plugins/<plugin-id>/
@@ -130,14 +129,13 @@ interface StellarPluginApi {
 
    ```typescript
    export const ENABLED_STELLAR_PLUGIN_PROVIDERS: Provider[] = [
-     ...provideStellarPlugin(HELLO_WORLD_PLUGIN),
      ...provideStellarPlugin(MY_TOOL_PLUGIN)
    ];
    ```
 
    Supprimer la ligne désactive le plugin : il disparaît de tous les menus et du bundle.
 
-   L'exemple `hello-world` est optionnel : on peut le désactiver (liste vide `[]`) ou supprimer son dossier `src/plugins/hello-world/` sans risque, car seul `stellar-plugins.config.ts` le référence. Sans plugin, Stellar se comporte exactement comme avant l'arrivée des plugins.
+   La liste est vide par défaut. Les outils intégrés restent disponibles sans plugin.
 
 ---
 
@@ -166,4 +164,4 @@ TestBed.configureTestingModule({
 });
 ```
 
-Tester aussi le manifest (id, version d'API, placements, `loadComponent`, parité i18n entre `en.json` et `fr.json`). Voir `src/plugins/hello-world/*.spec.ts`.
+Tester aussi le manifest (id, version d'API, placements, `loadComponent`, parité i18n entre `en.json` et `fr.json`).

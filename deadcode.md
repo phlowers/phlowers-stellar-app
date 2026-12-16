@@ -4,6 +4,8 @@
 
 ## Pending review
 
+- **Removed at user request:** the `src/plugins/hello-world/` example tool, including its registration, translations and plugin-specific tests. The plugin host remains available.
+
 ### Unused `papoto-help.webp` image
 
 - **Sources**: `public/img/papoto-help.webp`.

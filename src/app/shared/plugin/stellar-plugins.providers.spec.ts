@@ -29,4 +29,8 @@ describe('STELLAR_PLUGIN_PROVIDERS', () => {
   it('should only register valid plugins', () => {
     expect(validateStellarPlugins(TestBed.inject(STELLAR_PLUGINS)).errors).toEqual([]);
   });
+
+  it('should not ship the example tool', () => {
+    expect(TestBed.inject(STELLAR_PLUGINS).map((plugin) => plugin.id)).not.toContain('hello-world');
+  });
 });

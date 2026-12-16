@@ -5,11 +5,10 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 import { Provider } from '@angular/core';
-import { provideStellarPlugin } from '@shared/plugin/stellar-plugin';
-import { HELLO_WORLD_PLUGIN } from './hello-world/hello-world.plugin';
 
 /**
  * Plugins enabled in this build, in menu order.
- * To enable a plugin, import its manifest and append `...provideStellarPlugin(MY_PLUGIN)`; remove the line to disable it.
+ * To enable a plugin, import its manifest and `provideStellarPlugin` from the plugin contract,
+ * then append `...provideStellarPlugin(MY_PLUGIN)`.
  */
-export const ENABLED_STELLAR_PLUGIN_PROVIDERS: Provider[] = [...provideStellarPlugin(HELLO_WORLD_PLUGIN)];
+export const ENABLED_STELLAR_PLUGIN_PROVIDERS: Provider[] = [];
