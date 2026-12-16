@@ -39,10 +39,12 @@ import { MessageModule } from 'primeng/message';
 import { ButtonComponent } from '@shared/components/atoms/button/button.component';
 import { PaginatorModule } from 'primeng/paginator';
 import { v4 as uuidv4 } from 'uuid';
-import { NgxSliderModule, Options } from '@angular-slider/ngx-slider';
+import { LabelType, NgxSliderModule, Options } from '@angular-slider/ngx-slider';
 import { PlotService } from '@services/plot/plot.service';
 import { PlotSpanService } from '@services/plot/plot-span.service';
 import { PlotOptionsService } from '@services/plot/plot-options.service';
+import { translateSupportSliderValue } from '@shared/helpers/supportSliderLabel.helpers';
+import { SupportSliderSelection } from '@shared/helpers/supportSliderLabel.interfaces';
 import { DEFAULT_TABLE_ROWS_PER_PAGE, TABLE_ROWS_PER_PAGE_OPTIONS } from '@shared/constants/tablePagination';
 import { LocationComponent } from './location/location.component';
 import {
@@ -120,6 +122,9 @@ export class ManualSectionComponent implements OnInit {
   private readonly spanService = inject(PlotSpanService);
   readonly plotOptionsService = inject(PlotOptionsService);
 
+  /** Handle positions while a slider endpoint is being dragged; `null` once the drag ended. */
+  private readonly liveSelection = signal<SupportSliderSelection | null>(null);
+
   //TODO: To put into the plot service
   sliderOptions = computed<Options>(() => {
     return {
@@ -131,8 +136,15 @@ export class ManualSectionComponent implements OnInit {
       animate: false,
       animateOnMove: false,
       disabled: this.plotService.loading(),
-      translate: (value: number) => {
-        return (value + 1).toString();
+      // Read at call time: ngx-slider ignores functions when deciding whether options changed
+      translate: (value: number, label: LabelType) => {
+        const supports = this.section().supports;
+        const { startSupport, endSupport } = this.plotOptionsService.plotOptions();
+        return translateSupportSliderValue(value, label, {
+          supportNumber: supports?.[value]?.number,
+          supportsCount: supports?.length ?? 0,
+          selection: this.liveSelection() ?? { start: startSupport, end: endSupport }
+        });
       }
     };
   });
@@ -543,8 +555,15 @@ export class ManualSectionComponent implements OnInit {
     this.plotService.plotOptionsChange({ [key]: value });
   }, DEBOUNCED_REFRESH_STUDIO_DELAY);
 
+  /** Follows the handles while dragging so tick labels stay in sync before the selection is committed. */
+  onSliderUserChange({ value, highValue }: { value?: number; highValue?: number }) {
+    const { startSupport, endSupport } = this.plotOptionsService.plotOptions();
+    this.liveSelection.set({ start: value ?? startSupport, end: highValue ?? endSupport });
+  }
+
   //TODO: To put into the plot service
   updateSliderOptions({ value, highValue }: { value?: number; highValue?: number }) {
+    this.liveSelection.set(null);
     const options = this.plotOptionsService.plotOptions();
     [
       { val: value, key: 'startSupport' as const, opt: options.startSupport },

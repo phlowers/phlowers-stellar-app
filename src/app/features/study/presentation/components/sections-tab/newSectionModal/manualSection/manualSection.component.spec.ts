@@ -37,6 +37,8 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { LinesService } from '@shared/catalog/services/lines.service';
 import { MessageService } from 'primeng/api';
 import { Subject } from 'rxjs';
+import { LabelType } from '@angular-slider/ngx-slider';
+import { SUPPORT_SLIDER_MAX_LABELLED_SUPPORTS } from '@shared/helpers/supportSliderLabel.constantes';
 import { PlotSpanService } from '@services/plot/plot-span.service';
 import { GeopositioningService } from '@services/geopositioning/geopositioning.service';
 import { TranslocoTestingModule } from '@jsverse/transloco';
@@ -875,13 +877,84 @@ describe('ManualSectionComponent', () => {
   });
 
   describe('sliderOptions', () => {
-    it('exposes a 1-based translate and a floor/step config', () => {
+    const setSupports = (supports: unknown[], startSupport: number, endSupport: number) => {
+      (component.section as unknown as () => Section) = () => ({ supports }) as unknown as Section;
+      vi.spyOn(component.plotOptionsService, 'plotOptions').mockReturnValue({
+        startSupport,
+        endSupport
+      } as ReturnType<typeof component.plotOptionsService.plotOptions>);
+    };
+
+    it('exposes a floor/step config', () => {
       const options = component.sliderOptions();
 
       expect(options.floor).toBe(0);
       expect(options.step).toBe(1);
       expect(options.showTicks).toBe(true);
-      expect(options.translate?.(4, undefined as never)).toBe('5');
+    });
+
+    it('labels the ticks of the selection with the support number, falling back to the one-based index', () => {
+      setSupports([{ number: 'A' }, { number: null }, { number: 'C' }, { number: 'D' }], 1, 2);
+      const translate = component.sliderOptions().translate!;
+
+      expect([0, 1, 2, 3].map((i) => translate(i, LabelType.TickValue))).toEqual(['', '2', 'C', '']);
+    });
+
+    it('labels only the selection ends above the support threshold, and keeps handle labels complete', () => {
+      const count = SUPPORT_SLIDER_MAX_LABELLED_SUPPORTS + 1;
+      setSupports(
+        Array.from({ length: count }, (_, i) => ({ number: `S${i}` })),
+        1,
+        4
+      );
+      const translate = component.sliderOptions().translate!;
+
+      expect([1, 2, 3, 4].map((i) => translate(i, LabelType.TickValue))).toEqual(['S1', '', '', 'S4']);
+      expect(translate(2, LabelType.Low)).toBe('S2');
+    });
+  });
+
+  describe('slider tick labels while dragging', () => {
+    const supports = Array.from({ length: SUPPORT_SLIDER_MAX_LABELLED_SUPPORTS + 1 }, (_, i) => ({ number: `S${i}` }));
+    const ticks = () => {
+      const translate = component.sliderOptions().translate!;
+      return [0, 1, 2, 3, 4, 5].map((i) => translate(i, LabelType.TickValue));
+    };
+
+    beforeEach(() => {
+      (component.section as unknown as () => Section) = () => ({ supports }) as unknown as Section;
+      vi.spyOn(component.plotOptionsService, 'plotOptions').mockReturnValue({
+        startSupport: 0,
+        endSupport: 1
+      } as ReturnType<typeof component.plotOptionsService.plotOptions>);
+    });
+
+    it('follows the handles before the selection is committed, then reverts to the committed selection', () => {
+      expect(ticks()).toEqual(['S0', 'S1', '', '', '', '']);
+
+      component.onSliderUserChange({ value: 1, highValue: 4 });
+      expect(ticks()).toEqual(['', 'S1', '', '', 'S4', '']);
+
+      component.onSliderUserChange({ value: 1 });
+      expect(ticks()).toEqual(['', 'S1', '', '', '', '']);
+    });
+
+    it('stops following the handles once the drag ended', () => {
+      component.onSliderUserChange({ value: 1, highValue: 4 });
+      component.updateSliderOptions({});
+
+      expect(ticks()).toEqual(['S0', 'S1', '', '', '', '']);
+    });
+
+    it('labels the right endpoint when the graphical tab sets the selection end to the supports count', () => {
+      vi.spyOn(component.plotOptionsService, 'plotOptions').mockReturnValue({
+        startSupport: 0,
+        endSupport: supports.length
+      } as ReturnType<typeof component.plotOptionsService.plotOptions>);
+
+      expect(component.sliderOptions().translate!(supports.length - 1, LabelType.TickValue)).toBe(
+        `S${supports.length - 1}`
+      );
     });
   });
 

@@ -7,7 +7,8 @@ import { of, Subject } from 'rxjs';
 import { ElementRef, signal, WritableSignal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { NgxSliderModule } from '@angular-slider/ngx-slider';
+import { LabelType, NgxSliderModule } from '@angular-slider/ngx-slider';
+import { SUPPORT_SLIDER_MAX_LABELLED_SUPPORTS } from '@shared/helpers/supportSliderLabel.constantes';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { SelectModule } from 'primeng/select';
@@ -387,10 +388,79 @@ describe('StudioPageComponent', () => {
     expect(spanService.spanAmountChoice()).toBe('double');
   });
 
-  it('sliderOptions translate callback should return value + 1 as string', () => {
-    const translate = component.sliderOptions().translate;
-    expect(translate!(0, 0)).toBe('1');
-    expect(translate!(4, 0)).toBe('5');
+  describe('sliderOptions translate', () => {
+    const selectSupports = (supports: unknown[], startSupport: number, endSupport: number) => {
+      spanService.section.set({ supports } as unknown as Section);
+      plotOptionsServiceMock.plotOptions.mockReturnValue({ invert: false, startSupport, endSupport });
+    };
+
+    it('labels the ticks of the selection and leaves the others empty', () => {
+      selectSupports([{ number: 'A' }, { number: 'B' }, { number: 'C' }, { number: 'D' }], 1, 2);
+      const translate = component.sliderOptions().translate!;
+
+      expect(translate(0, LabelType.TickValue)).toBe('');
+      expect(translate(1, LabelType.TickValue)).toBe('B');
+      expect(translate(2, LabelType.TickValue)).toBe('C');
+      expect(translate(3, LabelType.TickValue)).toBe('');
+    });
+
+    it('labels only the selection ends above the support threshold', () => {
+      const count = SUPPORT_SLIDER_MAX_LABELLED_SUPPORTS + 1;
+      selectSupports(
+        Array.from({ length: count }, (_, i) => ({ number: `S${i}` })),
+        1,
+        4
+      );
+      const translate = component.sliderOptions().translate!;
+
+      expect([1, 2, 3, 4].map((i) => translate(i, LabelType.TickValue))).toEqual(['S1', '', '', 'S4']);
+    });
+
+    it('reads the selection when called, without recomputing the options', () => {
+      selectSupports([{ number: 'A' }, { number: 'B' }, { number: 'C' }], 0, 0);
+      const translate = component.sliderOptions().translate!;
+      expect(translate(2, LabelType.TickValue)).toBe('');
+
+      plotOptionsServiceMock.plotOptions.mockReturnValue({ invert: false, startSupport: 0, endSupport: 2 });
+
+      expect(translate(2, LabelType.TickValue)).toBe('C');
+    });
+
+    it('follows the dragged handles, then reverts to the committed selection once the drag ended', () => {
+      const count = SUPPORT_SLIDER_MAX_LABELLED_SUPPORTS + 1;
+      selectSupports(
+        Array.from({ length: count }, (_, i) => ({ number: `S${i}` })),
+        0,
+        1
+      );
+      const translate = component.sliderOptions().translate!;
+      const ticks = () => [0, 1, 2, 3, 4].map((i) => translate(i, LabelType.TickValue));
+
+      component.onSliderUserChange({ value: 1, highValue: 4 });
+      expect(ticks()).toEqual(['', 'S1', '', '', 'S4']);
+
+      component.updateSliderOptions({});
+      expect(ticks()).toEqual(['S0', 'S1', '', '', '']);
+    });
+
+    it('labels the last support when the selection end is the supports count', () => {
+      const count = SUPPORT_SLIDER_MAX_LABELLED_SUPPORTS + 1;
+      selectSupports(
+        Array.from({ length: count }, (_, i) => ({ number: `S${i}` })),
+        0,
+        count
+      );
+
+      expect(component.sliderOptions().translate!(count - 1, LabelType.TickValue)).toBe(`S${count - 1}`);
+    });
+
+    it('keeps handle labels complete and falls back to the one-based index', () => {
+      selectSupports([{ number: 'A' }, { number: null }, { number: 'C' }], 0, 0);
+      const translate = component.sliderOptions().translate!;
+
+      expect(translate(2, LabelType.High)).toBe('C');
+      expect(translate(1, LabelType.Low)).toBe('2');
+    });
   });
 
   it('ngOnInit should navigate when study is null', () => {
