@@ -456,6 +456,7 @@
       "shape-error": "Une incompatibilité de forme a été détectée dans les tableaux.",
       "data-warning": "Un avertissement lié aux données a été émis.",
       "balance-engine-warning": "Un avertissement du moteur d'équilibre a été émis.",
+      "non-linear-cable-not-available": "Le studio ne peut pas se lancer car la fonctionnalité de câble non linéaire n'est pas disponible dans cette version",
       "rts-data-not-available": "Les données du catalogue RTS (rts_cable, rts_layer_*) sont manquantes ou contiennent des valeurs NaN.",
       "no-intersection-plane-warning": "La position de l'objet impose un plan de distance qui n'intersecte pas le câble.",
       "no-intersection-plane-for-distance-error": "Aucun plan d'intersection n'a été trouvé pour le calcul de distance.",
@@ -513,7 +514,6 @@
     "studio": {
       "section-caption": "Vue graphique du canton d'étude",
       "no-cable-found": "Aucun câble trouvé : vérifier les données obligatoires du canton.",
-      "non-linear-cable-not-supported": "Le câble sélectionné est non linéaire, ce qui n'est pas pris en charge pour le moment",
       "no-initial-condition": "Aucune condition initiale valide sélectionnée",
       "calculation-error": "Erreur de calcul",
       "solver-did-not-converge": "Erreur de calcul : 'Solver did not converge'",

@@ -17,6 +17,7 @@ const PYTHON_ERROR_KEYS: Record<PythonErrorCode, string> = {
   [PythonErrorCode.ShapeError]: 'shared.python-errors.shape-error',
   [PythonErrorCode.DataWarning]: 'shared.python-errors.data-warning',
   [PythonErrorCode.BalanceEngineWarning]: 'shared.python-errors.balance-engine-warning',
+  [PythonErrorCode.NonLinearCableNotAvailable]: 'shared.python-errors.non-linear-cable-not-available',
   [PythonErrorCode.RtsDataNotAvailable]: 'shared.python-errors.rts-data-not-available',
   [PythonErrorCode.NoIntersectionPlaneWarning]: 'shared.python-errors.no-intersection-plane-warning',
   [PythonErrorCode.NoIntersectionPlaneForDistanceError]:

@@ -6,8 +6,10 @@
 
 import numpy as np
 import pytest
+from mechaphlowers.api.section_study import SectionStudy
 
 from stellar_engine.core.study import initialize_study
+from stellar_engine.entities.errors import NonLinearCableNotAvailable
 
 
 class TestInitStudy:
@@ -307,6 +309,41 @@ class TestInitStudy:
             ].to_numpy(),
             np.array([0.01, 0.01]),
         )
+
+    def test_polynomial_cable_raises_non_linear_cable_not_available(
+        self, input_dict_2_supports: dict
+    ):
+        """mechaphlowers has no deformation model for polynomial cables:
+        its NotImplementedError is translated into NonLinearCableNotAvailable."""
+        input_dict_2_supports['cable'].update(
+            {
+                'name': 'POLYNOMIAL_FICTIVE',
+                'diameter': 29.56,
+                'young_modulus': 75565,
+                'linear_mass': 2.2,
+                'dilatation_coefficient': 1.77e-05,
+                'stress_strain_a1': 27804,
+                'stress_strain_a2': -6590391,
+                'stress_strain_a3': 672009160,
+                'stress_strain_a4': -24561975349,
+                'stress_strain_b1': 33140,
+                'is_polynomial': True,
+            }
+        )
+        with pytest.raises(NonLinearCableNotAvailable) as exc_info:
+            initialize_study(input_dict_2_supports)
+        assert isinstance(exc_info.value.__cause__, NotImplementedError)
+
+    def test_other_not_implemented_error_is_not_translated(
+        self, input_dict_2_supports: dict, monkeypatch: pytest.MonkeyPatch
+    ):
+        def _raise(*_args, **_kwargs):
+            raise NotImplementedError("something else")
+
+        monkeypatch.setattr(SectionStudy, "solve_adjustment", _raise)
+        with pytest.raises(NotImplementedError, match="something else") as e:
+            initialize_study(input_dict_2_supports)
+        assert not isinstance(e.value, NonLinearCableNotAvailable)
 
     def test_initial_temperature(self, input_dict_2_supports: dict):
         input_dict_2_supports["section"]["initial_conditions"][0][

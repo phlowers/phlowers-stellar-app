@@ -237,6 +237,11 @@ describe('Task handlers', () => {
         'stellar_engine.entities.errors.PepParameterOutOfRangeError: PEP parameters must be between 20 and 5000',
         'PepParameterOutOfRangeError',
         'CALCULATION_ERROR'
+      ],
+      [
+        'stellar_engine.entities.errors.NonLinearCableNotAvailable: Non-linear (polynomial) cables are not available yet',
+        'NonLinearCableNotAvailable',
+        'CALCULATION_ERROR'
       ]
     ])('should extract the estimation error code from "%s"', async (rawText, code, taskError) => {
       vi.spyOn(console, 'error').mockReturnValue(undefined);

@@ -19,7 +19,7 @@ from mechaphlowers import (
 
 from stellar_engine.core.loads import apply_span_loads
 from stellar_engine.core.section import generate_section_array
-from stellar_engine.entities.errors import _Errors
+from stellar_engine.entities.errors import NonLinearCableNotAvailable, _Errors
 from stellar_engine.entities.inputs import (
     Cable,
     ClimateCharge,
@@ -194,7 +194,8 @@ def initialize_study(python_inputs: dict) -> tuple[SectionStudy, SectionStudy]:
     initial_condition = extract_initial_condition(input_section)
     input_charge = extract_selected_charge(input_section)
     df = build_supports_dataframe(input_section)
-    cable_array = build_cable_array(Cable(**python_inputs["cable"]))
+    cable = Cable(**python_inputs["cable"])
+    cable_array = build_cable_array(cable)
     obstacles: dict | None = python_inputs.get("obstacles", None)
 
     section = SectionArray(
@@ -210,7 +211,16 @@ def initialize_study(python_inputs: dict) -> tuple[SectionStudy, SectionStudy]:
         section_array=section,
     )
 
-    study.solve_adjustment()
+    try:
+        study.solve_adjustment()
+    except NotImplementedError as error:
+        # Only the polynomial-cable gap is translated: any other
+        # NotImplementedError must keep its own message.
+        if cable.is_polynomial:
+            raise NonLinearCableNotAvailable(
+                "Non-linear (polynomial) cables are not available yet"
+            ) from error
+        raise
     DEFAULT_CLIMATE = {
         "wind_pressure": 0,
         "ice_thickness": 0,
