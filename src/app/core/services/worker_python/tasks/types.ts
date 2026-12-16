@@ -142,7 +142,9 @@ export enum Task {
   // Convert a gust speed into the engineering wind speed and the pressure on the cables (stateless, no study)
   convertWindSpeedToPressure = 'convertWindSpeedToPressure',
   // 3D distance between the manipulated cable point and the fixed point of a span manipulation (not persisted)
-  calculateSpanManipDistance = 'calculateSpanManipDistance'
+  calculateSpanManipDistance = 'calculateSpanManipDistance',
+  // Reduced IST (A) per season of a cable accessory (stateless, no study)
+  calculateReducedIst = 'calculateReducedIst'
 }
 
 /**
@@ -656,6 +658,8 @@ export interface TaskInputs {
   [Task.estimateMinimumDistanceWind]: EstimateMinimumDistanceWindInputs;
   // Inputs for calculateSpanManipDistance task
   [Task.calculateSpanManipDistance]: SpanManipDistanceInputs;
+  // Inputs for calculateReducedIst task
+  [Task.calculateReducedIst]: CalculateReducedIstInput;
 }
 
 /**
@@ -1044,6 +1048,37 @@ export interface ConvertWindSpeedToPressureOutput {
   cablePressure: number;
 }
 
+/** Conditions of one season of the reduced IST calculation. */
+export interface ReducedIstSeasonConditions {
+  /** Outdoor temperature (°C). */
+  ambientTemperature: number;
+  /** Solar flux (W/m²). */
+  solarFlux: number;
+}
+
+/** Inputs of the calculateReducedIst task: the observed conditions and the conditions of each season. */
+export interface CalculateReducedIstInput {
+  cable: CatalogCable;
+  /** Current during the visit, in a single cable (A). */
+  measuredCurrent: number;
+  /** Measured temperature delta (°C). */
+  measuredTemperatureDelta: number;
+  /** Thermal limit of the equipment (°C). */
+  thermalLimit: number;
+  /** Wind speed perpendicular to the cable (m/s). */
+  windSpeed: number;
+  winter: ReducedIstSeasonConditions;
+  intermediate: ReducedIstSeasonConditions;
+  summer: ReducedIstSeasonConditions;
+}
+
+/** Raw reduced IST per season (A): rounding is left to the display. */
+export interface CalculateReducedIstOutput {
+  winter: number;
+  intermediate: number;
+  summer: number;
+}
+
 // A point in the 2D conformity cross-section: x = lateral distance (m), y = altitude (m).
 export interface ConformityPointOutput {
   x: number;
@@ -1334,4 +1369,6 @@ export interface TaskOutputs {
   [Task.estimateMinimumDistanceWind]: MinimumDistanceWindEstimationResult;
   // Output from calculateSpanManipDistance task: 3D distance in m
   [Task.calculateSpanManipDistance]: SpanManipDistanceOutput;
+  // Output from calculateReducedIst task: reduced IST per season in A
+  [Task.calculateReducedIst]: CalculateReducedIstOutput;
 }

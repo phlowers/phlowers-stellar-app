@@ -6,6 +6,7 @@
  */
 import { handleTask, PyodideAPI } from './handle-task';
 // import bootstrap from './python-scripts/bootstrap.py';
+import { CatalogCable } from '@shared/domain';
 import { Task } from './types';
 
 // Mock the pyodide module
@@ -142,6 +143,29 @@ describe('Task handlers', () => {
       const result = await handleTask(mockPyodide, Task.calculateSpanManipDistance, inputs);
 
       expect(result).toMatchObject({ result: { distance: 1 }, error: null });
+      expect(mockPyodide.globals.get).not.toHaveBeenCalled();
+      expect(mockPyodide.loadPackage).not.toHaveBeenCalled();
+    });
+
+    it('should answer calculateReducedIst with a per-season TypeScript mock, without calling Python', async () => {
+      const season = { ambientTemperature: 10, solarFlux: 400 };
+      const inputs = {
+        cable: { name: 'test-cable' } as CatalogCable,
+        measuredCurrent: 500,
+        measuredTemperatureDelta: 20,
+        thermalLimit: 100,
+        windSpeed: 0.6,
+        winter: season,
+        intermediate: season,
+        summer: season
+      };
+
+      const result = await handleTask(mockPyodide, Task.calculateReducedIst, inputs);
+
+      expect(result).toMatchObject({
+        result: { winter: 1234.56, intermediate: 1000.4, summer: 800.6 },
+        error: null
+      });
       expect(mockPyodide.globals.get).not.toHaveBeenCalled();
       expect(mockPyodide.loadPackage).not.toHaveBeenCalled();
     });

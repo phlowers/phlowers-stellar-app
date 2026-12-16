@@ -26,9 +26,9 @@ import { LoggerService } from '@core/services/logger/logger.service';
 import { NotificationService } from '@core/services/notification/notification.service';
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 import { Task, WindConstructionVoltage, WindForceCoefficient } from '@services/worker_python/tasks/types';
+import { COMMENT_MAX_LENGTH } from '@features/tools/presentation/tools-shared.constantes';
 import {
   CABLE_PRESSURE_FORMAT,
-  COMMENT_MAX_LENGTH,
   CONSTRUCTION_VOLTAGE_OPTIONS,
   DEFAULT_CONSTRUCTION_VOLTAGE,
   DEFAULT_FORCE_COEFFICIENT,

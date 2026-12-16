@@ -44,6 +44,8 @@
 >
   @if (tool?.id === 'wind-pressure') {
     <app-wind-pressure-conversion data-testid="tool-dialog-content" />
+  } @else if (tool?.id === 'ist-reduction') {
+    <app-ist-reduction data-testid="tool-dialog-content" />
   } @else {
     <p data-testid="tool-dialog-content">{{ 'tools.coming-soon' | transloco }}</p>
   }

@@ -15,7 +15,7 @@ Paths are relative to `src/app/`, except `public/`, relative to the repository r
 
 | File | Purpose |
 |---|---|
-| `features/tools/presentation/pages/tools/tools.component.html` | Modal of the Tools page: shows the form for the `wind-pressure` tool, a "coming soon" text for the others. Closes with the cross or **Escape** only |
+| `features/tools/presentation/pages/tools/tools.component.html` | Modal of the Tools page: shows the form of the `wind-pressure` and `ist-reduction` tools, a "coming soon" text for the others. Closes with the cross or **Escape** only |
 | `features/tools/presentation/components/wind-pressure-conversion/wind-pressure-conversion.component.ts` | Form, calculation, results, comment counter, active language of the diagram |
 | `features/tools/presentation/components/wind-pressure-conversion/wind-pressure-conversion.constantes.ts` | Bounds and decimals of the fields, option lists, defaults, display formats, diagram per language, Météo France URL |
 | `features/tools/presentation/components/wind-pressure-conversion/wind-pressure-conversion.interfaces.ts` | Types of the form, the options and the results |
@@ -138,5 +138,5 @@ place, which the form does not ask for.
 |---|---|
 | `wind-pressure-conversion.component.spec.ts` | Defaults, bounds and decimals, **Calculate** enabling (fields and worker), the `runTask` call, display rounding, error and rejection, results hidden on change, comment counter, report button, diagram per language |
 | `wind-pressure-conversion.helpers.spec.ts` | `getWindDiagramSrc()` and `toWindPressureInputs()` |
-| `tools.component.spec.ts` | The form opens for `wind-pressure`, "coming soon" for the others, the dialog is not dismissable from the mask |
+| `tools.component.spec.ts` | The form opens for `wind-pressure` and `ist-reduction`, "coming soon" for the others, the dialog is not dismissable from the mask |
 | `tasks/handle-task.spec.ts` | The mocked answer of the task |
