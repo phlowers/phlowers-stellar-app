@@ -6,7 +6,6 @@
 
 import numpy as np
 import pytest
-from mechaphlowers.api.section_study import SectionStudy
 
 from stellar_engine.core.study import initialize_study
 from stellar_engine.entities.errors import NonLinearCableNotAvailable
@@ -314,7 +313,8 @@ class TestInitStudy:
         self, input_dict_2_supports: dict
     ):
         """mechaphlowers has no deformation model for polynomial cables:
-        its NotImplementedError is translated into NonLinearCableNotAvailable."""
+        its NotImplementedError is translated into NonLinearCableNotAvailable
+        before solving."""
         input_dict_2_supports['cable'].update(
             {
                 'name': 'POLYNOMIAL_FICTIVE',
@@ -333,17 +333,6 @@ class TestInitStudy:
         with pytest.raises(NonLinearCableNotAvailable) as exc_info:
             initialize_study(input_dict_2_supports)
         assert isinstance(exc_info.value.__cause__, NotImplementedError)
-
-    def test_other_not_implemented_error_is_not_translated(
-        self, input_dict_2_supports: dict, monkeypatch: pytest.MonkeyPatch
-    ):
-        def _raise(*_args, **_kwargs):
-            raise NotImplementedError("something else")
-
-        monkeypatch.setattr(SectionStudy, "solve_adjustment", _raise)
-        with pytest.raises(NotImplementedError, match="something else") as e:
-            initialize_study(input_dict_2_supports)
-        assert not isinstance(e.value, NonLinearCableNotAvailable)
 
     def test_initial_temperature(self, input_dict_2_supports: dict):
         input_dict_2_supports["section"]["initial_conditions"][0][

@@ -211,16 +211,18 @@ def initialize_study(python_inputs: dict) -> tuple[SectionStudy, SectionStudy]:
         section_array=section,
     )
 
+    # TODO: delete this try-except block once non-linear cables are fully supported
     try:
-        study.solve_adjustment()
+        # mechaphlowers raises NotImplementedError from epsilon_mecha() when
+        # the cable has no deformation model (polynomial cable): probe it
+        # before solving so that only this gap is translated.
+        study.balance_engine.deformation_model.epsilon_mecha()
     except NotImplementedError as error:
-        # Only the polynomial-cable gap is translated: any other
-        # NotImplementedError must keep its own message.
-        if cable.is_polynomial:
-            raise NonLinearCableNotAvailable(
-                "Non-linear (polynomial) cables are not available yet"
-            ) from error
-        raise
+        raise NonLinearCableNotAvailable(
+            "Non-linear (polynomial) cables are not available yet"
+        ) from error
+
+    study.solve_adjustment()
     DEFAULT_CLIMATE = {
         "wind_pressure": 0,
         "ice_thickness": 0,
