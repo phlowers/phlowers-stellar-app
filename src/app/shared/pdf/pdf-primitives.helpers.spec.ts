@@ -40,8 +40,11 @@ import {
   BULLET,
   CONTENT_BOTTOM,
   CONTENT_WIDTH,
+  FOOTER_ARTIFACT_BEGIN,
   LANDSCAPE_PAGE,
   LINE_HEIGHT,
+  MARK_INFO_CATALOG_ENTRY,
+  MARKED_CONTENT_END,
   PAGE_MARGIN,
   PAGE_SIZE,
   PARAGRAPH_INDENT,
@@ -69,6 +72,8 @@ function createMockDoc(): jsPDF {
     setPage: vi.fn(),
     addPage: vi.fn(),
     internal: {
+      write: vi.fn(),
+      events: { subscribe: vi.fn() },
       pageSize: {
         getWidth: vi.fn().mockReturnValue(PAGE_SIZE.width),
         getHeight: vi.fn().mockReturnValue(PAGE_SIZE.height)
@@ -447,6 +452,22 @@ describe('pdf-primitives helpers', () => {
       });
     });
 
+    it('should draw a separator line above the page number, inside a footer artifact', () => {
+      const doc = createMockDoc();
+      const order: string[] = [];
+      (doc.internal.write as ReturnType<typeof vi.fn>).mockImplementation((op: string) => order.push(op));
+      (doc.line as ReturnType<typeof vi.fn>).mockImplementation(() => order.push('line'));
+      (doc.text as ReturnType<typeof vi.fn>).mockImplementation(() => order.push('text'));
+
+      drawFooter(doc, 'Page 1 / 1');
+
+      expect(order).toEqual([FOOTER_ARTIFACT_BEGIN, 'line', 'text', MARKED_CONTENT_END]);
+      const [, lineY] = (doc.line as ReturnType<typeof vi.fn>).mock.calls[0];
+      const footerY = getTextCalls(doc)[0][2] as number;
+      expect(lineY).toBeLessThan(footerY);
+      expect(lineY).toBeGreaterThan(CONTENT_BOTTOM);
+    });
+
     it('should draw at fixed Y position near page bottom', () => {
       const doc = createMockDoc();
       drawFooter(doc, 'Page 1 / 1');
@@ -773,6 +794,16 @@ describe('pdf-primitives helpers', () => {
       expect(doc.text).toHaveBeenCalledWith('Page 2 / 2', PAGE_SIZE.width - PAGE_MARGIN.right, expect.any(Number), {
         align: 'right'
       });
+    });
+
+    it('should declare the document as marked in the PDF catalog', () => {
+      const doc = createMockDoc();
+      drawPageFooters(doc, 'Page');
+
+      const [eventName, callback] = (doc.internal.events.subscribe as ReturnType<typeof vi.fn>).mock.calls[0];
+      expect(eventName).toBe('putCatalog');
+      callback();
+      expect(doc.internal.write).toHaveBeenCalledWith(MARK_INFO_CATALOG_ENTRY);
     });
 
     it('should place each footer for its own page orientation, portrait continuation pages included', () => {
