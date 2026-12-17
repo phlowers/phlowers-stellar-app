@@ -1,5 +1,5 @@
 ---
-applyTo: "**/*.scss"
+applyTo: "**/*.scss,**/*.html"
 ---
 
 # SCSS — BEM strict, avoid deep nesting
@@ -26,9 +26,11 @@ Prefer flat `&__block--modifier` selectors. Nesting an element inside another el
 mirrors the actual DOM structure, but never nest beyond what's needed to express block → element →
 modifier for that specific node.
 
-One SCSS file per component. All styling of our own markup goes in SCSS (BEM classes); never add
-Tailwind utility classes (`flex`, `gap-2`, `mb-0`…) in HTML templates, nor new `@apply`
-in SCSS — write plain CSS declarations (use `@extend %placeholder` for typography). Tailwind
-classes are tolerated only on PrimeNG components that consume them (e.g. `styleClass`). Our own typography
-utilities (`text-*`, `heading-*` from `src/styles/_utils.scss`) are not Tailwind and remain allowed in templates.
+One SCSS file per component.
 Style overrides for PrimeNG must use PrimeNG CSS variables only — no global selectors.
+
+## No new Tailwind
+
+Tailwind is likely to be removed from the project. Do not add utility classes in HTML templates or
+`@apply` in SCSS, since every addition is more to rewrite later: write plain CSS / SCSS instead.
+Existing usage stays until that refactor.
