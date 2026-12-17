@@ -320,8 +320,8 @@
     },
     "ist-reduction": {
       "sleeves-warning": "Ce calcul ne concerne que les manchons d'ancrage ou de jonction !",
-      "measured-current-label": "Rapport STH : courant lors de la visite",
-      "measured-current-help": "Dans un seul câble",
+      "measured-intensity-label": "Rapport STH : courant lors de la visite",
+      "measured-intensity-help": "Dans un seul câble",
       "measured-temperature-delta-label": "Rapport STH : delta de température mesuré",
       "thermal-limit-label": "Limite thermique du matériel",
       "wind-speed-label": "Vent perpendiculaire au câble",

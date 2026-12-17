@@ -7,7 +7,7 @@
 
 import { CatalogCable } from '@shared/domain';
 import { DEFAULT_AMBIENT_TEMPERATURE, DEFAULT_SOLAR_FLUX } from './ist-reduction.constantes';
-import { toIstInputs, toUniqueSortedOptions } from './ist-reduction.helpers';
+import { toIstInputs, toIstReductionResult, toUniqueSortedOptions } from './ist-reduction.helpers';
 import { IstReductionFormValue } from './ist-reduction.interfaces';
 
 const CABLE = { name: 'Fake cable' } as CatalogCable;
@@ -17,7 +17,7 @@ function buildFormValue(overrides: Partial<IstReductionFormValue> = {}): IstRedu
     cableName: CABLE.name,
     linkAdr: 'Fake link',
     litAdr: 'Fake LIT',
-    measuredCurrent: 500,
+    measuredIntensity: 500,
     measuredTemperatureDelta: 12.5,
     thermalLimit: 100,
     windSpeed: 0.6,
@@ -35,23 +35,26 @@ describe('toIstInputs', () => {
   it('builds the task inputs from a complete form, without the link and the LIT', () => {
     expect(toIstInputs(buildFormValue(), CABLE)).toEqual({
       cable: CABLE,
-      measuredCurrent: 500,
-      measuredTemperatureDelta: 12.5,
-      thermalLimit: 100,
+      measuredIntensity: 500,
+      measuredTemperatureDifference: 12.5,
+      maxConductorTemperature: 100,
       windSpeed: 0.6,
-      winter: { ambientTemperature: 10, solarFlux: 400 },
-      intermediate: { ambientTemperature: 20, solarFlux: 600 },
-      summer: { ambientTemperature: 30, solarFlux: 30 }
+      ambientTemperatureWinter: 10,
+      ambientTemperatureIntermediate: 20,
+      ambientTemperatureSummer: 30,
+      solarIrradianceWinter: 400,
+      solarIrradianceIntermediate: 600,
+      solarIrradianceSummer: 30
     });
   });
 
   it('keeps a zero value, which is not an empty field', () => {
-    const inputs = toIstInputs(buildFormValue({ measuredCurrent: 0, windSpeed: 0 }), CABLE);
-    expect(inputs).toMatchObject({ measuredCurrent: 0, windSpeed: 0 });
+    const inputs = toIstInputs(buildFormValue({ measuredIntensity: 0, windSpeed: 0 }), CABLE);
+    expect(inputs).toMatchObject({ measuredIntensity: 0, windSpeed: 0 });
   });
 
   it.each([
-    ['measuredCurrent', buildFormValue({ measuredCurrent: null })],
+    ['measuredIntensity', buildFormValue({ measuredIntensity: null })],
     ['measuredTemperatureDelta', buildFormValue({ measuredTemperatureDelta: null })],
     ['thermalLimit', buildFormValue({ thermalLimit: null })],
     ['windSpeed', buildFormValue({ windSpeed: null })],
@@ -60,6 +63,14 @@ describe('toIstInputs', () => {
     ['summer temperature', buildFormValue({ summer: { ambientTemperature: null, solarFlux: 30 } })]
   ])('returns null while %s is empty', (_field, value) => {
     expect(toIstInputs(value, CABLE)).toBeNull();
+  });
+});
+
+describe('toIstReductionResult', () => {
+  it('maps each Python output field to its season without inverting them', () => {
+    expect(toIstReductionResult({ istReductionWinter: 3, istReductionIntermediate: 2, istReductionSummer: 1 })).toEqual(
+      { winter: 3, intermediate: 2, summer: 1 }
+    );
   });
 });
 

@@ -36,13 +36,13 @@ import {
   DEFAULT_WIND_SPEED,
   IST_RESULT_FORMAT,
   IST_SEASONS,
-  MEASURED_CURRENT_LIMITS,
+  MEASURED_INTENSITY_LIMITS,
   MEASURED_TEMPERATURE_DELTA_LIMITS,
   SOLAR_FLUX_LIMITS,
   THERMAL_LIMIT_LIMITS,
   WIND_SPEED_LIMITS
 } from './ist-reduction.constantes';
-import { createSeasonForm, toIstInputs, toUniqueSortedOptions } from './ist-reduction.helpers';
+import { createSeasonForm, toIstInputs, toIstReductionResult, toUniqueSortedOptions } from './ist-reduction.helpers';
 import { IstReductionForm, IstReductionResult } from './ist-reduction.interfaces';
 
 /**
@@ -79,7 +79,7 @@ export class IstReductionComponent {
   private readonly translocoService = inject(TranslocoService);
 
   readonly seasons = IST_SEASONS;
-  readonly currentLimits = MEASURED_CURRENT_LIMITS;
+  readonly intensityLimits = MEASURED_INTENSITY_LIMITS;
   readonly temperatureDeltaLimits = MEASURED_TEMPERATURE_DELTA_LIMITS;
   readonly windSpeedLimits = WIND_SPEED_LIMITS;
   readonly ambientTemperatureLimits = AMBIENT_TEMPERATURE_LIMITS;
@@ -95,10 +95,10 @@ export class IstReductionComponent {
     cableName: new FormControl<string | null>(null, Validators.required),
     linkAdr: new FormControl<string | null>(null),
     litAdr: new FormControl<string | null>(null),
-    measuredCurrent: createNumberControl(
-      MEASURED_CURRENT_LIMITS.min,
-      MEASURED_CURRENT_LIMITS.max,
-      MEASURED_CURRENT_LIMITS.decimals
+    measuredIntensity: createNumberControl(
+      MEASURED_INTENSITY_LIMITS.min,
+      MEASURED_INTENSITY_LIMITS.max,
+      MEASURED_INTENSITY_LIMITS.decimals
     ),
     measuredTemperatureDelta: createNumberControl(
       MEASURED_TEMPERATURE_DELTA_LIMITS.min,
@@ -164,7 +164,7 @@ export class IstReductionComponent {
       !this.isCalculating()
   );
 
-  readonly currentError = toNumberInputErrorSignal(this.form.controls.measuredCurrent);
+  readonly intensityError = toNumberInputErrorSignal(this.form.controls.measuredIntensity);
   readonly temperatureDeltaError = toNumberInputErrorSignal(this.form.controls.measuredTemperatureDelta);
   readonly thermalLimitError = toNumberInputErrorSignal(this.form.controls.thermalLimit);
   readonly windSpeedError = toNumberInputErrorSignal(this.form.controls.windSpeed);
@@ -204,7 +204,7 @@ export class IstReductionComponent {
         this.handleFailure(error);
         return;
       }
-      this.results.set(result);
+      this.results.set(toIstReductionResult(result));
     } catch (error) {
       this.handleFailure(error);
     } finally {

@@ -8,8 +8,8 @@
 import { NumberLimits } from '@features/tools/presentation/tools-shared.interfaces';
 import { IstSeason, IstSeasonItem } from './ist-reduction.interfaces';
 
-/** Current during the visit (A), in a single cable: integer. */
-export const MEASURED_CURRENT_LIMITS: NumberLimits = { min: 0, max: 4000, decimals: 0 };
+/** Intensity (current) during the visit (A), in a single cable: integer. */
+export const MEASURED_INTENSITY_LIMITS: NumberLimits = { min: 0, max: 4000, decimals: 0 };
 
 /** Measured temperature delta (°C): at most 2 decimals. */
 export const MEASURED_TEMPERATURE_DELTA_LIMITS: NumberLimits = { min: -300, max: 300, decimals: 2 };

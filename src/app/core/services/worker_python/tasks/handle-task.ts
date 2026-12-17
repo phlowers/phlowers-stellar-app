@@ -27,7 +27,11 @@ const mockedTasks: { [T in MockedTask]: () => TaskOutputs[T] } = {
   [Task.calculateSpanManipDistance]: () => ({ distance: 1 }),
   // TODO: Replace with the Python "intensity limitation of thermohl" function once the Python team delivers it.
   // Distinct non-integer values per season: they detect a season inversion and exercise the display rounding.
-  [Task.calculateReducedIst]: () => ({ winter: 1234.56, intermediate: 1000.4, summer: 800.6 })
+  [Task.calculateReducedIst]: () => ({
+    istReductionWinter: 1234.56,
+    istReductionIntermediate: 1000.4,
+    istReductionSummer: 800.6
+  })
 };
 
 function isMockedTask(task: Task): task is MockedTask {

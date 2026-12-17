@@ -320,8 +320,8 @@
     },
     "ist-reduction": {
       "sleeves-warning": "This calculation only applies to anchor or junction sleeves!",
-      "measured-current-label": "STH report: current during the visit",
-      "measured-current-help": "In a single cable",
+      "measured-intensity-label": "STH report: current during the visit",
+      "measured-intensity-help": "In a single cable",
       "measured-temperature-delta-label": "STH report: measured temperature delta",
       "thermal-limit-label": "Thermal limit of the equipment",
       "wind-speed-label": "Wind perpendicular to the cable",

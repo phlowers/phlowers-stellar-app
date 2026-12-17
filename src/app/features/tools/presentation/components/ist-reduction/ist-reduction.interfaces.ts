@@ -6,10 +6,9 @@
  */
 
 import { FormControl, FormGroup } from '@angular/forms';
-import { CalculateReducedIstOutput } from '@services/worker_python/tasks/types';
 
 /** Season of the reduced IST calculation, also the key of its conditions and of its result. */
-export type IstSeason = keyof CalculateReducedIstOutput;
+export type IstSeason = 'winter' | 'intermediate' | 'summer';
 
 /** Season displayed in the form and the results, with the translation key of its name. */
 export interface IstSeasonItem {
@@ -37,7 +36,7 @@ export interface IstReductionFormValue {
   linkAdr: string | null;
   /** Optional, informative only: not sent to the task. */
   litAdr: string | null;
-  measuredCurrent: number | null;
+  measuredIntensity: number | null;
   measuredTemperatureDelta: number | null;
   thermalLimit: number | null;
   windSpeed: number | null;
@@ -46,8 +45,8 @@ export interface IstReductionFormValue {
   summer: IstSeasonFormValue;
 }
 
-/** Results shown after a successful calculation (raw values, rounded by the display). */
-export type IstReductionResult = CalculateReducedIstOutput;
+/** Results shown after a successful calculation, per season (raw values, rounded by the display). */
+export type IstReductionResult = Record<IstSeason, number>;
 
 /** Typed sub-form of the conditions of one season. */
 export type IstSeasonForm = FormGroup<{
@@ -60,7 +59,7 @@ export type IstReductionForm = FormGroup<{
   cableName: FormControl<string | null>;
   linkAdr: FormControl<string | null>;
   litAdr: FormControl<string | null>;
-  measuredCurrent: FormControl<number | null>;
+  measuredIntensity: FormControl<number | null>;
   measuredTemperatureDelta: FormControl<number | null>;
   thermalLimit: FormControl<number | null>;
   windSpeed: FormControl<number | null>;

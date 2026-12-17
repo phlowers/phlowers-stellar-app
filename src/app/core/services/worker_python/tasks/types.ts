@@ -1048,35 +1048,36 @@ export interface ConvertWindSpeedToPressureOutput {
   cablePressure: number;
 }
 
-/** Conditions of one season of the reduced IST calculation. */
-export interface ReducedIstSeasonConditions {
-  /** Outdoor temperature (°C). */
-  ambientTemperature: number;
-  /** Solar flux (W/m²). */
-  solarFlux: number;
-}
-
-/** Inputs of the calculateReducedIst task: the observed conditions and the conditions of each season. */
+/**
+ * Inputs of the calculateReducedIst task (flat contract of the Python function): the conditions observed during the
+ * visit, then the outdoor temperature and the solar irradiance of each season. A single wind speed applies to the
+ * three seasons.
+ */
 export interface CalculateReducedIstInput {
   cable: CatalogCable;
-  /** Current during the visit, in a single cable (A). */
-  measuredCurrent: number;
-  /** Measured temperature delta (°C). */
-  measuredTemperatureDelta: number;
-  /** Thermal limit of the equipment (°C). */
-  thermalLimit: number;
-  /** Wind speed perpendicular to the cable (m/s). */
+  /** Intensity (current) during the visit, in a single cable (A). */
+  measuredIntensity: number;
+  /** Measured temperature difference (°C). */
+  measuredTemperatureDifference: number;
+  /** Maximum conductor temperature, i.e. thermal limit of the equipment (°C). */
+  maxConductorTemperature: number;
+  /** Wind speed perpendicular to the cable (m/s), common to the three seasons. */
   windSpeed: number;
-  winter: ReducedIstSeasonConditions;
-  intermediate: ReducedIstSeasonConditions;
-  summer: ReducedIstSeasonConditions;
+  /** Outdoor temperature per season (°C). */
+  ambientTemperatureWinter: number;
+  ambientTemperatureIntermediate: number;
+  ambientTemperatureSummer: number;
+  /** Solar irradiance per season (W/m²). */
+  solarIrradianceWinter: number;
+  solarIrradianceIntermediate: number;
+  solarIrradianceSummer: number;
 }
 
-/** Raw reduced IST per season (A): rounding is left to the display. */
+/** Raw reduced IST per season (A), as returned by the Python function: rounding is left to the display. */
 export interface CalculateReducedIstOutput {
-  winter: number;
-  intermediate: number;
-  summer: number;
+  istReductionWinter: number;
+  istReductionIntermediate: number;
+  istReductionSummer: number;
 }
 
 // A point in the 2D conformity cross-section: x = lateral distance (m), y = altitude (m).

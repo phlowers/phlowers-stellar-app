@@ -43,12 +43,12 @@ const EN_LANG = {
   'common.max-decimals-error': 'Max. decimals: {{ maxDecimals }}',
   'common.required': 'Required',
   'tools.ist-reduction.sleeves-warning': 'Only for sleeves',
-  'tools.ist-reduction.measured-current-help': 'In a single cable',
+  'tools.ist-reduction.measured-intensity-help': 'In a single cable',
   'tools.ist-reduction.default-value-help': 'Default value: {{ value }} {{ unit }}'
 };
 
 const CABLES = [{ name: 'Cable B' }, { name: 'Cable A' }, { name: 'Cable B' }];
-const REDUCED_IST = { winter: 1234.56, intermediate: 1000.4, summer: 800.6 };
+const REDUCED_IST = { istReductionWinter: 1234.56, istReductionIntermediate: 1000.4, istReductionSummer: 800.6 };
 const LINES = [
   { link_adr: 'Link 2', lit_adr: 'LIT 2' },
   { link_adr: 'Link 1', lit_adr: 'LIT 2' },
@@ -141,7 +141,7 @@ describe('IstReductionComponent', () => {
         cableName: null,
         linkAdr: null,
         litAdr: null,
-        measuredCurrent: null,
+        measuredIntensity: null,
         measuredTemperatureDelta: null,
         thermalLimit: 100,
         windSpeed: 0.6,
@@ -158,9 +158,9 @@ describe('IstReductionComponent', () => {
       expect(getByTestId('flux-summer-help')?.textContent?.trim()).toBe('Default value: 30 W/m²');
     });
 
-    it('is invalid until the cable, the current and the temperature delta are filled', () => {
+    it('is invalid until the cable, the intensity and the temperature delta are filled', () => {
       expect(component.form.valid).toBe(false);
-      component.form.patchValue({ cableName: 'Cable A', measuredCurrent: 500, measuredTemperatureDelta: 12.5 });
+      component.form.patchValue({ cableName: 'Cable A', measuredIntensity: 500, measuredTemperatureDelta: 12.5 });
       expect(component.form.valid).toBe(true);
     });
 
@@ -170,7 +170,7 @@ describe('IstReductionComponent', () => {
         expect(getByTestId(`temperature-${season}-input`)).toBeTruthy();
         expect(getByTestId(`flux-${season}-input`)).toBeTruthy();
       }
-      expect(getByTestId('current-help')?.textContent?.trim()).toBe('In a single cable');
+      expect(getByTestId('intensity-help')?.textContent?.trim()).toBe('In a single cable');
     });
   });
 
@@ -223,7 +223,7 @@ describe('IstReductionComponent', () => {
 
     // [path, accepted values, refused values]
     it.each([
-      ['measuredCurrent', [0, 4000], [-1, 4001, 10.5]],
+      ['measuredIntensity', [0, 4000], [-1, 4001, 10.5]],
       ['measuredTemperatureDelta', [-300, 300, 12.34], [-300.01, 300.01, 1.234]],
       ['thermalLimit', [-50, 100, 1000, 12.34], [1.234]],
       ['windSpeed', [0, 20, 0.6], [-0.1, 20.1, 0.55]],
@@ -246,7 +246,7 @@ describe('IstReductionComponent', () => {
       }
     });
 
-    it.each(['measuredCurrent', 'measuredTemperatureDelta', 'thermalLimit', 'windSpeed', 'winter.solarFlux'])(
+    it.each(['measuredIntensity', 'measuredTemperatureDelta', 'thermalLimit', 'windSpeed', 'winter.solarFlux'])(
       '%s is mandatory',
       (path) => {
         const control = getControl(path);
@@ -256,14 +256,14 @@ describe('IstReductionComponent', () => {
     );
 
     it('shows the error of a touched field only', () => {
-      expect(getByTestId('current-input')?.getAttribute('aria-invalid')).toBeNull();
+      expect(getByTestId('intensity-input')?.getAttribute('aria-invalid')).toBeNull();
 
-      component.form.controls.measuredCurrent.setValue(5000);
-      component.form.controls.measuredCurrent.markAsTouched();
+      component.form.controls.measuredIntensity.setValue(5000);
+      component.form.controls.measuredIntensity.markAsTouched();
       fixture.detectChanges();
 
-      expect(getByTestId('current-input')?.getAttribute('aria-invalid')).toBe('true');
-      expect(fixture.nativeElement.querySelector('#ist-reduction-current-error')?.textContent).toContain(
+      expect(getByTestId('intensity-input')?.getAttribute('aria-invalid')).toBe('true');
+      expect(fixture.nativeElement.querySelector('#ist-reduction-intensity-error')?.textContent).toContain(
         'Max. value: 4000'
       );
     });
@@ -273,7 +273,7 @@ describe('IstReductionComponent', () => {
     const calculateButton = (): HTMLButtonElement => getByTestId('calculate-btn') as HTMLButtonElement;
 
     const fillValidForm = (): void => {
-      component.form.patchValue({ cableName: 'Cable A', measuredCurrent: 500, measuredTemperatureDelta: 12.5 });
+      component.form.patchValue({ cableName: 'Cable A', measuredIntensity: 500, measuredTemperatureDelta: 12.5 });
       fixture.detectChanges();
     };
 
@@ -292,7 +292,7 @@ describe('IstReductionComponent', () => {
 
       it('is disabled while a field is out of its bounds', () => {
         fillValidForm();
-        component.form.controls.measuredCurrent.setValue(4001);
+        component.form.controls.measuredIntensity.setValue(4001);
         fixture.detectChanges();
 
         expect(calculateButton().disabled).toBe(true);
@@ -332,13 +332,16 @@ describe('IstReductionComponent', () => {
       expect(cablesServiceMock.getCable).toHaveBeenCalledExactlyOnceWith('Cable A');
       expect(workerPythonServiceMock.runTask).toHaveBeenCalledExactlyOnceWith(Task.calculateReducedIst, {
         cable: { name: 'Cable A', section: 600 },
-        measuredCurrent: 500,
-        measuredTemperatureDelta: 12.5,
-        thermalLimit: 100,
+        measuredIntensity: 500,
+        measuredTemperatureDifference: 12.5,
+        maxConductorTemperature: 100,
         windSpeed: 0.6,
-        winter: { ambientTemperature: 10, solarFlux: 400 },
-        intermediate: { ambientTemperature: 20, solarFlux: 600 },
-        summer: { ambientTemperature: 30, solarFlux: 30 }
+        ambientTemperatureWinter: 10,
+        ambientTemperatureIntermediate: 20,
+        ambientTemperatureSummer: 30,
+        solarIrradianceWinter: 400,
+        solarIrradianceIntermediate: 600,
+        solarIrradianceSummer: 30
       });
     });
 
@@ -376,7 +379,7 @@ describe('IstReductionComponent', () => {
 
       await calculate();
 
-      expect(component.results()).toEqual(REDUCED_IST);
+      expect(component.results()).toEqual({ winter: 1234.56, intermediate: 1000.4, summer: 800.6 });
     });
 
     it('hides the results when a field changes afterwards', async () => {
@@ -384,7 +387,7 @@ describe('IstReductionComponent', () => {
       await calculate();
       expect(getByTestId('results-frame')).not.toBeNull();
 
-      component.form.controls.measuredCurrent.setValue(501);
+      component.form.controls.measuredIntensity.setValue(501);
       fixture.detectChanges();
 
       expect(getByTestId('results-frame')).toBeNull();

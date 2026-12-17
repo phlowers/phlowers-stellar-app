@@ -35,20 +35,25 @@ Les chemins sont relatifs à `src/app/`, sauf `public/`, relatif à la racine du
 | Entrée (`CalculateReducedIstInput`) | Unité / valeurs |
 |---|---|
 | `cable` | Câble complet du catalogue (`CatalogCable`) |
-| `measuredCurrent` | A, courant lors de la visite, dans un seul câble |
-| `measuredTemperatureDelta` | °C |
-| `thermalLimit` | Limite thermique du matériel |
-| `windSpeed` | m/s, perpendiculaire au câble |
-| `winter`, `intermediate`, `summer` | `{ ambientTemperature (°C), solarFlux (W/m²) }` |
+| `measuredIntensity` | A, courant lors de la visite, dans un seul câble |
+| `measuredTemperatureDifference` | °C (le champ du formulaire est `measuredTemperatureDelta`) |
+| `maxConductorTemperature` | °C, limite thermique du matériel (le champ du formulaire est `thermalLimit`) |
+| `windSpeed` | m/s, perpendiculaire au câble, une valeur pour les trois saisons |
+| `ambientTemperatureWinter`, `ambientTemperatureIntermediate`, `ambientTemperatureSummer` | °C |
+| `solarIrradianceWinter`, `solarIrradianceIntermediate`, `solarIrradianceSummer` | W/m² |
+
+Le contrat est à plat, tel que défini par l'équipe Python. `toIstInputs` y projette les sous-formulaires
+par saison du formulaire.
 
 La liaison et la LIT sont un contexte facultatif pour l'utilisateur : elles ne sont **pas** envoyées au
 moteur.
 
 | Sortie (`CalculateReducedIstOutput`) | Unité |
 |---|---|
-| `winter`, `intermediate`, `summer` | A, valeurs brutes |
+| `istReductionWinter`, `istReductionIntermediate`, `istReductionSummer` | A, valeurs brutes |
 
-Aucune conversion d'unité n'est faite en TypeScript. Le composant arrondit les résultats à l'entier
+Aucune conversion d'unité n'est faite en TypeScript. `toIstReductionResult` projette la sortie à plat sur
+le `IstReductionResult` par saison du composant. Le composant arrondit les résultats à l'entier
 pour l'affichage uniquement (`DecimalPipe`, `1.0-0`) et conserve les valeurs brutes. Un `error` non
 nul, un résultat absent, un câble inconnu ou une promesse rejetée affichent une notification d'erreur
 générique, journalisent via `LoggerService` et laissent les résultats masqués.
