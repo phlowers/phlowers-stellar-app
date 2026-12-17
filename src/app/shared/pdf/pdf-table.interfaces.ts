@@ -22,11 +22,17 @@ export interface MetricDescriptor<T> {
 export interface PdfTableRow {
   label: string;
   values: string[];
+  // Draws the values in bold, e.g. for a header row
+  bold?: boolean;
+  // The row's single value spans every value column of the table
+  merged?: boolean;
 }
 
 /** A rendered table model (a chunk of up to MAX_COLS_PER_TABLE columns). */
 export interface PdfTableModel {
   rows: PdfTableRow[];
+  // Spreads the value columns over the whole content width instead of keeping MAX_COLS_PER_TABLE slots
+  fullWidth?: boolean;
 }
 
 /** A titled group of result tables, drawn together as one continuous section. */

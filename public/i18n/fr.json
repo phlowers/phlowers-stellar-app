@@ -1188,6 +1188,16 @@
       "wind-pressure-label": "Pression du vent",
       "minimal-distance-label": "Distance câble min."
     },
+    "conformity-report": {
+      "title": "Rapport Distances de conformité",
+      "assumptions-title": "Hypothèses de conformité",
+      "verification-title": "Vérification de la conformité",
+      "distance-to-support-label": "Distance au support",
+      "wind-minus-label": "Vent inverse",
+      "conformities-label": "Conformités",
+      "swinging-angle-label": "Angle balancement câble",
+      "diagram-title": "Schéma de la conformité"
+    },
     "forest-trenches": {
       "title": "Tranchées forestières",
       "export-invalid-data": "Export impossible : les résultats des tranchées forestières sont absents ou incomplets",

@@ -6,7 +6,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { MessageService } from 'primeng/api';
+import { NotificationService } from '@services/notification/notification.service';
 import { ToastModule } from 'primeng/toast';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { StudiesService } from '@services/studies/studies.service';
@@ -60,7 +60,7 @@ export class NewStudyModalComponent {
   descriptionLength = computed(() => this.description().length ?? 0);
   loading = signal<boolean>(false);
 
-  private readonly messageService = inject(MessageService);
+  private readonly notificationService = inject(NotificationService);
   private readonly studiesService = inject(StudiesService);
   private readonly router = inject(Router);
   private readonly translocoService = inject(TranslocoService);
@@ -90,11 +90,10 @@ export class NewStudyModalComponent {
         description: this.description()
       });
       void this.router.navigate(['/study', uuid]);
-      this.messageService.add({
-        severity: 'success',
-        summary: this.translocoService.translate('shared.new-study-modal.study-created-summary'),
-        detail: this.translocoService.translate('shared.new-study-modal.study-created-detail')
-      });
+      this.notificationService.success(
+        this.translocoService.translate('shared.new-study-modal.study-created-detail'),
+        this.translocoService.translate('shared.new-study-modal.study-created-summary')
+      );
     } else {
       const study = await this.studiesService.getStudy(this.studyUuid());
       if (!study) {
@@ -107,11 +106,10 @@ export class NewStudyModalComponent {
         description: this.description()
       });
       this.refreshStudy.emit(this.studyUuid());
-      this.messageService.add({
-        severity: 'success',
-        summary: this.translocoService.translate('shared.new-study-modal.study-updated-summary'),
-        detail: this.translocoService.translate('shared.new-study-modal.study-updated-detail')
-      });
+      this.notificationService.success(
+        this.translocoService.translate('shared.new-study-modal.study-updated-detail'),
+        this.translocoService.translate('shared.new-study-modal.study-updated-summary')
+      );
     }
     this.isOpenChange.emit(false);
   }

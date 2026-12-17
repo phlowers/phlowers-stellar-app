@@ -11,7 +11,7 @@ import { StudyEntity } from '@infrastructure/database';
 import { StudiesService } from '@services/studies/studies.service';
 import { v4 as uuidv4 } from 'uuid';
 import { findDuplicateTitle } from '@shared/helpers/duplicate';
-import { MessageService } from 'primeng/api';
+import { NotificationService } from '@services/notification/notification.service';
 
 /**
  * Service for managing charge cases within sections.
@@ -37,7 +37,7 @@ import { MessageService } from 'primeng/api';
 })
 export class ChargesService {
   private readonly studiesService = inject(StudiesService);
-  private readonly messageService = inject(MessageService);
+  private readonly notificationService = inject(NotificationService);
   private readonly translocoService = inject(TranslocoService);
 
   /**
@@ -84,13 +84,11 @@ export class ChargesService {
     section.selected_charge_uuid = charge?.uuid ?? null;
 
     await this.studiesService.updateStudy(study);
-    this.messageService.add({
-      severity: 'success',
-      summary: this.translocoService.translate('common.notification.successful'),
-      detail: existingCharge
+    this.notificationService.success(
+      existingCharge
         ? this.translocoService.translate('shared.loads-service.update-detail')
         : this.translocoService.translate('shared.loads-service.create-detail')
-    });
+    );
   }
 
   /**
@@ -114,12 +112,11 @@ export class ChargesService {
     );
     section.cable_span_manipulations = section.cable_span_manipulations.filter((m) => m.chargeUuid !== chargeUuid);
     await this.studiesService.updateStudy(study);
-    this.messageService.add({
-      severity: 'success',
-      summary: this.translocoService.translate('common.notification.successful'),
-      detail: this.translocoService.translate('shared.loads-service.delete-detail'),
-      life: 500
-    });
+    this.notificationService.success(
+      this.translocoService.translate('shared.loads-service.delete-detail'),
+      undefined,
+      500
+    );
   }
 
   /**

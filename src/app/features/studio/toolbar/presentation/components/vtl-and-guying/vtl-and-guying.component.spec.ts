@@ -13,11 +13,10 @@ import { ButtonComponent } from '@shared/components/atoms/button/button.componen
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
 import { CardComponent } from '@shared/components/atoms/card/card.component';
 import { SectionService } from '@services/section/section.service';
-import { MessageService } from 'primeng/api';
+import { NotificationService } from '@services/notification/notification.service';
 import { VtlGuyingReportService } from '../../services/vtl-guying-report/vtl-guying-report.service';
 import { FileExportService } from '@core/services/file-export/file-export.service';
 import { LoggerService } from '@core/services/logger/logger.service';
-import { NotificationService } from '@services/notification/notification.service';
 
 @Component({
   selector: `button[app-btn], button[app-button], a[app-btn], a[app-button]`,
@@ -52,13 +51,12 @@ describe('VhlAndGuyingComponent', () => {
   let mockSpanService: vi.Mocked<PlotSpanService>;
   let mockWorkerPythonService: vi.Mocked<WorkerPythonService>;
   let mockSectionService: vi.Mocked<SectionService>;
-  let mockMessageService: vi.Mocked<MessageService>;
+  let mockNotificationService: { success: vi.Mock; error: vi.Mock };
   let mockVtlGuyingReportService: {
     generateReport: ReturnType<typeof vi.fn>;
     getDiagramImageBase64: ReturnType<typeof vi.fn>;
   };
   let mockFileExportService: { save: ReturnType<typeof vi.fn> };
-  let mockNotificationService: { error: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     const mockLitData = {
@@ -106,9 +104,10 @@ describe('VhlAndGuyingComponent', () => {
       createOrUpdateSection: vi.fn().mockResolvedValue(undefined)
     } as unknown as vi.Mocked<SectionService>;
 
-    mockMessageService = {
-      add: vi.fn()
-    } as unknown as vi.Mocked<MessageService>;
+    mockNotificationService = {
+      success: vi.fn(),
+      error: vi.fn()
+    };
 
     mockVtlGuyingReportService = {
       generateReport: vi.fn(),
@@ -116,12 +115,10 @@ describe('VhlAndGuyingComponent', () => {
     };
 
     mockFileExportService = { save: vi.fn().mockResolvedValue('saved') };
-    mockNotificationService = { error: vi.fn() };
 
     const translations: Record<string, string> = {
       'studio.vtl-and-guying.suspension-label': 'Suspension',
       'studio.vtl-and-guying.anchor-label': 'Anchor',
-      'common.success': 'Successful',
       'studio.vtl-and-guying.saved-detail': 'VTL and guying saved'
     };
 
@@ -140,10 +137,10 @@ describe('VhlAndGuyingComponent', () => {
         { provide: PlotSpanService, useValue: mockSpanService },
         { provide: WorkerPythonService, useValue: mockWorkerPythonService },
         { provide: SectionService, useValue: mockSectionService },
-        { provide: MessageService, useValue: mockMessageService },
         { provide: VtlGuyingReportService, useValue: mockVtlGuyingReportService },
         { provide: FileExportService, useValue: mockFileExportService },
-        { provide: NotificationService, useValue: mockNotificationService }
+        { provide: NotificationService, useValue: mockNotificationService },
+        { provide: VtlGuyingReportService, useValue: mockVtlGuyingReportService }
       ]
     })
       .overrideComponent(VhlAndGuyingComponent, {
@@ -706,12 +703,7 @@ describe('VhlAndGuyingComponent', () => {
         })
       })
     );
-    expect(mockMessageService.add).toHaveBeenCalledWith(
-      expect.objectContaining({
-        severity: 'success',
-        life: 3000
-      })
-    );
+    expect(mockNotificationService.success).toHaveBeenCalledWith('VTL and guying saved', undefined, 3000);
     expect(closeToolSpy).toHaveBeenCalled();
   });
 
@@ -815,37 +807,28 @@ describe('VhlAndGuyingComponent', () => {
     const getByTestId = (testId: string): HTMLElement | null =>
       fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
 
-    it('should render guying-span-select', () => {
-      const el = getByTestId('guying-span-select');
+    it.each([
+      { testId: 'guying-span-select' },
+      { testId: 'reference-support-select' },
+      { testId: 'export-vtl-btn', tagName: 'BUTTON' }
+    ])('should render $testId', ({ testId, tagName }) => {
+      const el = getByTestId(testId);
       expect(el).toBeTruthy();
+      if (tagName) {
+        expect(el?.tagName).toBe(tagName);
+      }
     });
 
-    it('should render reference-support-select', () => {
-      const el = getByTestId('reference-support-select');
+    it.each([
+      { testId: 'altitude-input', tagName: 'INPUT' },
+      { testId: 'horizontal-distance-input', tagName: 'INPUT' },
+      { testId: 'with-pulley-checkbox' }
+    ])('should render $testId', ({ testId, tagName }) => {
+      const el = getByTestId(testId);
       expect(el).toBeTruthy();
-    });
-
-    it('should render export-vtl-btn', () => {
-      const el = getByTestId('export-vtl-btn');
-      expect(el).toBeTruthy();
-      expect(el?.tagName).toBe('BUTTON');
-    });
-
-    it('should render altitude-input', () => {
-      const el = getByTestId('altitude-input');
-      expect(el).toBeTruthy();
-      expect(el?.tagName).toBe('INPUT');
-    });
-
-    it('should render horizontal-distance-input', () => {
-      const el = getByTestId('horizontal-distance-input');
-      expect(el).toBeTruthy();
-      expect(el?.tagName).toBe('INPUT');
-    });
-
-    it('should render with-pulley-checkbox', () => {
-      const el = getByTestId('with-pulley-checkbox');
-      expect(el).toBeTruthy();
+      if (tagName) {
+        expect(el?.tagName).toBe(tagName);
+      }
     });
 
     it('should render calculate-btn', () => {
@@ -870,12 +853,12 @@ describe('VhlAndGuyingComponent', () => {
       });
       fixture.detectChanges();
 
-      const vtlValues = Array.from(fixture.nativeElement.querySelectorAll('.vtl-guying__vtl-value')).map(
-        (element: HTMLElement) => element.textContent?.trim()
-      );
-      const resultValues = Array.from(fixture.nativeElement.querySelectorAll('.vtl-guying__results-fields dd')).map(
-        (element: HTMLElement) => element.textContent?.trim()
-      );
+      const vtlValues = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.vtl-guying__vtl-value')
+      ).map((element: HTMLElement) => element.textContent?.trim());
+      const resultValues = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.vtl-guying__results-fields dd')
+      ).map((element: HTMLElement) => element.textContent?.trim());
 
       expect(vtlValues).toEqual(['100.2\u00a0daN', '200.3\u00a0daN', '300.4\u00a0daN', '400.5\u00a0daN']);
       expect(resultValues).toEqual([
