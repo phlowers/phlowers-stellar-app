@@ -26,7 +26,9 @@
     "changelog-label": "Changelog",
     "clear-selection": "Clear selection",
     "close": "Close",
+    "comment-counter": "{{ count }} / {{ max }} characters",
     "comment-label": "Comment",
+    "comment-placeholder": "Add a comment for the report.",
     "counter-weight-label": "Counter-weight",
     "create-a-new-study": "Create a new study",
     "create-a-section-label": "Create a section",
@@ -216,7 +218,15 @@
     "pascal-unit": "Pa",
     "degree-unit": "°",
     "speed-kmh-unit": "km/h",
-    "speed-ms-unit": "m/s"
+    "speed-ms-unit": "m/s",
+    "ampere-unit": "A",
+    "solar-flux-unit": "W/m²",
+    "season-winter": "Winter",
+    "season-intermediate": "Intermediate season",
+    "season-summer": "Summer",
+    "cable-empty-filter": "No cable found.",
+    "cable-empty": "No cable available.",
+    "link-adr-label": "Link - ADR"
   },
   "auth": {
     "login-page": {
@@ -305,10 +315,23 @@
       "diagram-help": "Wind incidence help.",
       "engineering-speed-label": "\"Engineering\" speed averaged over 10 minutes in open country",
       "cable-pressure-label": "Pressure on the cables",
-      "comment-placeholder": "Add a comment for the report.",
-      "comment-counter": "{{ count }} / {{ max }} characters",
       "calculation-failed": "Failed to convert the wind speed into pressure",
       "results-announcement": "Engineering speed: {{ speed }} m/s. Pressure on the cables: {{ pressure }} Pa."
+    },
+    "ist-reduction": {
+      "sleeves-warning": "This calculation only applies to anchor or junction sleeves!",
+      "measured-intensity-label": "STH report: current during the visit",
+      "measured-intensity-help": "In a single cable",
+      "measured-temperature-delta-label": "STH report: measured temperature delta",
+      "thermal-limit-label": "Thermal limit of the equipment",
+      "wind-speed-label": "Wind perpendicular to the cable",
+      "temperature-title": "Outdoor temperature",
+      "solar-flux-title": "Solar flux",
+      "default-value-help": "Default value: {{ value }} {{ unit }}",
+      "results-subtitle": "Reduced IST value so as not to exceed the equipment limit:",
+      "results-placeholder-warning": "Provisional values: the calculation engine is not delivered yet, these results do not depend on the entered data and must not be used as equipment limits.",
+      "results-announcement": "Reduced IST: winter {{ winter }} A, intermediate season {{ intermediate }} A, summer {{ summer }} A.",
+      "calculation-failed": "Failed to calculate the reduced IST"
     }
   },
   "news": {
@@ -650,8 +673,6 @@
     "tab-general": "Generality",
     "tab-supports": "List of supports",
     "tab-graphical": "Graphical view",
-    "cable-empty-filter": "No cable found.",
-    "cable-empty": "No cable available.",
     "line-team-group": "Line team",
     "line-team-empty-filter": "No line team found.",
     "line-team-empty": "No line team available.",
@@ -665,7 +686,6 @@
     "voltage-empty-filter": "No voltage level found.",
     "voltage-empty": "No voltage level available.",
     "label-link-idr": "Link - IDR",
-    "label-link-adr": "Link - ADR",
     "branch-empty-filter": "No branch found.",
     "branch-empty": "No branch available.",
     "placeholder-section-comment": "Enter the section's description. Please ensure that all comments are objective and do not contain excessive, nor offensive language. Any sensitive personal data (racial or ethnic origin, political, philosophical or religious beliefs, trade union membership, health, sexual life, criminal offences, convictions, or security measures) must not be included. Furthermore, comments must not contain information that could identify either their author or any third party.",
@@ -807,10 +827,6 @@
         "west-north-west": "West-North-West (WNW)",
         "north-west": "North-West (NW)",
         "north-north-west": "North-North-West (NNW)"
-      },
-      "time-mode": {
-        "summer": "Summer",
-        "winter": "Winter"
       },
       "sky-cover": {
         "n1": "N1 - Sunny",

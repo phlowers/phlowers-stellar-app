@@ -1,0 +1,391 @@
+<form [formGroup]="form" (ngSubmit)="calculate()" class="ist-reduction" data-testid="ist-reduction-form">
+  <p-message severity="warn" size="small" data-testid="sleeves-warning">
+    {{ 'tools.ist-reduction.sleeves-warning' | transloco }}
+  </p-message>
+
+  <div class="ist-reduction__field ist-reduction__field--cable">
+    <label class="ist-reduction__label" for="ist-reduction-cable"
+      >{{ 'common.cable-name-label' | transloco }}<span aria-hidden="true"> *</span></label
+    >
+    <p-select
+      inputId="ist-reduction-cable"
+      [options]="cableOptions()"
+      optionLabel="label"
+      optionValue="value"
+      formControlName="cableName"
+      appendTo="body"
+      virtualScroll="true"
+      virtualScrollItemSize="10"
+      [filter]="true"
+      filterBy="label"
+      fluid
+      required
+      data-testid="cable-select"
+      [emptyFilterMessage]="'common.cable-empty-filter' | transloco"
+      [emptyMessage]="'common.cable-empty' | transloco"
+    />
+  </div>
+
+  <div class="ist-reduction__row ist-reduction__row--separated">
+    <div class="ist-reduction__field">
+      <label class="ist-reduction__label" for="ist-reduction-link">{{ 'common.link-adr-label' | transloco }}</label>
+      <p-select
+        inputId="ist-reduction-link"
+        [options]="linkOptions()"
+        optionLabel="label"
+        optionValue="value"
+        formControlName="linkAdr"
+        appendTo="body"
+        virtualScroll="true"
+        virtualScrollItemSize="10"
+        [showClear]="true"
+        [filter]="true"
+        filterBy="label"
+        fluid
+        data-testid="link-select"
+        [emptyFilterMessage]="'common.link-empty-filter' | transloco"
+        [emptyMessage]="'common.link-empty' | transloco"
+      />
+    </div>
+    <div class="ist-reduction__field">
+      <label class="ist-reduction__label" for="ist-reduction-lit">{{ 'common.lit-adr-label' | transloco }}</label>
+      <p-select
+        inputId="ist-reduction-lit"
+        [options]="litOptions()"
+        optionLabel="label"
+        optionValue="value"
+        formControlName="litAdr"
+        appendTo="body"
+        virtualScroll="true"
+        virtualScrollItemSize="10"
+        [showClear]="true"
+        [filter]="true"
+        filterBy="label"
+        fluid
+        data-testid="lit-select"
+        [emptyFilterMessage]="'common.lit-empty-filter' | transloco"
+        [emptyMessage]="'common.lit-empty' | transloco"
+      />
+    </div>
+  </div>
+
+  <div class="ist-reduction__columns">
+    @let intensityErr = intensityError();
+    <div class="ist-reduction__field">
+      <label class="ist-reduction__label" for="ist-reduction-intensity"
+        ><span
+          >{{ 'tools.ist-reduction.measured-intensity-label' | transloco }}<span aria-hidden="true"> *</span></span
+        ></label
+      >
+      <p-inputgroup>
+        <input
+          id="ist-reduction-intensity"
+          type="number"
+          pInputText
+          formControlName="measuredIntensity"
+          [attr.min]="intensityLimits.min"
+          [attr.max]="intensityLimits.max"
+          step="1"
+          required
+          data-testid="intensity-input"
+          aria-describedby="ist-reduction-intensity-help"
+          [attr.aria-invalid]="intensityErr ? 'true' : null"
+          [attr.aria-errormessage]="intensityErr ? 'ist-reduction-intensity-error' : null"
+        />
+        <p-inputgroup-addon>{{ 'common.ampere-unit' | transloco }}</p-inputgroup-addon>
+      </p-inputgroup>
+      <small class="ist-reduction__help" id="ist-reduction-intensity-help" data-testid="intensity-help">
+        {{ 'tools.ist-reduction.measured-intensity-help' | transloco }}
+      </small>
+      @if (intensityErr) {
+        <p-message id="ist-reduction-intensity-error" severity="error" size="small" variant="simple" role="alert">
+          {{ intensityErr.key | transloco: intensityErr.params }}
+        </p-message>
+      }
+    </div>
+
+    @let deltaErr = temperatureDeltaError();
+    <div class="ist-reduction__field">
+      <label class="ist-reduction__label" for="ist-reduction-delta"
+        ><span
+          >{{ 'tools.ist-reduction.measured-temperature-delta-label' | transloco
+          }}<span aria-hidden="true"> *</span></span
+        ></label
+      >
+      <p-inputgroup>
+        <input
+          id="ist-reduction-delta"
+          type="number"
+          pInputText
+          formControlName="measuredTemperatureDelta"
+          [attr.min]="temperatureDeltaLimits.min"
+          [attr.max]="temperatureDeltaLimits.max"
+          step="0.01"
+          required
+          data-testid="temperature-delta-input"
+          [attr.aria-invalid]="deltaErr ? 'true' : null"
+          [attr.aria-errormessage]="deltaErr ? 'ist-reduction-delta-error' : null"
+        />
+        <p-inputgroup-addon>{{ 'common.celsius-unit' | transloco }}</p-inputgroup-addon>
+      </p-inputgroup>
+      @if (deltaErr) {
+        <p-message id="ist-reduction-delta-error" severity="error" size="small" variant="simple" role="alert">
+          {{ deltaErr.key | transloco: deltaErr.params }}
+        </p-message>
+      }
+    </div>
+
+    @let thermalErr = thermalLimitError();
+    <div class="ist-reduction__field">
+      <label class="ist-reduction__label" for="ist-reduction-thermal-limit"
+        ><span
+          >{{ 'tools.ist-reduction.thermal-limit-label' | transloco }}<span aria-hidden="true"> *</span></span
+        ></label
+      >
+      <p-inputgroup>
+        <input
+          id="ist-reduction-thermal-limit"
+          type="number"
+          pInputText
+          formControlName="thermalLimit"
+          step="0.01"
+          required
+          data-testid="thermal-limit-input"
+          aria-describedby="ist-reduction-thermal-limit-help"
+          [attr.aria-invalid]="thermalErr ? 'true' : null"
+          [attr.aria-errormessage]="thermalErr ? 'ist-reduction-thermal-limit-error' : null"
+        />
+        <p-inputgroup-addon>{{ 'common.celsius-unit' | transloco }}</p-inputgroup-addon>
+      </p-inputgroup>
+      <small class="ist-reduction__help" id="ist-reduction-thermal-limit-help" data-testid="thermal-limit-help">
+        {{
+          'tools.ist-reduction.default-value-help'
+            | transloco: { value: defaultThermalLimit, unit: 'common.celsius-unit' | transloco }
+        }}
+      </small>
+      @if (thermalErr) {
+        <p-message id="ist-reduction-thermal-limit-error" severity="error" size="small" variant="simple" role="alert">
+          {{ thermalErr.key | transloco: thermalErr.params }}
+        </p-message>
+      }
+    </div>
+
+    @let windErr = windSpeedError();
+    <div class="ist-reduction__field">
+      <label class="ist-reduction__label" for="ist-reduction-wind"
+        ><span>{{ 'tools.ist-reduction.wind-speed-label' | transloco }}<span aria-hidden="true"> *</span></span></label
+      >
+      <p-inputgroup>
+        <input
+          id="ist-reduction-wind"
+          type="number"
+          pInputText
+          formControlName="windSpeed"
+          [attr.min]="windSpeedLimits.min"
+          [attr.max]="windSpeedLimits.max"
+          step="0.1"
+          required
+          data-testid="wind-speed-input"
+          aria-describedby="ist-reduction-wind-help"
+          [attr.aria-invalid]="windErr ? 'true' : null"
+          [attr.aria-errormessage]="windErr ? 'ist-reduction-wind-error' : null"
+        />
+        <p-inputgroup-addon>{{ 'common.speed-ms-unit' | transloco }}</p-inputgroup-addon>
+      </p-inputgroup>
+      <small class="ist-reduction__help" id="ist-reduction-wind-help" data-testid="wind-speed-help">
+        {{
+          'tools.ist-reduction.default-value-help'
+            | transloco: { value: defaultWindSpeed, unit: 'common.speed-ms-unit' | transloco }
+        }}
+      </small>
+      @if (windErr) {
+        <p-message id="ist-reduction-wind-error" severity="error" size="small" variant="simple" role="alert">
+          {{ windErr.key | transloco: windErr.params }}
+        </p-message>
+      }
+    </div>
+  </div>
+
+  <fieldset class="ist-reduction__group" data-testid="temperature-group">
+    <legend class="ist-reduction__group-title underline-text">
+      {{ 'tools.ist-reduction.temperature-title' | transloco }}
+    </legend>
+    <div class="ist-reduction__seasons">
+      @for (season of seasons; track season.id) {
+        @let temperatureErr = temperatureErrors[season.id]();
+        <div class="ist-reduction__field" [formGroupName]="season.id">
+          <label class="ist-reduction__label" [for]="'ist-reduction-temperature-' + season.id"
+            >{{ season.labelKey | transloco }}<span aria-hidden="true"> *</span></label
+          >
+          <p-inputgroup>
+            <input
+              [id]="'ist-reduction-temperature-' + season.id"
+              type="number"
+              pInputText
+              formControlName="ambientTemperature"
+              [attr.min]="ambientTemperatureLimits[season.id].min"
+              [attr.max]="ambientTemperatureLimits[season.id].max"
+              [attr.step]="ambientTemperatureLimits[season.id].decimals ? 0.01 : 1"
+              required
+              [attr.data-testid]="'temperature-' + season.id + '-input'"
+              [attr.aria-describedby]="'ist-reduction-temperature-' + season.id + '-help'"
+              [attr.aria-invalid]="temperatureErr ? 'true' : null"
+              [attr.aria-errormessage]="temperatureErr ? 'ist-reduction-temperature-' + season.id + '-error' : null"
+            />
+            <p-inputgroup-addon>{{ 'common.celsius-unit' | transloco }}</p-inputgroup-addon>
+          </p-inputgroup>
+          <small
+            class="ist-reduction__help"
+            [id]="'ist-reduction-temperature-' + season.id + '-help'"
+            [attr.data-testid]="'temperature-' + season.id + '-help'"
+          >
+            {{
+              'tools.ist-reduction.default-value-help'
+                | transloco: { value: defaultAmbientTemperature[season.id], unit: 'common.celsius-unit' | transloco }
+            }}
+          </small>
+          @if (temperatureErr) {
+            <p-message
+              [id]="'ist-reduction-temperature-' + season.id + '-error'"
+              severity="error"
+              size="small"
+              variant="simple"
+              role="alert"
+            >
+              {{ temperatureErr.key | transloco: temperatureErr.params }}
+            </p-message>
+          }
+        </div>
+      }
+    </div>
+  </fieldset>
+
+  <fieldset class="ist-reduction__group" data-testid="solar-flux-group">
+    <legend class="ist-reduction__group-title underline-text">
+      {{ 'tools.ist-reduction.solar-flux-title' | transloco }}
+    </legend>
+    <div class="ist-reduction__seasons">
+      @for (season of seasons; track season.id) {
+        @let fluxErr = solarFluxErrors[season.id]();
+        <div class="ist-reduction__field" [formGroupName]="season.id">
+          <label class="ist-reduction__label" [for]="'ist-reduction-flux-' + season.id"
+            >{{ season.labelKey | transloco }}<span aria-hidden="true"> *</span></label
+          >
+          <p-inputgroup>
+            <input
+              [id]="'ist-reduction-flux-' + season.id"
+              type="number"
+              pInputText
+              formControlName="solarFlux"
+              [attr.min]="solarFluxLimits.min"
+              [attr.max]="solarFluxLimits.max"
+              step="1"
+              required
+              [attr.data-testid]="'flux-' + season.id + '-input'"
+              [attr.aria-describedby]="'ist-reduction-flux-' + season.id + '-help'"
+              [attr.aria-invalid]="fluxErr ? 'true' : null"
+              [attr.aria-errormessage]="fluxErr ? 'ist-reduction-flux-' + season.id + '-error' : null"
+            />
+            <p-inputgroup-addon>{{ 'common.solar-flux-unit' | transloco }}</p-inputgroup-addon>
+          </p-inputgroup>
+          <small
+            class="ist-reduction__help"
+            [id]="'ist-reduction-flux-' + season.id + '-help'"
+            [attr.data-testid]="'flux-' + season.id + '-help'"
+          >
+            {{
+              'tools.ist-reduction.default-value-help'
+                | transloco: { value: defaultSolarFlux[season.id], unit: 'common.solar-flux-unit' | transloco }
+            }}
+          </small>
+          @if (fluxErr) {
+            <p-message
+              [id]="'ist-reduction-flux-' + season.id + '-error'"
+              severity="error"
+              size="small"
+              variant="simple"
+              role="alert"
+            >
+              {{ fluxErr.key | transloco: fluxErr.params }}
+            </p-message>
+          }
+        </div>
+      }
+    </div>
+  </fieldset>
+
+  <div class="ist-reduction__actions">
+    <button
+      type="submit"
+      app-btn
+      [disabled]="!canCalculate()"
+      [btnLoading]="isCalculating()"
+      data-testid="calculate-btn"
+    >
+      <app-icon icon="rocket_launch" aria-hidden="true" />
+      {{ 'common.calculate' | transloco }}
+    </button>
+  </div>
+</form>
+
+<!-- The live region is always on the page (screen readers only announce text added to an existing one) and only
+     holds a concise sentence: the results frame itself is not announced -->
+@let resultValues = results();
+<output class="sr-only" aria-live="polite" data-testid="results-announcement">
+  @if (resultValues) {
+    {{
+      'tools.ist-reduction.results-announcement'
+        | transloco
+          : {
+              winter: resultValues.winter | number: resultFormat,
+              intermediate: resultValues.intermediate | number: resultFormat,
+              summer: resultValues.summer | number: resultFormat
+            }
+    }}
+  }
+</output>
+@if (resultValues) {
+  <section class="ist-reduction__results" animate.enter="anim-expand-height" data-testid="results-frame">
+    <h2>{{ 'common.results' | transloco }}</h2>
+    <!-- Remove with the TypeScript mock of the task (see the developer guide, "Replacing the mock") -->
+    <p-message severity="warn" size="small" data-testid="results-placeholder-warning">
+      {{ 'tools.ist-reduction.results-placeholder-warning' | transloco }}
+    </p-message>
+    <p class="ist-reduction__results-subtitle" data-testid="results-subtitle">
+      {{ 'tools.ist-reduction.results-subtitle' | transloco }}
+    </p>
+    <div class="ist-reduction__results-layout">
+      <dl class="ist-reduction__result-list">
+        @for (season of seasons; track season.id) {
+          <div class="ist-reduction__result">
+            <dt>{{ season.labelKey | transloco }}</dt>
+            <dd [attr.data-testid]="'result-' + season.id">
+              {{ resultValues[season.id] | number: resultFormat }}&nbsp;{{ 'common.ampere-unit' | transloco }}
+            </dd>
+          </div>
+        }
+      </dl>
+      <div class="ist-reduction__comment">
+        <label for="ist-reduction-comment">{{ 'common.comment-label' | transloco }}</label>
+        <textarea
+          pTextarea
+          id="ist-reduction-comment"
+          [formControl]="commentControl"
+          [maxlength]="commentMaxLength"
+          [rows]="3"
+          [placeholder]="'common.comment-placeholder' | transloco"
+          class="ist-reduction__comment-input"
+          data-testid="comment-textarea"
+        ></textarea>
+        <small class="ist-reduction__comment-counter" data-testid="comment-counter">
+          {{ 'common.comment-counter' | transloco: { count: commentLength(), max: commentMaxLength } }}
+        </small>
+      </div>
+    </div>
+    <div class="ist-reduction__actions">
+      <button type="button" app-btn btnStyle="outlined" disabled data-testid="report-btn">
+        {{ 'common.report' | transloco }}
+      </button>
+    </div>
+  </section>
+}

@@ -48,8 +48,8 @@ export const WIND_DIRECTION_OPTION_KEYS: TranslatableSelectOption[] = [
 
 /** Time mode option keys (summer / winter). */
 export const TIME_MODE_OPTION_KEYS: TranslatableSelectOption[] = [
-  { labelKey: 'field-measuring.shared.time-mode.summer', value: 'summer' },
-  { labelKey: 'field-measuring.shared.time-mode.winter', value: 'winter' }
+  { labelKey: 'common.season-summer', value: 'summer' },
+  { labelKey: 'common.season-winter', value: 'winter' }
 ];
 
 /** Available wind speed unit options (km/h or m/s). */
