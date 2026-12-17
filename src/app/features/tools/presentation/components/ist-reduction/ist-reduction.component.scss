@@ -150,6 +150,10 @@
     gap: 0.25rem;
   }
 
+  &__comment-input {
+    width: 100%;
+  }
+
   &__comment-counter {
     align-self: flex-end;
     font-size: 0.75rem;

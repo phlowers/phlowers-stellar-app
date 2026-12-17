@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": {
+    "PreToolUse": [
+      {
+        "type": "command",
+        "matcher": "Edit|Write",
+        "command": "node .github/hooks/no-tailwind.cjs",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}

@@ -20,7 +20,7 @@ Paths are relative to `src/app/`, except `public/`, relative to the repository r
 | `features/tools/presentation/components/ist-reduction/ist-reduction.constantes.ts` | Bounds and decimals of the fields, defaults, seasons, display format of the results |
 | `features/tools/presentation/components/ist-reduction/ist-reduction.interfaces.ts` | Types of the form, the options and the results |
 | `features/tools/presentation/components/ist-reduction/ist-reduction.helpers.ts` | `toIstInputs()`, `toUniqueSortedOptions()`, `createSeasonForm()` |
-| `features/tools/presentation/tools-shared.constantes.ts`, `tools-shared.interfaces.ts` | `COMMENT_MAX_LENGTH` and `NumberLimits`, shared with the wind tool |
+| `features/tools/presentation/tools-shared.constantes.ts`, `tools-shared.interfaces.ts`, `tools-shared.helpers.ts` | `COMMENT_MAX_LENGTH`, `NumberLimits`, `lockForm()` (locks the form during the calculation without emitting an event) and `createCommentControl()`, shared with the wind tool |
 | `shared/helpers/formErrors.signals.ts` | `toNumberInputErrorSignal()`: error of a number input once edited or touched |
 | `shared/helpers/numberValidators.ts` | `createNumberControl()`: required number control with bounds and decimals |
 | `core/services/worker_python/tasks/types.ts` | `Task.calculateReducedIst`, its input and output |

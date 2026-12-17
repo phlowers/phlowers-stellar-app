@@ -28,6 +28,7 @@ import { NotificationService } from '@core/services/notification/notification.se
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 import { Task } from '@services/worker_python/tasks/types';
 import { COMMENT_MAX_LENGTH } from '@features/tools/presentation/tools-shared.constantes';
+import { createCommentControl, lockForm } from '@features/tools/presentation/tools-shared.helpers';
 import {
   AMBIENT_TEMPERATURE_LIMITS,
   DEFAULT_AMBIENT_TEMPERATURE,
@@ -123,10 +124,7 @@ export class IstReductionComponent {
   });
 
   /** Comment of the results: kept out of the form, typing it does not hide the results. */
-  readonly commentControl = new FormControl('', {
-    nonNullable: true,
-    validators: Validators.maxLength(COMMENT_MAX_LENGTH)
-  });
+  readonly commentControl = createCommentControl();
   readonly commentLength = toSignal(this.commentControl.valueChanges.pipe(map((comment) => comment.length)), {
     initialValue: 0
   });
@@ -190,7 +188,7 @@ export class IstReductionComponent {
     if (!this.canCalculate()) return;
 
     this.isCalculating.set(true);
-    this.setFormLocked(true);
+    lockForm(this.form, true);
     try {
       const formValue = this.form.getRawValue();
       const cable = formValue.cableName ? await this.cablesService.getCable(formValue.cableName) : undefined;
@@ -208,7 +206,7 @@ export class IstReductionComponent {
     } catch (error) {
       this.handleFailure(error);
     } finally {
-      this.setFormLocked(false);
+      lockForm(this.form, false);
       this.isCalculating.set(false);
     }
   }
@@ -217,17 +215,6 @@ export class IstReductionComponent {
     this.logger.error('Failed to calculate the reduced IST', error);
     this.results.set(null);
     this.notificationService.error(this.translocoService.translate('tools.ist-reduction.calculation-failed'));
-  }
-
-  // without event: the form value and validity are unchanged, the results must stay while the form is locked
-  private setFormLocked(locked: boolean): void {
-    for (const control of Object.values(this.form.controls)) {
-      if (locked) {
-        control.disable({ emitEvent: false });
-      } else {
-        control.enable({ emitEvent: false });
-      }
-    }
   }
 
   private loadCatalog<T>(items: Promise<T[]>, catalog: string): Signal<T[]> {
