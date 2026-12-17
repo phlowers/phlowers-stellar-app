@@ -50,7 +50,7 @@ par l’obstacle. Le graphique montre ce plan vu depuis le support :
 
 1. Ouvrez une étude, puis une section dans le **Studio**.
 2. Dans le formulaire d’obstacle, sélectionnez un obstacle **enregistré**.
-3. Cliquez sur **Conformité**, à côté de **Calculer et enregistrer**.
+3. Cliquez sur **Conformité**, à côté de **Calculer**.
 
 La fenêtre **Respect conformité** s’ouvre. Si une condition n’est pas remplie, un message indique
 laquelle, et la fenêtre ne s’ouvre pas :

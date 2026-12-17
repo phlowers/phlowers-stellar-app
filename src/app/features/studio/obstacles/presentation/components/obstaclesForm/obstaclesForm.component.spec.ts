@@ -210,7 +210,7 @@ describe('ObstaclesFormComponent', () => {
               'common.ref-support-dist-label': 'Ref. support dist.',
               'common.line-axis-dist-label': 'Line axis dist.',
               'studio.obstacles-form.delete-obstacle-aria-label': 'delete obstacle',
-              'common.calculate-and-save-label': 'Calculate and save',
+              'common.calculate': 'Calculate',
               'studio.shared.oblique': 'Oblique',
               'studio.shared.vertical': 'Vertical',
               'studio.shared.horizontal': 'Horizontal',
@@ -527,7 +527,7 @@ describe('ObstaclesFormComponent', () => {
                   'common.ref-support-dist-label': 'Ref. support dist.',
                   'common.line-axis-dist-label': 'Line axis dist.',
                   'studio.obstacles-form.delete-obstacle-aria-label': 'delete obstacle',
-                  'common.calculate-and-save-label': 'Calculate and save',
+                  'common.calculate': 'Calculate',
                   'studio.shared.oblique': 'Oblique',
                   'studio.shared.vertical': 'Vertical',
                   'studio.shared.horizontal': 'Horizontal',
@@ -1308,7 +1308,13 @@ describe('ObstaclesFormComponent', () => {
     });
   });
 
-  describe('calculate and save button', () => {
+  describe('calculate button', () => {
+    it('should display the Calculate label', () => {
+      const button = getByTestId('calculate-save');
+
+      expect(button?.textContent).toContain('Calculate');
+    });
+
     it('should be enabled when canCalculateAndSave returns true', () => {
       const button = getByTestId('calculate-save') as HTMLButtonElement;
       expect(button.disabled).toBe(false);

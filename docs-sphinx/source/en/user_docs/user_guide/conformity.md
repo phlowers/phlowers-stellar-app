@@ -50,7 +50,7 @@ through the obstacle. The graph shows this plane seen from the support:
 
 1. Open a study, then a section in the **Studio**.
 2. In the obstacle form, select a **saved** obstacle.
-3. Click **Conformity**, next to **Calculate and save**.
+3. Click **Conformity**, next to **Calculate**.
 
 The **Conformity verifications** dialog opens. If a condition is not met, a message tells which
 one, and the dialog does not open:

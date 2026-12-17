@@ -150,7 +150,7 @@ de la frise, de sorte que l'extrémité droite reste libellée.
 
 ### Quand elle est appelée
 
-Déclenchée lorsque l'utilisateur clique sur **Calculer et enregistrer** dans le panneau
+Déclenchée lorsque l'utilisateur clique sur **Calculer** dans le panneau
 du formulaire d'obstacle.
 
 ### Ce qu'elle fait
@@ -169,7 +169,7 @@ les distances de dégagement.
 ### Graphe d'appels
 
 ```
-Obstacle form — "Calculate and save" click
+Obstacle form — "Calculate" click
   └─► ObstacleFormService.calculateAndSave()
         ├─► upsertObstacleInSection()      — merge into in-memory section.obstacles
         ├─► obstacleStateService.addObstacle(allObstacles, plotOptions)
@@ -225,5 +225,5 @@ Any signal change (litData, plotOptions, distances, form values, …)
 |----------|-------|---------|-------------|-----------------|
 | `refreshSection` | `PlotService` | Changement de section | `getLit` + `addObstacle` + `calcDistances` | Oui |
 | `refreshProjection` | `PlotService` | Changement de portée / vue | `refreshProjection` (×1) | Non |
-| `calculateAndSave` | `ObstacleFormService` | Bouton d'enregistrement | `addObstacle` + `calcDistances` | Non |
+| `calculateAndSave` | `ObstacleFormService` | Bouton Calculer | `addObstacle` + `calcDistances` | Non |
 | `refreshPlot` | `SectionPlotComponent` | Tout changement de signal | Aucune | Non |

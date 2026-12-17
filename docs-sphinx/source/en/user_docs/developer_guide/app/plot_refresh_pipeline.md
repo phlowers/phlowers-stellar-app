@@ -148,7 +148,7 @@ the right endpoint stays labelled.
 
 ### When it is called
 
-Triggered by the user clicking **Calculate and save** in the obstacle form panel.
+Triggered by the user clicking **Calculate** in the obstacle form panel.
 
 ### What it does
 
@@ -166,7 +166,7 @@ clearance distances.
 ### Call graph
 
 ```
-Obstacle form — "Calculate and save" click
+Obstacle form — "Calculate" click
   └─► ObstacleFormService.calculateAndSave()
         ├─► upsertObstacleInSection()      — merge into in-memory section.obstacles
         ├─► obstacleStateService.addObstacle(allObstacles, plotOptions)
@@ -222,5 +222,5 @@ Any signal change (litData, plotOptions, distances, form values, …)
 |----------|-------|---------|-------------|-----------------|
 | `refreshSection` | `PlotService` | Section change | `getLit` + `addObstacle` + `calcDistances` | Yes |
 | `refreshProjection` | `PlotService` | Span / view change | `refreshProjection` (×1) | No |
-| `calculateAndSave` | `ObstacleFormService` | Save button | `addObstacle` + `calcDistances` | No |
+| `calculateAndSave` | `ObstacleFormService` | Calculate button | `addObstacle` + `calcDistances` | No |
 | `refreshPlot` | `SectionPlotComponent` | Any signal change | None | No |
