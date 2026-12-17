@@ -25,6 +25,7 @@ const EN_LANG = {
   'common.comment-placeholder': 'Add a comment',
   'common.comment-counter': '{{ count }} / {{ max }} characters',
   'tools.ist-reduction.results-subtitle': 'Reduced IST',
+  'tools.ist-reduction.results-placeholder-warning': 'Placeholder values',
   'tools.ist-reduction.results-announcement':
     'Winter {{ winter }}, intermediate {{ intermediate }}, summer {{ summer }}',
   'tools.ist-reduction.calculation-failed': 'Calculation failed',
@@ -359,6 +360,16 @@ describe('IstReductionComponent', () => {
       await calculate();
 
       expect(getByTestId('results-frame')).not.toBeNull();
+    });
+
+    it('AC1: labels the results as provisional placeholder values, only once they are shown', async () => {
+      fillValidForm();
+      expect(getByTestId('results-placeholder-warning')).toBeNull();
+
+      await calculate();
+
+      expect(getByTestId('results-frame')?.contains(getByTestId('results-placeholder-warning'))).toBe(true);
+      expect(getByTestId('results-placeholder-warning')?.textContent).toContain('Placeholder values');
     });
 
     it('displays each season in its own row, rounded to the integer, with the ampere unit', async () => {

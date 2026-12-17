@@ -329,6 +329,7 @@
       "solar-flux-title": "Solar flux",
       "default-value-help": "Default value: {{ value }} {{ unit }}",
       "results-subtitle": "Reduced IST value so as not to exceed the equipment limit:",
+      "results-placeholder-warning": "Provisional values: the calculation engine is not delivered yet, these results do not depend on the entered data and must not be used as equipment limits.",
       "results-announcement": "Reduced IST: winter {{ winter }} A, intermediate season {{ intermediate }} A, summer {{ summer }} A.",
       "calculation-failed": "Failed to calculate the reduced IST"
     }

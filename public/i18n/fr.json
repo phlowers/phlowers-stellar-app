@@ -329,6 +329,7 @@
       "solar-flux-title": "Flux solaire",
       "default-value-help": "Valeur par défaut : {{ value }} {{ unit }}",
       "results-subtitle": "Valeur de l'IST réduit pour ne pas dépasser la limite matériel :",
+      "results-placeholder-warning": "Valeurs provisoires : le moteur de calcul n'est pas encore livré, ces résultats ne dépendent pas des données saisies et ne doivent pas être utilisés comme limites matériel.",
       "results-announcement": "IST réduit : hiver {{ winter }} A, intersaison {{ intermediate }} A, été {{ summer }} A.",
       "calculation-failed": "Échec du calcul de l'IST réduit"
     }
