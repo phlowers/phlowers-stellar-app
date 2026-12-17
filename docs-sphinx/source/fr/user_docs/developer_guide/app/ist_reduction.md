@@ -20,7 +20,7 @@ Les chemins sont relatifs à `src/app/`, sauf `public/`, relatif à la racine du
 | `features/tools/presentation/components/ist-reduction/ist-reduction.constantes.ts` | Bornes et décimales des champs, valeurs par défaut, saisons, format d'affichage des résultats |
 | `features/tools/presentation/components/ist-reduction/ist-reduction.interfaces.ts` | Types du formulaire, des options et des résultats |
 | `features/tools/presentation/components/ist-reduction/ist-reduction.helpers.ts` | `toIstInputs()`, `toUniqueSortedOptions()`, `createSeasonForm()` |
-| `features/tools/presentation/tools-shared.constantes.ts`, `tools-shared.interfaces.ts` | `COMMENT_MAX_LENGTH` et `NumberLimits`, partagés avec l'outil Vent |
+| `features/tools/presentation/tools-shared.constantes.ts`, `tools-shared.interfaces.ts`, `tools-shared.helpers.ts` | `COMMENT_MAX_LENGTH`, `NumberLimits`, `lockForm()` (verrouille le formulaire pendant le calcul sans émettre d'événement) et `createCommentControl()`, partagés avec l'outil Vent |
 | `shared/helpers/formErrors.signals.ts` | `toNumberInputErrorSignal()` : erreur d'un champ numérique une fois modifié ou touché |
 | `shared/helpers/numberValidators.ts` | `createNumberControl()` : contrôle numérique obligatoire avec bornes et décimales |
 | `core/services/worker_python/tasks/types.ts` | `Task.calculateReducedIst`, son entrée et sa sortie |
