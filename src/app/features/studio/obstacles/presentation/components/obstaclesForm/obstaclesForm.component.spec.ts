@@ -1216,6 +1216,27 @@ describe('ObstaclesFormComponent', () => {
       expect(exportSpy).toHaveBeenCalled();
     });
 
+    it('should enable the report button only once there are results and delegate the click', async () => {
+      satisfyAllConditions();
+      await component.openConformityModal();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const reportButton = () =>
+        document.body.querySelector('[data-testid="conformity-report-btn"]') as HTMLButtonElement;
+      expect(reportButton().disabled).toBe(true);
+
+      const conformity = component.conformityRef()!;
+      const reportSpy = vi.spyOn(conformity, 'generateReport').mockResolvedValue();
+      vi.spyOn(conformity, 'canExport').mockReturnValue(true);
+      fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+      fixture.detectChanges();
+      reportButton().click();
+
+      expect(reportButton().disabled).toBe(false);
+      expect(reportSpy).toHaveBeenCalled();
+    });
+
     it('should show the loading state and ignore clicks while an export is in progress', async () => {
       satisfyAllConditions();
       await component.openConformityModal();

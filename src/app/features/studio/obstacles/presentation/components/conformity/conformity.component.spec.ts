@@ -12,6 +12,7 @@ import { LoggerService } from '@core/services/logger/logger.service';
 import { Obstacle, ReferenceSupport, LateralDistanceType } from '@shared/domain/models/obstacle.model';
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 import { Task } from '@services/worker_python/tasks/types';
+import { ConformityReportService } from '@features/studio/obstacles/presentation/services/conformity-report/conformity-report.service';
 import { createConformityPlot, purgeConformityPlot, resizeConformityPlot } from './helpers/createConformityPlot';
 import { CONFORMITY_PLOT_MOCK } from './conformity-plot.mock';
 import { CONFORMITY_TASK_TIMEOUT_MS } from './conformity.constantes';
@@ -150,6 +151,7 @@ describe('ConformityComponent', () => {
   let mockNotification: { error: ReturnType<typeof vi.fn> };
   let mockLogger: { error: ReturnType<typeof vi.fn> };
   let mockWorkerPython: { runTaskWithTimeout: ReturnType<typeof vi.fn> };
+  let mockReportService: { generateReport: ReturnType<typeof vi.fn> };
   /**
    * Configures the TestBed and creates the component, then flushes the async Dexie-backed
    * signals (wind zones, conformity config, options) so derived state is fully resolved.
@@ -180,6 +182,7 @@ describe('ConformityComponent', () => {
     };
     mockNotification = { error: vi.fn() };
     mockLogger = { error: vi.fn() };
+    mockReportService = { generateReport: vi.fn().mockResolvedValue(undefined) };
 
     mockWorkerPython = {
       runTaskWithTimeout: vi
@@ -289,8 +292,13 @@ describe('ConformityComponent', () => {
         { provide: ObstacleFormService, useValue: mockFormService },
         {
           provide: ObstaclesService,
-          useValue: { activePointIndex: signal<number | null>(null), selectedMeasureUuid: signal<string | null>(null) }
+          useValue: {
+            activePointIndex: signal<number | null>(null),
+            selectedMeasureUuid: signal<string | null>(null),
+            getObstacleType: vi.fn().mockResolvedValue({ obstacle_type: 'House', obstacle_type_name: 'Dwelling house' })
+          }
         },
+        { provide: ConformityReportService, useValue: mockReportService },
         { provide: PlotSpanService, useValue: mockSpanService },
         { provide: StorageService, useValue: { db: buildDb(dbData) } },
         { provide: NotificationService, useValue: mockNotification },
@@ -349,7 +357,7 @@ describe('ConformityComponent', () => {
         ]
       };
       await createComponent();
-      expect(component.positions().length).toBe(2);
+      expect(component.positions()).toHaveLength(2);
       expect(component.hasMultiplePoints()).toBe(true);
       expect(component.pointOptions()).toEqual([
         { label: 'Point 1', value: 0 },
@@ -808,6 +816,27 @@ describe('ConformityComponent', () => {
       expect(exported.obstacleData.spot).toBe('Point 1');
       expect(exported.conformityChecks[0].minimumCase).toBeDefined();
       expect(close).toHaveBeenCalled();
+    });
+
+    it('should write the same labels and wind options to the PDF report as to the JSON file', async () => {
+      await createComponent();
+      component.form.controls.windMinus.setValue(true);
+      component.form.controls.redZonePresence.setValue(true);
+      await component.calculate();
+      const { write } = mockPicker();
+
+      await component.exportConformity();
+      await component.generateReport();
+
+      const { obstacleData, conformityInput } = JSON.parse(write.mock.calls[0][0]).distancesConformityCheck[0];
+      const { obstacle: reported, assumptions } = mockReportService.generateReport.mock.calls[0][0];
+      expect([reported.pointLabel, reported.spanLabel, reported.referenceSupportLabel]).toEqual([
+        obstacleData.spot,
+        obstacleData.span,
+        obstacleData.support
+      ]);
+      expect(conformityInput.wind).toEqual({ direction: 'Z1', inverted: true, redzone: true });
+      expect(assumptions).toEqual(expect.objectContaining({ windZone: 'Z1', windMinus: true, redZonePresence: true }));
     });
 
     it('should export the unit symbols from the common translations', async () => {
@@ -1326,6 +1355,82 @@ describe('ConformityComponent', () => {
     });
   });
 
+  describe('report', () => {
+    it('should report the calculated inputs and the rules still selected, not the edited form', async () => {
+      await createComponent();
+      component.form.controls.conformity.setValue(['rule_a', 'rule_b']);
+      await component.calculate();
+      component.form.controls.windZone.setValue('Z2');
+      component.form.controls.repartitionTemperature.setValue(99);
+      component.form.controls.conformity.setValue(['rule_a']);
+
+      await component.generateReport();
+
+      expect(mockReportService.generateReport).toHaveBeenCalledWith(
+        expect.objectContaining({
+          conformityType: 'cable_track',
+          rules: [{ value: 'rule_a', label: 'Rule A' }],
+          plot: { obstacle: CONFORMITY_PLOT_MOCK.obstacle, conformity: CONFORMITY_PLOT_MOCK.conformity },
+          obstacle: expect.objectContaining({
+            name: 'My obstacle',
+            typeName: 'Dwelling house',
+            pointLabel: 'Point 1',
+            spanLabel: 'Span 1',
+            distanceToRefSupport: 1,
+            distanceToLineAxis: CONFORMITY_PLOT_MOCK.obstacle.points[0].x,
+            altitude: CONFORMITY_PLOT_MOCK.obstacle.points[0].y
+          }),
+          assumptions: expect.objectContaining({
+            voltage: '400 kV',
+            windZone: 'Z1',
+            repartitionTemperature: 15,
+            lateralDistanceTemperature: 65
+          })
+        })
+      );
+    });
+
+    it('should report the calculated altitude, not the entered one, for a relative altitude type', async () => {
+      obstacle = { ...defaultObstacle(), altitudeType: 'relative' };
+      await createComponent();
+      await component.calculate();
+
+      await component.generateReport();
+
+      const reported = mockReportService.generateReport.mock.calls[0][0].obstacle;
+      expect(reported.altitude).toBe(CONFORMITY_PLOT_MOCK.obstacle.points[0].y);
+      expect(reported.altitude).not.toBe(obstacle.positions[0].z);
+    });
+
+    it('should notify an error and generate nothing when there are no results', async () => {
+      await createComponent();
+
+      await component.generateReport();
+
+      expect(mockNotification.error).toHaveBeenCalled();
+      expect(mockReportService.generateReport).not.toHaveBeenCalled();
+    });
+
+    it('should flag the generation in progress and ignore a second one until the first ends', async () => {
+      await createComponent();
+      await component.calculate();
+      let release: () => void = () => undefined;
+      mockReportService.generateReport.mockImplementationOnce(
+        () => new Promise<void>((resolve) => (release = resolve))
+      );
+
+      const first = component.generateReport();
+      await component.generateReport();
+      expect(component.isGeneratingReport()).toBe(true);
+      await vi.waitFor(() => expect(mockReportService.generateReport).toHaveBeenCalled());
+      release();
+      await first;
+
+      expect(mockReportService.generateReport).toHaveBeenCalledTimes(1);
+      expect(component.isGeneratingReport()).toBe(false);
+    });
+  });
+
   describe('isOpen auto-calculate and reset', () => {
     it('should auto-calculate saved conformity when the modal opens', async () => {
       obstacle = {
@@ -1373,7 +1478,8 @@ describe('ConformityComponent', () => {
       await createComponent();
       fixture.componentRef.setInput('isOpen', true);
       fixture.detectChanges();
-      const original = mockWorkerPython.runTaskWithTimeout.getMockImplementation();
+      const original = mockWorkerPython.runTaskWithTimeout.getMockImplementation() as
+        ((...args: unknown[]) => unknown) | undefined;
       let release: (() => void) | null = null;
       mockWorkerPython.runTaskWithTimeout.mockImplementationOnce(
         (...args: unknown[]) =>

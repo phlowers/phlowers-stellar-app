@@ -8,7 +8,7 @@
 import { vi } from 'vitest';
 import type jsPDF from 'jspdf';
 
-import { APP_NAME, LANDSCAPE_PAGE, PAGE_MARGIN } from '@shared/pdf/pdf-layout.constantes';
+import { APP_NAME, CONTENT_WIDTH, LANDSCAPE_PAGE, PAGE_MARGIN, PAGE_SIZE } from '@shared/pdf/pdf-layout.constantes';
 
 import { TABLE_ROW_HEIGHT, TABLE_VERTICAL_GAP } from './pdf-table.constantes';
 import {
@@ -205,6 +205,33 @@ describe('pdf-table.helpers', () => {
       const [lastX, , lastWidth] = rects[rects.length - 1];
       expect(rects).toHaveLength(9);
       expect(lastX + lastWidth).toBeCloseTo(LANDSCAPE_PAGE.width - 15);
+    });
+
+    it('should spread a full width table over the content width', () => {
+      const doc = createMockDoc();
+      const table: PdfTableModel = { fullWidth: true, rows: [{ label: 'A', values: ['1', '2'] }] };
+
+      drawTable(doc as unknown as jsPDF, table, 30, PAGE_SIZE.width, 40);
+
+      const [lastX, , lastWidth] = (doc.rect.mock.calls as number[][]).at(-1)!;
+      expect(lastX + lastWidth).toBeCloseTo(PAGE_SIZE.width - PAGE_MARGIN.right);
+    });
+
+    it('should draw a merged row as one cell spanning every value column', () => {
+      const doc = createMockDoc();
+      const table: PdfTableModel = {
+        fullWidth: true,
+        rows: [
+          { label: 'A', values: ['1', '2'], bold: true },
+          { label: 'B', values: ['yes'], merged: true }
+        ]
+      };
+
+      drawTable(doc as unknown as jsPDF, table, 0, PAGE_SIZE.width, 40);
+
+      const rects = doc.rect.mock.calls as number[][];
+      expect(rects).toHaveLength(5);
+      expect(rects[4][2]).toBeCloseTo(CONTENT_WIDTH - 40);
     });
 
     describe('text longer than two lines', () => {

@@ -6,7 +6,7 @@ import { createTestMeasureData } from '@features/studio/field-measuring/presenta
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 import { Task, TaskError, TaskOutputs } from '@services/worker_python/tasks/types';
 import { PythonDiagnostic } from '@services/worker_python/tasks/python-diagnostic.interfaces';
-import { MessageService } from 'primeng/api';
+import { NotificationService } from '@services/notification/notification.service';
 import { SectionService } from '@services/section/section.service';
 import { StudiesService } from '@services/studies/studies.service';
 import { PlotService } from '@services/plot/plot.service';
@@ -47,9 +47,10 @@ describe('ParameterCalculation15WithoutWindComponent', () => {
       ready$: new BehaviorSubject<boolean>(true)
     } as unknown as vi.Mocked<WorkerPythonService>;
 
-    const mockMessageService = {
-      add: vi.fn()
-    } as unknown as MessageService;
+    const mockNotificationService = {
+      success: vi.fn(),
+      error: vi.fn()
+    } as unknown as NotificationService;
 
     const mockSectionService = {
       currentSection: createSignalMock(null)
@@ -93,7 +94,7 @@ describe('ParameterCalculation15WithoutWindComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: WorkerPythonService, useValue: workerPythonServiceMock },
-        { provide: MessageService, useValue: mockMessageService },
+        { provide: NotificationService, useValue: mockNotificationService },
         { provide: SectionService, useValue: mockSectionService },
         { provide: StudiesService, useValue: mockStudiesService },
         {
@@ -563,7 +564,7 @@ describe('ParameterCalculation15WithoutWindComponent', () => {
   });
 
   describe('Add Initial Condition', () => {
-    let mockMessageService: vi.Mocked<MessageService>;
+    let mockNotificationService: vi.Mocked<NotificationService>;
     let mockStudiesService: vi.Mocked<StudiesService> & {
       currentStudy: vi.Mock;
     };
@@ -571,7 +572,7 @@ describe('ParameterCalculation15WithoutWindComponent', () => {
     let plotService: PlotService;
 
     beforeEach(() => {
-      mockMessageService = TestBed.inject(MessageService) as vi.Mocked<MessageService>;
+      mockNotificationService = TestBed.inject(NotificationService) as vi.Mocked<NotificationService>;
       mockStudiesService = TestBed.inject(StudiesService) as vi.Mocked<StudiesService> & { currentStudy: vi.Mock };
       mockInitialConditionService = TestBed.inject(InitialConditionService) as vi.Mocked<InitialConditionService>;
       plotService = TestBed.inject(PlotService);
@@ -604,12 +605,7 @@ describe('ParameterCalculation15WithoutWindComponent', () => {
       expect(mockInitialConditionService.addInitialCondition).toHaveBeenCalled();
       expect(mockStudiesService.getStudy).toHaveBeenCalledWith('study-123');
       expect(mockInitialConditionService.setInitialCondition).not.toHaveBeenCalled();
-      expect(mockMessageService.add).toHaveBeenCalledWith({
-        severity: 'success',
-        summary: expect.any(String),
-        detail: expect.any(String),
-        life: 3000
-      });
+      expect(mockNotificationService.success).toHaveBeenCalledWith('study.notifications.ic-added', undefined, 3000);
     });
 
     it('should add initial condition and generate state when requested', async () => {
@@ -640,12 +636,11 @@ describe('ParameterCalculation15WithoutWindComponent', () => {
       expect(mockInitialConditionService.addInitialCondition).toHaveBeenCalled();
       expect(mockStudiesService.getStudy).toHaveBeenCalledWith('study-456');
       expect(mockInitialConditionService.setInitialCondition).toHaveBeenCalled();
-      expect(mockMessageService.add).toHaveBeenCalledWith({
-        severity: 'success',
-        summary: expect.any(String),
-        detail: expect.any(String),
-        life: 3000
-      });
+      expect(mockNotificationService.success).toHaveBeenCalledWith(
+        'field-measuring.parameter-calculation-15.success-detail-state-generated',
+        undefined,
+        3000
+      );
     });
 
     it('should return early when currentStudy is null', async () => {
@@ -670,7 +665,7 @@ describe('ParameterCalculation15WithoutWindComponent', () => {
       });
 
       expect(mockInitialConditionService.addInitialCondition).not.toHaveBeenCalled();
-      expect(mockMessageService.add).not.toHaveBeenCalled();
+      expect(mockNotificationService.success).not.toHaveBeenCalled();
     });
 
     it('should return early when getStudy returns null', async () => {
@@ -699,7 +694,7 @@ describe('ParameterCalculation15WithoutWindComponent', () => {
 
       expect(mockInitialConditionService.addInitialCondition).toHaveBeenCalled();
       expect(mockStudiesService.getStudy).toHaveBeenCalledWith('study-999');
-      expect(mockMessageService.add).not.toHaveBeenCalled();
+      expect(mockNotificationService.success).not.toHaveBeenCalled();
     });
   });
 

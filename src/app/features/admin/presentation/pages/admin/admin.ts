@@ -14,7 +14,7 @@ import { APP_UPDATE_I18N, OFFLINE_STATUS_I18N_KEYS } from '@services/app-update/
 import { UpdateDiagnostics } from '@services/app-update/app-update.interfaces';
 import { CardComponent } from '@shared/components/atoms/card/card.component';
 import { ToastModule } from 'primeng/toast';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 import { StudiesService } from '@services/studies/studies.service';
 import { StorageService } from '@services/storage/storage.service';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -59,7 +59,6 @@ import { checkResultKey, refusalReasonKey, toMegabytes } from './admin.helpers';
 export class AdminComponent implements OnInit {
   readonly appUpdateService = inject(AppUpdateService);
   readonly onlineService = inject(OnlineService);
-  private readonly messageService = inject(MessageService);
   private readonly studyService = inject(StudiesService);
   private readonly storageService = inject(StorageService);
   private readonly confirmationService = inject(ConfirmationService);
@@ -160,11 +159,10 @@ export class AdminComponent implements OnInit {
             this.translocoService.translate('shared.global-error-handler.unexpected-error')
           );
         });
-        this.messageService.add({
-          severity: 'success',
-          summary: this.translocoService.translate('admin.delete-studies-summary'),
-          detail: this.translocoService.translate('admin.delete-studies-detail')
-        });
+        this.notificationService.success(
+          this.translocoService.translate('admin.delete-studies-detail'),
+          this.translocoService.translate('admin.delete-studies-summary')
+        );
       }
     });
   }
@@ -179,11 +177,10 @@ export class AdminComponent implements OnInit {
             this.translocoService.translate('shared.global-error-handler.unexpected-error')
           );
         });
-        this.messageService.add({
-          severity: 'success',
-          summary: this.translocoService.translate('admin.reset-database-summary'),
-          detail: this.translocoService.translate('admin.reset-database-detail')
-        });
+        this.notificationService.success(
+          this.translocoService.translate('admin.reset-database-detail'),
+          this.translocoService.translate('admin.reset-database-summary')
+        );
       }
     });
   }
@@ -201,11 +198,10 @@ export class AdminComponent implements OnInit {
         const cacheNames = await caches.keys();
         await Promise.all(cacheNames.filter(isAppCacheName).map((name) => caches.delete(name)));
 
-        this.messageService.add({
-          severity: 'success',
-          summary: this.translocoService.translate('admin.reset-app-summary'),
-          detail: this.translocoService.translate('admin.reset-app-detail')
-        });
+        this.notificationService.success(
+          this.translocoService.translate('admin.reset-app-detail'),
+          this.translocoService.translate('admin.reset-app-summary')
+        );
         setTimeout(() => {
           this.window.location.assign('/');
         }, 2000);
@@ -219,14 +215,13 @@ export class AdminComponent implements OnInit {
     });
     // store the info in the local storage
     localStorage.setItem('activateDebugLogs', activate.toString());
-    this.messageService.add({
-      severity: 'success',
-      summary: activate
-        ? this.translocoService.translate('admin.python-logs-activated-summary')
-        : this.translocoService.translate('admin.python-logs-deactivated-summary'),
-      detail: activate
+    this.notificationService.success(
+      activate
         ? this.translocoService.translate('admin.python-logs-activated-detail')
-        : this.translocoService.translate('admin.python-logs-deactivated-detail')
-    });
+        : this.translocoService.translate('admin.python-logs-deactivated-detail'),
+      activate
+        ? this.translocoService.translate('admin.python-logs-activated-summary')
+        : this.translocoService.translate('admin.python-logs-deactivated-summary')
+    );
   }
 }

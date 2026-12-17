@@ -7,7 +7,7 @@
 
 import { TestBed } from '@angular/core/testing';
 import { BehaviorSubject } from 'rxjs';
-import { MessageService } from 'primeng/api';
+import { NotificationService } from '@services/notification/notification.service';
 import { StudiesService } from './studies.service';
 import { StorageService } from '@services/storage/storage.service';
 import { ProtoV4Parameters, ProtoV4Support, Support } from '@shared/domain';
@@ -59,7 +59,7 @@ describe('StudiesService', () => {
   let mockStorageService: vi.Mocked<StorageService>;
   let mockDb: MockDb;
   let readySubject: BehaviorSubject<boolean>;
-  let messageService: MessageService;
+  let mockNotificationService: { error: vi.Mock };
 
   const mockUser = {
     email: 'test@example.com'
@@ -83,6 +83,7 @@ describe('StudiesService', () => {
 
   beforeEach(() => {
     readySubject = new BehaviorSubject<boolean>(false);
+    mockNotificationService = { error: vi.fn() };
 
     mockDb = {
       users: {
@@ -128,12 +129,11 @@ describe('StudiesService', () => {
       providers: [
         StudiesService,
         { provide: StorageService, useValue: mockStorageService },
-        { provide: MessageService, useValue: { add: vi.fn() } }
+        { provide: NotificationService, useValue: mockNotificationService }
       ]
     });
 
     service = TestBed.inject(StudiesService);
-    messageService = TestBed.inject(MessageService);
   });
 
   afterEach(() => {
@@ -354,7 +354,6 @@ describe('StudiesService', () => {
 
   it('rejects update when author mismatches', async () => {
     mockDb.users.toArray.mockResolvedValue([{ email: 'other@example.com' }]);
-    const addSpy = vi.spyOn(messageService, 'add');
 
     await expect(
       service.updateStudy({
@@ -364,11 +363,10 @@ describe('StudiesService', () => {
       })
     ).rejects.toThrow('You cannot update a study that you did not create, please duplicate it instead.');
 
-    expect(addSpy).toHaveBeenCalledWith({
-      severity: 'error',
-      summary: 'Unauthorized',
-      detail: 'You cannot update a study that you did not create, please duplicate it instead.'
-    });
+    expect(mockNotificationService.error).toHaveBeenCalledWith(
+      'You cannot update a study that you did not create, please duplicate it instead.',
+      'Unauthorized'
+    );
   });
 
   it('creates a study from proto v4 parameters', async () => {

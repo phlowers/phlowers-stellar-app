@@ -143,7 +143,7 @@ function startPortraitPage(doc: jsPDF): number {
 
 // Returns `y` when the content reaching `height` mm below the baseline `y` stays above the bottom margin,
 // otherwise the Y of a new portrait page
-function ensurePortraitSpace(doc: jsPDF, y: number, height = 0): number {
+export function ensurePortraitSpace(doc: jsPDF, y: number, height = 0): number {
   return y + height <= CONTENT_BOTTOM ? y : startPortraitPage(doc);
 }
 
@@ -304,7 +304,7 @@ export function drawSeparator(doc: jsPDF, y: number, width: number = CONTENT_WID
 
 // Closes a portrait section with a separator, except when its line would pass the bottom margin: the section title
 // that follows then starts a new page, which sets the section apart. Returns the next Y position
-function drawSectionEndSeparator(doc: jsPDF, y: number): number {
+export function drawSectionEndSeparator(doc: jsPDF, y: number): number {
   return y + SEPARATOR_MARGIN_Y > CONTENT_BOTTOM ? y : drawSeparator(doc, y);
 }
 
@@ -364,15 +364,15 @@ interface TwoColumnItemLayout {
   height: number;
 }
 
-// Values that do not fit their column are wrapped; the others keep a single line
+// Values that do not fit their column, or hold line breaks, take several lines; the others keep a single one
 function layoutTwoColumnItem(doc: jsPDF, item: PdfBulletItem): TwoColumnItemLayout {
   doc.setFont('Nunito', 'bold');
   doc.setFontSize(FONT_SIZES.label);
   const labelWidth = doc.getTextWidth(`${BULLET} ${item.label} : `);
   doc.setFont('Nunito', 'normal');
   const availableWidth = TWO_COLUMN_WIDTH - labelWidth;
-  const lines =
-    doc.getTextWidth(item.value) <= availableWidth ? [item.value] : doc.splitTextToSize(item.value, availableWidth);
+  const fitsOneLine = !item.value.includes('\n') && doc.getTextWidth(item.value) <= availableWidth;
+  const lines = fitsOneLine ? [item.value] : doc.splitTextToSize(item.value, availableWidth);
   return { labelWidth, lines, height: (lines.length - 1) * VALUE_LINE_SPACING + LINE_HEIGHT };
 }
 
@@ -484,6 +484,9 @@ export function buildReportLabels<T>(translate: (key: string) => string, keys: {
  * Runs a PDF report `build` callback, saves the resulting document and notifies success;
  * on failure, logs the error and notifies the user instead. Shared by all PDF report services
  * to avoid duplicating the try/catch/notify boilerplate around report generation.
+ *
+ * With `pickDestination`, the destination is chosen before `build` runs, so that a browser "Save as" picker
+ * still has the user activation of the click; otherwise the document is downloaded once built.
  */
 export async function generatePdfReport(options: {
   logger: LoggerService;
@@ -493,10 +496,19 @@ export async function generatePdfReport(options: {
   successKey: string;
   errorKey: string;
   build: () => Promise<{ doc: jsPDF; filename: string }>;
+  // Replaces the direct download. Runs first, before `build`: resolves the function that writes the built
+  // document to the chosen destination, or 'cancelled' to stop without building or notifying
+  pickDestination?: () => Promise<((doc: jsPDF) => Promise<unknown>) | 'cancelled'>;
 }): Promise<void> {
   try {
+    const writeDocument = options.pickDestination ? await options.pickDestination() : null;
+    if (writeDocument === 'cancelled') return;
     const { doc, filename } = await options.build();
-    doc.save(filename);
+    if (writeDocument) {
+      await writeDocument(doc);
+    } else {
+      doc.save(filename);
+    }
     options.notificationService.success(options.translate(options.successKey));
   } catch (error) {
     options.logger.error(options.errorLogMessage, error);

@@ -119,6 +119,8 @@ export interface ConformityCalculatedInputs {
     windZone: string | null;
     windMinus: boolean | null;
     redZonePresence: boolean | null;
+    repartitionTemperature: number | null;
+    lateralDistanceTemperature: number | null;
     conformity: string[] | null;
   };
   pointIndex: number;
