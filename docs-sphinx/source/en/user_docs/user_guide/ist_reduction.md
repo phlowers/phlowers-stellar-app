@@ -16,7 +16,7 @@ This calculation only applies to anchor or junction sleeves.
 
 :::{note}
 The calculation engine is not delivered yet. Until then, the tool always returns the same
-placeholder values, whatever the values typed in the form.
+placeholder values, whatever the values typed in the form. The results frame says so in a warning.
 :::
 
 ---

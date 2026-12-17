@@ -2,7 +2,8 @@
  * PreToolUse hook: refuses edits that ADD Tailwind utility classes to an HTML template.
  * Rule: .github/copilot-instructions.md ("Styling") and .github/instructions/scss.instructions.md.
  *
- * - Only classes added by the edit are checked: those already present in the replaced text (old_str) stay untouched.
+ * - Only classes added by the edit are checked: those already present in the replaced text (`old_str`, or the `-` lines
+ *   of an `apply_patch`) stay untouched.
  * - Not blocked: PrimeNG `styleClass`, the typography utilities `text-<xl|l|m|s|xs>-<400|600>` and `heading-*`,
  *   and `sr-only`.
  * - Fail-open: any unexpected error lets the tool call through (a crashing command hook would deny every edit).
@@ -72,20 +73,26 @@ function extractClasses(text) {
   return classes;
 }
 
-/** Splits an `apply_patch` payload into the added lines of each file. */
-function addedTextByPatchFile(patch) {
+/** Splits an `apply_patch` payload into the added and removed lines of each file. */
+function editsByPatchFile(patch) {
   const files = new Map();
   let current = null;
   for (const line of patch.split('\n')) {
     const header = /^\*\*\* (?:Add|Update) File: (.+)$/.exec(line);
     if (header) {
-      current = header[1].trim();
-      files.set(current, []);
+      current = { path: header[1].trim(), added: [], removed: [] };
+      files.set(current.path, current);
     } else if (current && line.startsWith('+') && !line.startsWith('+++')) {
-      files.get(current).push(line.slice(1));
+      current.added.push(line.slice(1));
+    } else if (current && line.startsWith('-') && !line.startsWith('---')) {
+      current.removed.push(line.slice(1));
     }
   }
-  return [...files].map(([path, lines]) => ({ path, added: lines.join('\n'), removed: '' }));
+  return [...files.values()].map(({ path, added, removed }) => ({
+    path,
+    added: added.join('\n'),
+    removed: removed.join('\n')
+  }));
 }
 
 function safeParse(text) {
@@ -96,13 +103,18 @@ function safeParse(text) {
   }
 }
 
+const PATCH_MARKER = '*** Begin Patch';
+
 /** Edits of the tool call: file path, text written and text replaced (empty for a creation). */
 function collectEdits(toolInput) {
+  // A raw `apply_patch` payload is not JSON: recognize it before any decoding
+  if (typeof toolInput === 'string' && toolInput.includes(PATCH_MARKER)) return editsByPatchFile(toolInput);
+
   const input = typeof toolInput === 'string' ? safeParse(toolInput) : toolInput;
   if (!input || typeof input !== 'object') return [];
 
-  const patch = Object.values(input).find((value) => typeof value === 'string' && value.includes('*** Begin Patch'));
-  if (patch) return addedTextByPatchFile(patch);
+  const patch = Object.values(input).find((value) => typeof value === 'string' && value.includes(PATCH_MARKER));
+  if (patch) return editsByPatchFile(patch);
 
   const path = input.path ?? input.filePath ?? input.file_path;
   if (typeof path !== 'string') return [];

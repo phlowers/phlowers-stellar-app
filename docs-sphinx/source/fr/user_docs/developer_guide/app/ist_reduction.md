@@ -63,7 +63,9 @@ générique, journalisent via `LoggerService` et laissent les résultats masqué
 `handleTask()` répond à une tâche de `mockedTasks` sans appeler Pyodide, et journalise
 `Task … : MOCK answer, no Python function executed`. La réponse est `1234.56` (hiver), `1000.4`
 (intersaison) et `800.6` (été) : valeurs distinctes et non entières, pour détecter une inversion de
-saisons et exercer l'arrondi d'affichage.
+saisons et exercer l'arrondi d'affichage. Le cadre « Résultats » affiche un avertissement
+(`results-placeholder-warning`) pour que les utilisateurs ne prennent pas ces constantes pour des
+limites matériel.
 
 ### Remplacer le mock
 
@@ -79,7 +81,9 @@ livrée :
 4. Dans `handle-task.ts`, retirer la tâche de `mockedTasks` et du type `MockedTask`, et l'enregistrer
    dans `tasks` avec le nom de la fonction Python.
 5. Reconstruire le wheel avec `npm run set-up-mechaphlowers:engine-only` (`uv` dans le `PATH`), et
-   retirer « Le mock » et les mentions de calcul provisoire de la documentation.
+   retirer « Le mock » et les mentions de calcul provisoire de la documentation. Retirer aussi
+   l'avertissement `results-placeholder-warning` du cadre « Résultats », ses clés i18n (`en.json`,
+   `fr.json`) et son test.
 
 ---
 

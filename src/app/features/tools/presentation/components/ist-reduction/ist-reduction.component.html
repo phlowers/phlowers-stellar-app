@@ -347,6 +347,10 @@
 @if (resultValues) {
   <section class="ist-reduction__results" animate.enter="anim-expand-height" data-testid="results-frame">
     <h2>{{ 'common.results' | transloco }}</h2>
+    <!-- Remove with the TypeScript mock of the task (see the developer guide, "Replacing the mock") -->
+    <p-message severity="warn" size="small" data-testid="results-placeholder-warning">
+      {{ 'tools.ist-reduction.results-placeholder-warning' | transloco }}
+    </p-message>
     <p class="ist-reduction__results-subtitle" data-testid="results-subtitle">
       {{ 'tools.ist-reduction.results-subtitle' | transloco }}
     </p>

@@ -16,7 +16,8 @@ Ce calcul ne concerne que les manchons d'ancrage ou de jonction.
 
 :::{note}
 Le moteur de calcul n'est pas encore livré. En attendant, l'outil renvoie toujours les mêmes valeurs
-provisoires, quelles que soient les valeurs saisies dans le formulaire.
+provisoires, quelles que soient les valeurs saisies dans le formulaire. Le cadre « Résultats » l'indique
+par un avertissement.
 :::
 
 ---

@@ -62,7 +62,8 @@ and keeps the results hidden.
 `handleTask()` answers a task of `mockedTasks` without calling Pyodide, and logs
 `Task … : MOCK answer, no Python function executed`. The answer is `1234.56` (winter), `1000.4`
 (intermediate season) and `800.6` (summer): distinct and non-integer, to detect a season inversion
-and to exercise the display rounding.
+and to exercise the display rounding. The results frame shows a warning (`results-placeholder-warning`)
+so that users do not take these constants for engineering limits.
 
 ### Replacing the mock
 
@@ -77,7 +78,9 @@ it is delivered:
 4. In `handle-task.ts`, remove the task from `mockedTasks` and from the `MockedTask` type, and register
    it in `tasks` with the name of the Python function.
 5. Rebuild the wheel with `npm run set-up-mechaphlowers:engine-only` (`uv` on the `PATH`), and remove
-   "The mock" and the provisional-calculation notes from the documentation.
+   "The mock" and the provisional-calculation notes from the documentation. Also remove the
+   `results-placeholder-warning` warning from the results frame, its i18n keys (`en.json`, `fr.json`)
+   and its spec.
 
 ---
 
