@@ -14,11 +14,20 @@
     @include app.max-bp(md) {
       grid-template-columns: minmax(0, 1fr);
     }
+
+    // Separates the identification of the cable from the measured and default values
+    &--separated {
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--star-dust-300);
+    }
   }
 
-  &__seasons {
+  // Four columns shared by the measures row, the seasons rows and the results values
+  &__columns,
+  &__seasons,
+  &__result-list {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 1rem;
     align-items: start;
 
@@ -27,11 +36,29 @@
     }
   }
 
+  // Long labels wrap on two lines: reserve them in every column (text at the bottom) so the inputs stay aligned
+  &__columns &__label {
+    @include app.min-bp(md) {
+      display: flex;
+      align-items: flex-end;
+      min-height: 1.5rem;
+    }
+  }
+
   &__field {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
     margin: 0;
+
+    // The cable name is short: it only takes one of the four columns
+    &--cable {
+      width: calc((100% - 3rem) / 4);
+
+      @include app.max-bp(md) {
+        width: 100%;
+      }
+    }
   }
 
   &__label {
@@ -49,7 +76,7 @@
   }
 
   &__group-title {
-    @extend %label-style;
+    @extend %text-m-600;
     margin-bottom: 0.5rem;
     padding: 0;
   }
@@ -65,40 +92,40 @@
     gap: 0.75rem;
   }
 
-  // Appears with the results: the separator comes with them
+  // Own frame, below the form: appears with the results
   &__results {
-    border-top: 1px solid var(--star-dust-300);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
     margin-top: 1rem;
-    padding-top: 0.75rem;
+    padding: 1rem;
+    border: 1px solid var(--star-dust-300);
+    border-radius: 0.5rem;
 
     h2 {
       @extend %heading-s;
-      margin-bottom: 0.25rem;
+      margin: 0;
+    }
+
+    .ist-reduction__actions {
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--star-dust-300);
     }
   }
 
   &__results-subtitle {
-    @extend %label-style;
-    margin: 0 0 0.75rem;
+    @extend %text-m-600;
+    margin: 0;
   }
 
-  // Values on the left, comment on the right
+  // Values on one row, comment below
   &__results-layout {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 2rem;
-    margin-bottom: 0.75rem;
-
-    @include app.max-bp(md) {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: 0.75rem;
-    }
-  }
-
-  &__result-list {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
+  }
+
+  &__result-list {
     margin: 0;
 
     dt {

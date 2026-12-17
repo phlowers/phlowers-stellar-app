@@ -148,22 +148,24 @@ describe('Task handlers', () => {
     });
 
     it('should answer calculateReducedIst with a per-season TypeScript mock, without calling Python', async () => {
-      const season = { ambientTemperature: 10, solarFlux: 400 };
       const inputs = {
         cable: { name: 'test-cable' } as CatalogCable,
-        measuredCurrent: 500,
-        measuredTemperatureDelta: 20,
-        thermalLimit: 100,
+        measuredIntensity: 500,
+        measuredTemperatureDifference: 20,
+        maxConductorTemperature: 100,
         windSpeed: 0.6,
-        winter: season,
-        intermediate: season,
-        summer: season
+        ambientTemperatureWinter: 10,
+        ambientTemperatureIntermediate: 20,
+        ambientTemperatureSummer: 30,
+        solarIrradianceWinter: 400,
+        solarIrradianceIntermediate: 600,
+        solarIrradianceSummer: 30
       };
 
       const result = await handleTask(mockPyodide, Task.calculateReducedIst, inputs);
 
       expect(result).toMatchObject({
-        result: { winter: 1234.56, intermediate: 1000.4, summer: 800.6 },
+        result: { istReductionWinter: 1234.56, istReductionIntermediate: 1000.4, istReductionSummer: 800.6 },
         error: null
       });
       expect(mockPyodide.globals.get).not.toHaveBeenCalled();

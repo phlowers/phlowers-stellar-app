@@ -35,19 +35,24 @@ Paths are relative to `src/app/`, except `public/`, relative to the repository r
 | Input (`CalculateReducedIstInput`) | Unit / values |
 |---|---|
 | `cable` | Full catalog cable (`CatalogCable`) |
-| `measuredCurrent` | A, current during the visit, in a single cable |
-| `measuredTemperatureDelta` | °C |
-| `thermalLimit` | Thermal limit of the equipment |
-| `windSpeed` | m/s, perpendicular to the cable |
-| `winter`, `intermediate`, `summer` | `{ ambientTemperature (°C), solarFlux (W/m²) }` |
+| `measuredIntensity` | A, current during the visit, in a single cable |
+| `measuredTemperatureDifference` | °C (the form field is `measuredTemperatureDelta`) |
+| `maxConductorTemperature` | °C, thermal limit of the equipment (the form field is `thermalLimit`) |
+| `windSpeed` | m/s, perpendicular to the cable, one value for the three seasons |
+| `ambientTemperatureWinter`, `ambientTemperatureIntermediate`, `ambientTemperatureSummer` | °C |
+| `solarIrradianceWinter`, `solarIrradianceIntermediate`, `solarIrradianceSummer` | W/m² |
+
+The contract is flat, as defined by the Python team. `toIstInputs` maps the per-season sub-forms of the
+form onto it.
 
 The link and the LIT are optional context for the user: they are **not** sent to the engine.
 
 | Output (`CalculateReducedIstOutput`) | Unit |
 |---|---|
-| `winter`, `intermediate`, `summer` | A, raw values |
+| `istReductionWinter`, `istReductionIntermediate`, `istReductionSummer` | A, raw values |
 
-No unit conversion is done in TypeScript. The component rounds the results to the integer for display
+No unit conversion is done in TypeScript. `toIstReductionResult` maps the flat output onto the per-season
+`IstReductionResult` of the component. The component rounds the results to the integer for display
 only (`DecimalPipe`, `1.0-0`) and keeps the raw values. A non-null `error`, a missing result, an
 unknown cable or a rejected promise shows a generic error notification, logs through `LoggerService`,
 and keeps the results hidden.

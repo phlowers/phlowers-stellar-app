@@ -7,7 +7,7 @@
 
 import { FormGroup } from '@angular/forms';
 import { orderBy, uniqBy } from 'lodash';
-import { CalculateReducedIstInput } from '@services/worker_python/tasks/types';
+import { CalculateReducedIstInput, CalculateReducedIstOutput } from '@services/worker_python/tasks/types';
 import { CatalogCable } from '@shared/domain';
 import { createNumberControl } from '@shared/helpers/numberValidators';
 import {
@@ -19,6 +19,7 @@ import {
 import {
   IstListOption,
   IstReductionFormValue,
+  IstReductionResult,
   IstSeason,
   IstSeasonForm,
   IstSeasonFormValue
@@ -43,23 +44,24 @@ export function createSeasonForm(season: IstSeason): IstSeasonForm {
   });
 }
 
-/** Task conditions of a season, or null while one of its fields is still empty. */
-function toSeasonConditions(season: IstSeasonFormValue): CalculateReducedIstInput['winter'] | null {
+/** Outdoor temperature and solar irradiance of a season, or null while one of its fields is still empty. */
+function toSeasonConditions(season: IstSeasonFormValue): { ambientTemperature: number; solarFlux: number } | null {
   const { ambientTemperature, solarFlux } = season;
   return ambientTemperature === null || solarFlux === null ? null : { ambientTemperature, solarFlux };
 }
 
 /**
- * Task inputs of the form value and of the catalog cable selected by its name, or null while a mandatory field is
- * still empty. The link and the LIT are optional and informative only: they are not part of the task inputs.
+ * Task inputs (flat contract of the Python function) of the form value and of the catalog cable selected by its name,
+ * or null while a mandatory field is still empty. The link and the LIT are optional and informative only: they are not
+ * part of the task inputs. The single wind speed of the form applies to the three seasons.
  */
 export function toIstInputs(value: IstReductionFormValue, cable: CatalogCable): CalculateReducedIstInput | null {
-  const { measuredCurrent, measuredTemperatureDelta, thermalLimit, windSpeed } = value;
+  const { measuredIntensity, measuredTemperatureDelta, thermalLimit, windSpeed } = value;
   const winter = toSeasonConditions(value.winter);
   const intermediate = toSeasonConditions(value.intermediate);
   const summer = toSeasonConditions(value.summer);
   if (
-    measuredCurrent === null ||
+    measuredIntensity === null ||
     measuredTemperatureDelta === null ||
     thermalLimit === null ||
     windSpeed === null ||
@@ -69,7 +71,28 @@ export function toIstInputs(value: IstReductionFormValue, cable: CatalogCable): 
   ) {
     return null;
   }
-  return { cable, measuredCurrent, measuredTemperatureDelta, thermalLimit, windSpeed, winter, intermediate, summer };
+  return {
+    cable,
+    measuredIntensity,
+    measuredTemperatureDifference: measuredTemperatureDelta,
+    maxConductorTemperature: thermalLimit,
+    windSpeed,
+    ambientTemperatureWinter: winter.ambientTemperature,
+    ambientTemperatureIntermediate: intermediate.ambientTemperature,
+    ambientTemperatureSummer: summer.ambientTemperature,
+    solarIrradianceWinter: winter.solarFlux,
+    solarIrradianceIntermediate: intermediate.solarFlux,
+    solarIrradianceSummer: summer.solarFlux
+  };
+}
+
+/** Results per season of the flat task output (raw values: rounding is left to the display). */
+export function toIstReductionResult(output: CalculateReducedIstOutput): IstReductionResult {
+  return {
+    winter: output.istReductionWinter,
+    intermediate: output.istReductionIntermediate,
+    summer: output.istReductionSummer
+  };
 }
 
 /** Options built from the `key` text of the items: empty values ignored, duplicates removed, sorted by text. */
