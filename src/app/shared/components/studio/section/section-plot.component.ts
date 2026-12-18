@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   OnDestroy,
   computed,
   effect,
@@ -85,6 +86,7 @@ export class SectionPlotComponent implements OnDestroy {
   private readonly floorFormService = inject(FloorFormService);
   private readonly toolbarDialogService = inject(ToolbarDialogService);
   private readonly documentRef = inject(DOCUMENT);
+  private readonly hostRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly translocoService = inject(TranslocoService);
 
   // Signals
@@ -440,11 +442,13 @@ export class SectionPlotComponent implements OnDestroy {
   };
 
   ngOnDestroy(): void {
-    // Capture the current camera into the signal before the plot is purged.
-    // The parent StudioPageComponent runs its ngOnDestroy after children, so
-    // saveViewState() reads camera() as a fallback when getCamera() returns null.
-    this.plotOptionsService.refreshCamera();
-    this.plotOptionsService.refreshZoom2d();
+    // The router detaches the page from the DOM before running ngOnDestroy: the plot is read from this component's
+    // own element (still holding its Plotly state), not looked up in the document. The wheel-zoom camera is only
+    // read live here, as Plotly emits its relayout before the wheel moves the camera.
+    // The parent StudioPageComponent runs its ngOnDestroy after children and persists camera() and zoom2d().
+    const plotElement = this.hostRef.nativeElement.querySelector<HTMLElement>(`#${PLOT_ID}`);
+    this.plotOptionsService.refreshCamera(plotElement);
+    this.plotOptionsService.refreshZoom2d(plotElement);
     this.plotService.purgePlot();
   }
 }

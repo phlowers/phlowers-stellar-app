@@ -12,7 +12,7 @@ const STORAGE_KEY_PREFIX = 'stellar-studio-view-';
 
 /**
  * Service providing localStorage-based persistence for the studio view state
- * (camera, span selection, scaling factors, resolution) keyed by section UUID.
+ * (camera, span selection, scaling factors, aspect ratio, resolution) keyed by section UUID.
  *
  * Saves occur continuously during studio usage (debounced in the consumer)
  * so that the state survives browser refreshes and tab closures where

@@ -26,7 +26,14 @@ import { ObstacleFormService } from '@services/obstacles-form/obstaclesForm.serv
 import { LoadFormsService } from '@features/studio/loads/presentation/services/loadForms.service';
 import { Section, Study } from '@shared/domain';
 import { Camera } from 'plotly.js-dist-min';
-import { PlotOptions, ScalingFactors, StudioViewCamera, StudioViewState, Zoom2d } from '@shared/types/plot.types';
+import {
+  AspectRatio,
+  PlotOptions,
+  ScalingFactors,
+  StudioViewCamera,
+  StudioViewState,
+  Zoom2d
+} from '@shared/types/plot.types';
 import { StudioViewPersistenceService } from '@services/plot/studio-view-persistence.service';
 import { NotificationService } from '@core/services/notification/notification.service';
 import { CablesService } from '@shared/catalog/services/cables.service';
@@ -98,6 +105,8 @@ describe('StudioPageComponent', () => {
     freePositioningSavedView: SignalFn<{ plotOptions: PlotOptions } | null>;
     setScalingFactors: ReturnType<typeof vi.fn>;
     scalingFactors: SignalFn<ScalingFactors>;
+    setAspectRatio: ReturnType<typeof vi.fn>;
+    aspectRatio: SignalFn<AspectRatio>;
     getCamera: ReturnType<typeof vi.fn>;
   };
   let studiesService: StudiesServiceMock;
@@ -134,6 +143,8 @@ describe('StudioPageComponent', () => {
       freePositioningSavedView: createSignalMock<{ plotOptions: PlotOptions } | null>(null),
       setScalingFactors: vi.fn(),
       scalingFactors: createSignalMock<ScalingFactors>({ x: 1, y: 1, z: 1, aspectMode: 'data' }),
+      setAspectRatio: vi.fn(),
+      aspectRatio: createSignalMock<AspectRatio>({ x: 1, y: 1, z: 1 }),
       getCamera: vi.fn().mockReturnValue(null)
     };
     studiesService = new StudiesServiceMock();
@@ -827,6 +838,8 @@ describe('StudioPageComponent', () => {
       plotOptionsServiceMock.camera.set(mockCam);
       const savedScaling: ScalingFactors = { x: 1, y: 1, z: 0.5, aspectMode: 'manual' };
       plotOptionsServiceMock.scalingFactors.set(savedScaling);
+      const savedAspectRatio: AspectRatio = { x: 3, y: 0.2, z: 0.5 };
+      plotOptionsServiceMock.aspectRatio.set(savedAspectRatio);
       mockResolutionService.resolution.set(75);
 
       component.ngOnDestroy();
@@ -842,6 +855,7 @@ describe('StudioPageComponent', () => {
                 side: 'face',
                 zoom2d: savedZoom,
                 scalingFactors: savedScaling,
+                aspectRatio: savedAspectRatio,
                 resolution: 75,
                 startSupport: 1,
                 endSupport: 3
@@ -945,7 +959,7 @@ describe('StudioPageComponent', () => {
   });
 
   describe('ngOnInit – studioViewState restoration', () => {
-    it('should restore startSupport, endSupport, camera, scalingFactors and resolution', () => {
+    it('should restore startSupport, endSupport, camera, scalingFactors, aspectRatio and resolution', () => {
       (route.snapshot.paramMap.get as vi.Mock).mockReturnValue('study-1');
       (route.snapshot.queryParamMap.get as vi.Mock).mockReturnValue('section-1');
 
@@ -955,10 +969,12 @@ describe('StudioPageComponent', () => {
         up: { x: 0, y: 0, z: 1 }
       };
       const savedScaling: ScalingFactors = { x: 1, y: 1, z: 0.5, aspectMode: 'manual' };
+      const savedAspectRatio: AspectRatio = { x: 3, y: 0.2, z: 0.5 };
       const savedZoom = { x: [1, 2] as [number, number], y: [3, 4] as [number, number] };
       const studioViewState: StudioViewState = {
         camera: savedCamera,
         scalingFactors: savedScaling,
+        aspectRatio: savedAspectRatio,
         resolution: 75,
         startSupport: 1,
         endSupport: 3,
@@ -989,7 +1005,36 @@ describe('StudioPageComponent', () => {
       expect(cameraSpy).toHaveBeenCalledWith(savedCamera);
       expect(pendingCameraRestoreSpy).toHaveBeenCalledWith(savedCamera);
       expect(plotOptionsServiceMock.setScalingFactors).toHaveBeenCalledWith(savedScaling);
+      expect(plotOptionsServiceMock.setAspectRatio).toHaveBeenCalledWith(savedAspectRatio);
       expect(mockResolutionService.setResolution).toHaveBeenCalledWith(75);
+    });
+
+    it.each([
+      ['absent (state saved before the aspect ratio was persisted)', undefined],
+      ['not finite', { x: 3, y: Number.NaN, z: 0.5 }],
+      ['not positive', { x: 3, y: 0, z: 0.5 }],
+      ['incomplete', { x: 3, y: 0.2 }]
+    ])('should leave the aspect ratio untouched when the saved one is %s', (_label, aspectRatio) => {
+      (route.snapshot.paramMap.get as vi.Mock).mockReturnValue('study-1');
+      (route.snapshot.queryParamMap.get as vi.Mock).mockReturnValue('section-1');
+      const study = {
+        sections: [
+          {
+            uuid: 'section-1',
+            supports: [1, 2, 3, 4],
+            obstacles: [],
+            studio_view_state: { scalingFactors: { x: 0.2, y: 1, z: 1, aspectMode: 'manual' }, aspectRatio }
+          }
+        ]
+      } as unknown as Study;
+      studiesService.getStudyAsObservable.mockReturnValue(of(study));
+
+      component.ngOnInit();
+      studiesService.ready.next(true);
+      fixture.detectChanges();
+
+      expect(plotOptionsServiceMock.setScalingFactors).toHaveBeenCalled();
+      expect(plotOptionsServiceMock.setAspectRatio).not.toHaveBeenCalled();
     });
 
     it('should fall back to 0/maxSupport when studioViewState is absent', () => {
