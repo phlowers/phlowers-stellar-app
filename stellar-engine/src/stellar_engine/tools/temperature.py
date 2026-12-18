@@ -9,10 +9,13 @@ from datetime import datetime
 
 import numpy as np
 from mechaphlowers import BalanceEngine, ThermalEngine, units
+from mechaphlowers.entities.errors import ConvergenceError
 
+from stellar_engine.core.study import build_cable_array
 from stellar_engine.entities.errors import NightTimeError
 from stellar_engine.entities.inputs import (
     DiffuseAndBeamRadiationInputs,
+    ReducedIntensityInputs,
     SkyCoverEstimationInputs,
     TemperatureCalculationInputs,
     WindAngleCalculationInputs,
@@ -204,3 +207,44 @@ def compute_nebulosity(inputs: dict) -> dict[str, str]:
             f"Unexpected sky cover value: {result_sky_cover}"
         ) from e
     return {"skyCover": nebulosity_str}
+
+
+def reduced_intensity(inputs: dict) -> dict[str, float]:
+    parsed_inputs = ReducedIntensityInputs(**inputs)
+    cable_array = build_cable_array(parsed_inputs.cable)
+
+    common_inputs = {
+        "measured_temperature_difference": parsed_inputs.measuredTemperatureDifference,
+        "measured_intensity": parsed_inputs.measuredIntensity,
+        "max_conductor_temperature": parsed_inputs.maxConductorTemperature,
+        "wind_speed": parsed_inputs.windSpeed,
+        "cable_array": cable_array,
+    }
+
+    try:
+        reduced_intensity_winter = ThermalEngine.reduced_intensity(
+            ambient_temp=parsed_inputs.ambientTemperatureWinter,
+            solar_irradiance=parsed_inputs.solarIrradianceWinter,
+            **common_inputs,
+        )
+
+        reduced_intensity_intermediate = ThermalEngine.reduced_intensity(
+            ambient_temp=parsed_inputs.ambientTemperatureIntermediate,
+            solar_irradiance=parsed_inputs.solarIrradianceIntermediate,
+            **common_inputs,
+        )
+
+        reduced_intensity_summer = ThermalEngine.reduced_intensity(
+            ambient_temp=parsed_inputs.ambientTemperatureSummer,
+            solar_irradiance=parsed_inputs.solarIrradianceSummer,
+            **common_inputs,
+        )
+    except RuntimeError as e:
+        raise ConvergenceError(
+            "Solver failed to converge. Please check your inputs"
+        ) from e
+    return {
+        "istReductionWinter": reduced_intensity_winter,
+        "istReductionIntermediate": reduced_intensity_intermediate,
+        "istReductionSummer": reduced_intensity_summer,
+    }

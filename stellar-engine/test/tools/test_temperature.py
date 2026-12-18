@@ -9,6 +9,7 @@ import datetime
 import numpy as np
 import pytest
 from mechaphlowers import BalanceEngine
+from mechaphlowers.entities.errors import ConvergenceError
 
 from stellar_engine.entities.errors import NightTimeError
 from stellar_engine.tools.temperature import (
@@ -16,6 +17,7 @@ from stellar_engine.tools.temperature import (
     compute_diffuse_and_beam_radiations,
     compute_nebulosity,
     get_wind_attack_angle,
+    reduced_intensity,
     temperature_calculation,
 )
 
@@ -193,3 +195,46 @@ def test_compute_nebulosity_night() -> None:
     }
     with pytest.raises(NightTimeError):
         compute_nebulosity(inputs)
+
+
+def test_reduced_ist(cable_AM600) -> None:
+    inputs = {
+        "cable": cable_AM600,
+        "measuredIntensity": 300,
+        "measuredTemperatureDifference": 0.1,
+        "maxConductorTemperature": 100,
+        "windSpeed": 0.6,
+        "ambientTemperatureWinter": 10,
+        "ambientTemperatureIntermediate": 20,
+        "ambientTemperatureSummer": 30,
+        "solarIrradianceWinter": 400,
+        "solarIrradianceIntermediate": 600,
+        "solarIrradianceSummer": 800,
+    }
+
+    result = reduced_intensity(inputs)
+
+    assert pytest.approx(1539.6, abs=0.01) == result["istReductionWinter"]
+    assert (
+        pytest.approx(1428.2, abs=0.01) == result["istReductionIntermediate"]
+    )
+    assert pytest.approx(1305.3, abs=0.01) == result["istReductionSummer"]
+
+
+def test_reduced_ist_error(cable_AM600) -> None:
+    inputs = {
+        "cable": cable_AM600,
+        "measuredIntensity": 300,
+        "measuredTemperatureDifference": 0.00000000000001,  # measuredTemperatureDifference isn't really the issue here
+        "maxConductorTemperature": 50,  # low max conductor temperature
+        "windSpeed": 0.6,
+        "ambientTemperatureWinter": 10,
+        "ambientTemperatureIntermediate": 20,
+        "ambientTemperatureSummer": 40,  # climate change
+        "solarIrradianceWinter": 400,
+        "solarIrradianceIntermediate": 600,
+        "solarIrradianceSummer": 800,
+    }
+
+    with pytest.raises(ConvergenceError):
+        reduced_intensity(inputs)
