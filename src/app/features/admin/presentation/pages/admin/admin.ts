@@ -4,23 +4,24 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-import { CommonModule, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms'; // Import FormsModule
-import { TableModule } from 'primeng/table';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { displayedAppVersion } from '@core/config/app-config.helpers';
+import { AppConfigService } from '@core/config/app-config.service';
 import { AppUpdateService } from '@services/app-update/app-update.service';
 import { isAppCacheName, offlineStatusKind } from '@services/app-update/app-update.helpers';
 import { APP_UPDATE_I18N, OFFLINE_STATUS_I18N_KEYS } from '@services/app-update/app-update.constantes';
 import { UpdateDiagnostics } from '@services/app-update/app-update.interfaces';
 import { CardComponent } from '@shared/components/atoms/card/card.component';
-import { ToastModule } from 'primeng/toast';
 import { ConfirmationService } from 'primeng/api';
 import { StudiesService } from '@services/studies/studies.service';
 import { StorageService } from '@services/storage/storage.service';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ButtonComponent } from '@shared/components/atoms/button/button.component';
 import { OnlineService } from '@services/online/online.service';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { MessageModule } from 'primeng/message';
 import { LogLevel, Task } from '@services/worker_python/tasks/types';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
@@ -28,37 +29,44 @@ import { WINDOW } from '@core/tokens/window.token';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { LoggerService } from '@core/services/logger/logger.service';
 import { NotificationService } from '@services/notification/notification.service';
-import { checkResultKey, refusalReasonKey, toMegabytes } from './admin.helpers';
+import { IconComponent } from '@shared/components/atoms/icon/icon.component';
+import { TagComponent } from '@shared/components/atoms/tag/tag.component';
+import { Rfc9557ToDatePipe } from '@shared/pipes/rfc9557-to-date.pipe';
+import { environment } from '@src/environments/environment';
+import { DATA_ACTION_FEEDBACK, RESET_APP_RELOAD_DELAY_MS, VERSION_STATUS_TAGS } from './admin.constantes';
+import { checkResultKey, refusalReasonKey, toMegabytes, versionStatus } from './admin.helpers';
+import { DataAction } from './admin.interfaces';
 
 /**
- * Administration page component.
+ * "Version / MAJ" page, served on `/admin`.
  *
- * Provides actions to delete all studies, reset the database, reset the app,
- * manage updates, and toggle debug logging.
+ * Shows the application name and version with their update status, the build and offline information (including
+ * the Stellar version, even when another application is built on Stellar), and the administrator settings: Python logs, and the deletion of the studies, the database or the cached application.
  */
 @Component({
   selector: 'app-admin',
-  standalone: true,
-  styleUrls: ['./admin.scss'],
+  styleUrl: './admin.scss',
   templateUrl: './admin.html',
   imports: [
-    CommonModule,
+    DatePipe,
     FormsModule,
-    TableModule,
     CardComponent,
-    ToastModule,
     ConfirmDialogModule,
     ButtonComponent,
-    ProgressSpinnerModule,
+    IconComponent,
+    TagComponent,
+    MessageModule,
     ToggleSwitch,
-    TranslocoModule
+    TranslocoModule,
+    Rfc9557ToDatePipe
   ],
   providers: [ConfirmationService, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdminComponent implements OnInit {
   readonly appUpdateService = inject(AppUpdateService);
-  readonly onlineService = inject(OnlineService);
+  private readonly onlineService = inject(OnlineService);
+  private readonly appConfigService = inject(AppConfigService);
   private readonly studyService = inject(StudiesService);
   private readonly storageService = inject(StorageService);
   private readonly confirmationService = inject(ConfirmationService);
@@ -68,6 +76,40 @@ export class AdminComponent implements OnInit {
   private readonly datePipe = inject(DatePipe);
   private readonly logger = inject(LoggerService);
   private readonly notificationService = inject(NotificationService);
+
+  readonly appName = environment.appName;
+  readonly version = computed(() => displayedAppVersion(this.appConfigService.appVersion()));
+  // Stellar's own version (`package.json`), shown in the table whatever application is built on it: unlike
+  // `version`, it ignores the `appVersion` override of `app-config.json`.
+  readonly stellarVersion = displayedAppVersion(environment.version);
+  readonly online = toSignal(this.onlineService.online$, { initialValue: false });
+  readonly versionTag = computed(() => {
+    const status = versionStatus({
+      appState: this.appUpdateService.state(),
+      download: this.appUpdateService.updateDownload(),
+      online: this.online(),
+      lastCheckSucceeded: this.appUpdateService.lastCheckSucceeded()
+    });
+    return status ? VERSION_STATUS_TAGS[status] : null;
+  });
+  readonly slowNetworkMessageKey = APP_UPDATE_I18N.updateDeferredNetwork;
+  private readonly slowNetworkClicked = signal(false);
+  /** Set by a click the network rule refused; lifted by any later check which the rule allows. */
+  readonly checkBlockedBySlowNetwork = computed(
+    () => this.slowNetworkClicked() && this.appUpdateService.checkDeferredByNetwork()
+  );
+  // Ids of the texts under the check button which describe it, in display order; null when none is shown.
+  readonly checkButtonDescribedBy = computed(
+    () =>
+      [
+        this.checkBlockedBySlowNetwork() && 'check-update-slow-network',
+        this.appUpdateService.lastSuccessfulCheck() && 'version-page-last-check'
+      ]
+        .filter(Boolean)
+        .join(' ') || null
+  );
+  /** Deletion or reset in progress: every action is disabled meanwhile. */
+  readonly runningAction = signal<DataAction | null>(null);
 
   readonly checking = signal(false);
   readonly diagnostics = signal<UpdateDiagnostics | null>(null);
@@ -110,10 +152,17 @@ export class AdminComponent implements OnInit {
 
   /** Asks for an update check; the download itself happens in the background and is never applied from here. */
   async checkForUpdates(): Promise<void> {
+    if (this.checking()) {
+      return;
+    }
     this.checking.set(true);
     try {
       const decision = await this.appUpdateService.checkForUpdate();
-      this.notificationService.info(this.translocoService.translate(checkResultKey(decision)));
+      this.slowNetworkClicked.set(decision.reason === 'deferred-network');
+      const feedbackKey = checkResultKey(decision, this.appUpdateService.lastCheckSucceeded() === true);
+      if (feedbackKey) {
+        this.notificationService.info(this.translocoService.translate(feedbackKey));
+      }
     } finally {
       await this.refreshDiagnostics();
       this.checking.set(false);
@@ -152,36 +201,14 @@ export class AdminComponent implements OnInit {
   deleteAllStudies() {
     this.confirmationService.confirm({
       message: this.translocoService.translate('admin.delete-studies-confirm'),
-      accept: () => {
-        this.studyService.deleteAllStudies().catch((error: unknown) => {
-          this.logger.error('Failed to delete all studies', error);
-          this.notificationService.error(
-            this.translocoService.translate('shared.global-error-handler.unexpected-error')
-          );
-        });
-        this.notificationService.success(
-          this.translocoService.translate('admin.delete-studies-detail'),
-          this.translocoService.translate('admin.delete-studies-summary')
-        );
-      }
+      accept: () => this.runDataAction('delete-studies', () => this.studyService.deleteAllStudies())
     });
   }
 
   resetDatabase() {
     this.confirmationService.confirm({
       message: this.translocoService.translate('admin.reset-database-confirm'),
-      accept: () => {
-        this.storageService.resetDatabase().catch((error: unknown) => {
-          this.logger.error('Failed to reset database', error);
-          this.notificationService.error(
-            this.translocoService.translate('shared.global-error-handler.unexpected-error')
-          );
-        });
-        this.notificationService.success(
-          this.translocoService.translate('admin.reset-database-detail'),
-          this.translocoService.translate('admin.reset-database-summary')
-        );
-      }
+      accept: () => this.runDataAction('reset-database', () => this.storageService.resetDatabase())
     });
   }
 
@@ -189,24 +216,51 @@ export class AdminComponent implements OnInit {
     this.confirmationService.confirm({
       message: this.translocoService.translate('admin.reset-app-confirm'),
       accept: async () => {
-        // Unregister all service workers.
-        const registrations = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(registrations.map((registration) => registration.unregister()));
-
-        // Delete the application caches (Workbox precache, runtime content, previous update system).
-        // IndexedDB (studies, imported catalogs) is preserved.
-        const cacheNames = await caches.keys();
-        await Promise.all(cacheNames.filter(isAppCacheName).map((name) => caches.delete(name)));
-
-        this.notificationService.success(
-          this.translocoService.translate('admin.reset-app-detail'),
-          this.translocoService.translate('admin.reset-app-summary')
-        );
-        setTimeout(() => {
-          this.window.location.assign('/');
-        }, 2000);
+        if (await this.runDataAction('reset-app', () => this.removeCachedApp())) {
+          setTimeout(() => {
+            this.window.location.assign('/');
+          }, RESET_APP_RELOAD_DELAY_MS);
+        }
       }
     });
+  }
+
+  private async removeCachedApp(): Promise<void> {
+    // Unregister all service workers.
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(registrations.map((registration) => registration.unregister()));
+
+    // Delete the application caches (Workbox precache, runtime content, previous update system).
+    // IndexedDB (studies, imported catalogs) is preserved.
+    const cacheNames = await caches.keys();
+    await Promise.all(cacheNames.filter(isAppCacheName).map((name) => caches.delete(name)));
+  }
+
+  /**
+   * Runs a deletion or reset and reports its outcome once it is over.
+   *
+   * @returns true on success; false on failure, or when another action is already running.
+   */
+  private async runDataAction(action: DataAction, run: () => Promise<void>): Promise<boolean> {
+    if (this.runningAction()) {
+      return false;
+    }
+    this.runningAction.set(action);
+    const { successDetailKey, successSummaryKey, failureLog } = DATA_ACTION_FEEDBACK[action];
+    try {
+      await run();
+      this.notificationService.success(
+        this.translocoService.translate(successDetailKey),
+        this.translocoService.translate(successSummaryKey)
+      );
+      return true;
+    } catch (error: unknown) {
+      this.logger.error(failureLog, error);
+      this.notificationService.error(this.translocoService.translate('shared.global-error-handler.unexpected-error'));
+      return false;
+    } finally {
+      this.runningAction.set(null);
+    }
   }
 
   async onChangeActivateDebugLogs(activate: boolean) {

@@ -38,7 +38,7 @@ export const appRoutes: Routes = [
       },
       {
         path: 'admin',
-        title: 'routes.admin',
+        title: 'common.version-update-label',
         loadChildren: () => import('@features/admin/presentation/admin.routes').then((m) => m.adminRoutes)
       },
       {

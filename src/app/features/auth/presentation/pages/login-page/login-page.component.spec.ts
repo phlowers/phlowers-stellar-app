@@ -11,6 +11,7 @@ import { Router } from '@angular/router';
 
 import { LoginPageComponent } from './login-page.component';
 import { AuthService } from '@services/auth/auth.service';
+import { environment } from '@src/environments/environment';
 
 import { TranslocoTestingModule } from '@jsverse/transloco';
 interface AuthServiceMock {
@@ -96,6 +97,12 @@ describe('LoginPageComponent', () => {
     });
 
     describe('HTML rendering - structure', () => {
+      it('should use the application name as the logo alternative text', () => {
+        expect(fixture.nativeElement.querySelector('.login-page__logo')?.getAttribute('alt')).toBe(
+          environment.appName
+        );
+      });
+
       it('should render the login title', () => {
         const title = getByTestId('login-title');
         expect(title).toBeTruthy();

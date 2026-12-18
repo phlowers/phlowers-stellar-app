@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { SidebarItem } from './sidebar.model';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { displayedAppVersion } from '@core/config/app-config.helpers';
 import { AppConfigService } from '@core/config/app-config.service';
 import { IconComponent } from '../../atoms/icon/icon.component';
 import { TranslocoModule } from '@jsverse/transloco';
@@ -43,11 +44,8 @@ export class SidebarComponent implements OnInit {
   private readonly bodyTag = signal<HTMLBodyElement | null>(null);
   public expandedStatus = signal<boolean>(this.getInitialExpandedStatus());
   private readonly appConfigService = inject(AppConfigService);
-  /** Version shown in the sidebar header; `0.0.00` when the build placeholder was not substituted. */
-  public appVersion = computed<string>(() => {
-    const version = this.appConfigService.appVersion();
-    return version.includes('VERSION') ? '0.0.00' : version;
-  });
+  /** Version shown in the sidebar header. */
+  public appVersion = computed<string>(() => displayedAppVersion(this.appConfigService.appVersion()));
   public appLogoRoot = signal<string>('in-app-logo/');
 
   sidebarClass = computed(() => {
