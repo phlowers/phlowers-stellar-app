@@ -1,7 +1,6 @@
 {
   "routes": {
-    "login": "Identifiant",
-    "admin": "Admin"
+    "login": "Identifiant"
   },
   "common": {
     "actions-label": "Actions",
@@ -142,6 +141,7 @@
     "tools-label": "Outils",
     "uncertainty-cable-temperature-label": "Incertitude température du câble",
     "validate": "Valider",
+    "version-update-label": "Version / MAJ",
     "vertical-angle-right-support-label": "Angle vertical de l'appareil à l'accr. câble du support de droite",
     "view": "Consulter",
     "wind-minus-label": "Vent -",
@@ -344,7 +344,7 @@
     "col-value": "Valeur",
     "build-hash": "Hash du build",
     "build-datetime": "Date et heure du build",
-    "build-version": "Version de Stellar",
+    "build-version": "Version de {{ appName }}",
     "offline-status": "Mode hors ligne",
     "pending-version": "Version en attente",
     "no-pending-version": "Aucune",
@@ -357,8 +357,8 @@
     "refusal": {
       "save-data": "Économiseur de données activé"
     },
-    "activate-python-logs": "Activer les logs Python",
-    "danger-zone": "Zone Danger",
+    "activate-python-logs": "Logs Python",
+    "danger-zone": "Actions irréversibles",
     "delete-all-studies": "Supprimer toutes les études",
     "reset-database": "Réinitialiser la base de données",
     "reset-app-without-db": "Réinitialiser l'application sans réinitialiser la base de données",
@@ -376,7 +376,25 @@
     "python-logs-activated-detail": "Les logs Python sont activés",
     "python-logs-deactivated-detail": "Les logs Python sont désactivés",
     "debug-logs-on": "Activé",
-    "debug-logs-off": "Désactivé"
+    "debug-logs-off": "Désactivé",
+    "last-check": "Dernière vérification",
+    "last-check-format": "dd/MM/yyyy 'à' HH'h'mm",
+    "version-status": {
+      "up-to-date": "À jour",
+      "ready-to-restart": "Prête au redémarrage",
+      "downloading": "Une nouvelle version est en cours de téléchargement",
+      "waiting-network": "Une nouvelle version est disponible, en attente du réseau ou d'un réseau plus rapide",
+      "unverifiable": "Vérification impossible"
+    },
+    "settings-title": "Paramètres administrateur",
+    "settings-warning": "N'utilisez ces options qu'à la demande de l'équipe support. Certaines actions suppriment des données de façon définitive.",
+    "diagnostic": "Diagnostic",
+    "python-logs-description": "Enregistre des journaux détaillés pour analyser un problème.",
+    "delete-studies-description": "Efface toutes les études enregistrées sur ce poste. Action irréversible.",
+    "delete-studies-button": "Supprimer les études",
+    "reset-database-description": "Vide la base de données locale. Toutes les données enregistrées sur ce poste sont perdues.",
+    "reset-database-button": "Réinitialiser la base",
+    "reset-app-description": "Remet l'application dans son état initial. La base de données est conservée."
   },
   "shared": {
     "catalog-import-progress": {
@@ -400,7 +418,6 @@
       "load-error": "L'outil n'a pas pu être chargé."
     },
     "logged-layout": {
-      "version-maj": "Version / MAJ",
       "ver-maj": "Ver.MAJ"
     },
     "not-found": {
@@ -421,7 +438,7 @@
       "update-deferred-network": "Mise à jour reportée : la connexion ne permet pas de la télécharger maintenant (réseau lent ou non mesurable, ou économiseur de données activé), elle sera téléchargée plus tard.",
       "check-started": "Vérification des mises à jour : si une mise à jour est disponible, elle sera téléchargée en arrière-plan.",
       "update-waiting-summary": "Mise à jour téléchargée.",
-      "update-waiting-detail": "La mise à jour sera appliquée au prochain démarrage de l'application : fermer toutes les fenêtres de l'application, puis relancer l'application.",
+      "update-waiting-detail": "La mise à jour sera appliquée au prochain démarrage de l'application : fermer toutes les fenêtres de {{ appName }}, puis relancer l'application.",
       "storage-insufficient-detail": "Espace de stockage insuffisant pour télécharger la mise à jour : libérez de l'espace sur l'appareil."
     },
     "obstacle-form-service": {
@@ -1201,7 +1218,7 @@
     "forest-trenches": {
       "title": "Tranchées forestières",
       "export-invalid-data": "Export impossible : les résultats des tranchées forestières sont absents ou incomplets",
-      "missing-configuration": "La configuration des tranchées forestières est absente du catalogue des obstacles. Fermez les autres onglets Stellar, puis rechargez l'application pour mettre à jour les catalogues.",
+      "missing-configuration": "La configuration des tranchées forestières est absente du catalogue des obstacles. Fermez les autres onglets {{ appName }}, puis rechargez l'application pour mettre à jour les catalogues.",
       "span-information": "Informations sur les portées",
       "first-support": "Support de départ",
       "last-support": "Support d'arrivée",

@@ -53,10 +53,10 @@ export class LoggedLayoutComponent {
         },
         {
           id: 'sideB-usrPref',
-          label: this.translocoService.translate('shared.logged-layout.version-maj'),
+          label: this.translocoService.translate('common.version-update-label'),
           shortLabel: this.translocoService.translate('shared.logged-layout.ver-maj'),
           route: '/admin',
-          icon: 'account_circle'
+          icon: 'settings'
         }
       ]
     };

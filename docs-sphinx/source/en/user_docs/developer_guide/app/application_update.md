@@ -40,8 +40,8 @@ sequenceDiagram
    only) before registering `/service-worker.js` with `workbox-window`. Otherwise the existing registration is reused.
 3. The browser looks for a new `/service-worker.js` on navigations. `AppUpdateService.checkForUpdate()` also asks for
    a check when `navigator.connection` changes, when the browser comes back online and every 30 minutes
-   (`UPDATE_CHECK_INTERVAL_MS`), provided the network and storage rules allow it. The admin page has a
-   "Check for updates" button.
+   (`UPDATE_CHECK_INTERVAL_MS`), provided the network and storage rules allow it. The "Version / MAJ"
+   page has a "Check for updates" button.
 4. A new version is identified by its bytes: the service worker embeds the precache manifest (URL, revision,
    integrity, size). Two builds of the same commit produce identical files (see Build below): redeploying the same
    commit, e.g. the daily dev deployment, downloads nothing and shows nothing.
@@ -97,10 +97,29 @@ the space back. The page shows "Not enough storage space" once per start.
   A network failure or a 5-second timeout switches the card to "No connection"; a browser `offline` event does so
   immediately. Any HTTP response, including an authentication or server error, proves network reachability:
   API health is tracked separately. Cached offline-mode readiness is preserved.
-- Admin page: running version and its build date (read from `/version.json`, network only), offline state, measured
-  downlink and threshold, storage usage and quota, last refusal, "Check for updates" button. "Reset application"
-  unregisters the service worker and deletes all application caches (precache, catalogs and documentation content);
-  IndexedDB is kept.
+- "Version / MAJ" page (`/admin`, footer of the side menu):
+  - application name (`APP_NAME` at build time) and version (`appVersion` of `assets/config/app-config.json` when
+    set, else `package.json`), with the version status tag described below;
+  - "Check for updates" button, hidden while offline, and the date of the last successful check, manual or automatic
+    (kept across restarts). When the network rule refuses a click, the button is disabled and an error message says
+    why, until a later check is allowed or the page is reopened;
+  - build hash and date (read from `/version.json`, network only), offline state, waiting version, measured downlink
+    and threshold, storage usage and quota, last refusal;
+  - "Administrator settings", closed by default: Python logs, deletion of the studies, database reset and application
+    reset. The application reset unregisters the service worker and deletes all application caches (precache,
+    catalogs and documentation content); IndexedDB is kept. Each of the three reports success only once done.
+
+### Version status tag
+
+The first matching line wins; no tag is shown until a check has answered.
+
+| Tag | Condition |
+|---|---|
+| Ready to restart (blue) | A newer version is downloaded and waits |
+| A new version is available, waiting for network or faster network (orange) | The download of a newer version was refused by the network rule, or stopped because the connection was lost |
+| A new version is downloading (green) | A newer version is being installed |
+| Check impossible (grey) | Offline, server unreachable, download failed (e.g. not enough storage) or no service worker (`ng serve`) |
+| Up to date (green) | The last check found nothing newer |
 
 ## What the service worker serves
 
@@ -159,7 +178,7 @@ they are precached like any other file.
 - DevTools > Application > Cache storage: `workbox-precache-v2-<origin>`, `stellar-catalogs-v1` and `stellar-documentation-content-v1`. A remaining
   `app-assets*` cache means the Workbox version has not been activated yet on this workstation.
 - DevTools > Application > Storage: usage and quota.
-- Admin page: see User interface above.
+- "Version / MAJ" page: see User interface above.
 
 ## Operations
 
@@ -207,7 +226,7 @@ Edit `BACKGROUND_DOWNLOAD_MIN_DOWNLINK_MBPS` (`network-rule.constantes.ts`) or `
 - No per-file timeout: a file that never answers keeps the installation pending until the browser gives up. The
   active version stays intact and the next check retries.
 - Deleting the caches alone, without unregistering the service worker, does not rebuild the whole precache: files
-  are only cached again when requested. Clearing the site data (or "Reset application" on the admin page) reinstalls
+  are only cached again when requested. Clearing the site data (or "Reset the application" on the "Version / MAJ" page) reinstalls
   everything at the next start.
 - No previous version is kept locally for a rollback, and there is no button to force an update.
 

@@ -13,6 +13,9 @@ export const APP_UPDATE_ENABLED = new InjectionToken<boolean>('APP_UPDATE_ENABLE
 /** Periodic update check while the app stays open. */
 export const UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
 
+/** `localStorage` key of the last successful update check, as an RFC 9557 date-time. */
+export const LAST_SUCCESSFUL_CHECK_STORAGE_KEY = 'lastSuccessfulUpdateCheck';
+
 export const VERSION_FILE_URL = '/version.json';
 export const VERSION_FILE_TIMEOUT_MS = 5000;
 

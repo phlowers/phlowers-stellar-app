@@ -42,8 +42,8 @@ sequenceDiagram
    réutilisé.
 3. Le navigateur cherche un nouveau `/service-worker.js` lors des navigations. `AppUpdateService.checkForUpdate()`
    demande aussi une vérification quand `navigator.connection` change, quand le navigateur revient en ligne et toutes
-   les 30 minutes (`UPDATE_CHECK_INTERVAL_MS`), si les règles réseau et d'espace l'autorisent. La page admin propose
-   un bouton « Vérifier les mises à jour ».
+   les 30 minutes (`UPDATE_CHECK_INTERVAL_MS`), si les règles réseau et d'espace l'autorisent. La page
+   « Version / MAJ » propose un bouton « Vérifier les mises à jour ».
 4. Une nouvelle version est identifiée par ses octets : le service worker embarque le manifeste de précache (URL,
    révision, intégrité, taille). Deux builds du même commit produisent des fichiers identiques (voir Build
    ci-dessous) : redéployer le même commit, par exemple lors du déploiement quotidien de dev, ne télécharge rien et
@@ -104,10 +104,31 @@ pour rendre l'espace. La page affiche « Espace de stockage insuffisant » une f
   navigateur `offline` le fait immédiatement. Toute réponse HTTP, y compris une erreur d'authentification ou du
   serveur, confirme l'accès réseau : la disponibilité de l'API est suivie séparément.
   La disponibilité du mode hors ligne en cache est conservée.
-- Page admin : version en cours et sa date de build (lue dans `/version.json`, réseau uniquement), état hors ligne,
-  débit mesuré et seuil, usage et quota de stockage, dernier refus, bouton « Vérifier les mises à jour ».
-  « Réinitialiser l'application » désenregistre le service worker et supprime tous les caches de l'application
-  (précache, catalogues et contenu documentaire) ; IndexedDB est conservée.
+- Page « Version / MAJ » (`/admin`, pied du menu latéral) :
+  - nom de l'application (`APP_NAME` au build) et version (`appVersion` de `assets/config/app-config.json` s'il est
+    renseigné, sinon celle de `package.json`), avec l'étiquette d'état de version décrite ci-dessous ;
+  - bouton « Vérifier les mises à jour », masqué hors ligne, et date de la dernière vérification réussie, manuelle ou
+    automatique (conservée entre les redémarrages). Quand la règle réseau refuse un clic, le bouton est désactivé et
+    un message d'erreur l'explique, jusqu'à ce qu'une vérification ultérieure soit autorisée ou que la page soit
+    rouverte ;
+  - hash et date de build (lue dans `/version.json`, réseau uniquement), état hors ligne, version en attente, débit
+    mesuré et seuil, usage et quota de stockage, dernier refus ;
+  - « Paramètres administrateur », fermés par défaut : logs Python, suppression des études, réinitialisation de la
+    base de données et de l'application. La réinitialisation de l'application désenregistre le service worker et
+    supprime tous les caches de l'application (précache, catalogues et contenu documentaire) ; IndexedDB est
+    conservée. Chacune des trois actions n'annonce son succès qu'une fois terminée.
+
+### Étiquette d'état de version
+
+La première ligne qui correspond l'emporte ; aucune étiquette n'est affichée tant qu'aucune vérification n'a répondu.
+
+| Étiquette | Condition |
+|---|---|
+| Prête au redémarrage (bleue) | Une version plus récente est téléchargée et attend |
+| Une nouvelle version est disponible, en attente du réseau ou d'un réseau plus rapide (orange) | Le téléchargement d'une version plus récente a été refusé par la règle réseau, ou interrompu par la perte de connexion |
+| Une nouvelle version est en cours de téléchargement (verte) | Une version plus récente est en cours d'installation |
+| Vérification impossible (grise) | Hors ligne, serveur injoignable, téléchargement en échec (espace insuffisant par exemple) ou pas de service worker (`ng serve`) |
+| À jour (verte) | La dernière vérification n'a rien trouvé de plus récent |
 
 ## Ce que sert le service worker
 
@@ -167,7 +188,7 @@ ils sont précachés comme n'importe quel autre fichier.
 - DevTools > Application > Cache storage : `workbox-precache-v2-<origine>`, `stellar-catalogs-v1` et `stellar-documentation-content-v1`. Un cache
   `app-assets*` restant signifie que la version Workbox n'est pas encore activée sur ce poste.
 - DevTools > Application > Storage : usage et quota.
-- Page admin : voir Interface utilisateur ci-dessus.
+- Page « Version / MAJ » : voir Interface utilisateur ci-dessus.
 
 ## Exploitation
 
@@ -219,7 +240,7 @@ Modifiez `BACKGROUND_DOWNLOAD_MIN_DOWNLINK_MBPS` (`network-rule.constantes.ts`) 
   navigateur abandonne. La version active reste intacte et la vérification suivante réessaie.
 - Supprimer seulement les caches, sans désenregistrer le service worker, ne reconstruit pas tout le précache : les
   fichiers ne sont remis en cache que lorsqu'ils sont demandés. Effacer les données du site (ou « Réinitialiser
-  l'application » dans la page admin) réinstalle tout au prochain démarrage.
+  l'application » dans la page « Version / MAJ ») réinstalle tout au prochain démarrage.
 - Aucune version précédente n'est conservée localement pour un retour arrière, et aucun bouton ne force une mise à
   jour.
 

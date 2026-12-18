@@ -1,7 +1,6 @@
 {
   "routes": {
-    "login": "Login",
-    "admin": "Admin"
+    "login": "Login"
   },
   "common": {
     "actions-label": "Actions",
@@ -142,6 +141,7 @@
     "tools-label": "Tools",
     "uncertainty-cable-temperature-label": "Uncertainty cable temperature",
     "validate": "Validate",
+    "version-update-label": "Version / MAJ",
     "vertical-angle-right-support-label": "Vertical angle from device to cable attach. of right support",
     "view": "View",
     "wind-minus-label": "Wind -",
@@ -344,7 +344,7 @@
     "col-value": "Value",
     "build-hash": "Build Hash",
     "build-datetime": "Build datetime",
-    "build-version": "Stellar version",
+    "build-version": "{{ appName }} version",
     "offline-status": "Offline mode",
     "pending-version": "Pending version",
     "no-pending-version": "None",
@@ -357,8 +357,8 @@
     "refusal": {
       "save-data": "Data saver enabled"
     },
-    "activate-python-logs": "Activate Python logs",
-    "danger-zone": "Danger zone",
+    "activate-python-logs": "Python logs",
+    "danger-zone": "Irreversible actions",
     "delete-all-studies": "Delete all studies",
     "reset-database": "Reset database",
     "reset-app-without-db": "Reset the app without resetting the database",
@@ -376,7 +376,25 @@
     "python-logs-activated-detail": "The python logs have been activated",
     "python-logs-deactivated-detail": "The python logs have been deactivated",
     "debug-logs-on": "Enabled",
-    "debug-logs-off": "Disabled"
+    "debug-logs-off": "Disabled",
+    "last-check": "Last check",
+    "last-check-format": "dd/MM/yyyy 'at' HH:mm",
+    "version-status": {
+      "up-to-date": "Up to date",
+      "ready-to-restart": "Ready to restart",
+      "downloading": "A new version is downloading",
+      "waiting-network": "A new version is available, waiting for network or faster network",
+      "unverifiable": "Check impossible"
+    },
+    "settings-title": "Administrator settings",
+    "settings-warning": "Only use these options when the support team asks you to. Some actions permanently delete data.",
+    "diagnostic": "Diagnostics",
+    "python-logs-description": "Records detailed logs to analyse a problem.",
+    "delete-studies-description": "Erases all the studies saved on this device. This cannot be undone.",
+    "delete-studies-button": "Delete the studies",
+    "reset-database-description": "Empties the local database. All the data saved on this device is lost.",
+    "reset-database-button": "Reset the database",
+    "reset-app-description": "Restores the application to its initial state. The database is kept."
   },
   "shared": {
     "catalog-import-progress": {
@@ -400,7 +418,6 @@
       "load-error": "The tool could not be loaded."
     },
     "logged-layout": {
-      "version-maj": "Version / MAJ",
       "ver-maj": "Ver.MAJ"
     },
     "not-found": {
@@ -421,7 +438,7 @@
       "update-deferred-network": "Update postponed: the connection does not allow downloading it now (slow or unmeasurable network, or data saver enabled), it will be downloaded later.",
       "check-started": "Checking for updates: a new version will be downloaded in the background.",
       "update-waiting-summary": "Update downloaded",
-      "update-waiting-detail": "It will be applied the next time the application starts (close every Stellar window, then reopen it).",
+      "update-waiting-detail": "It will be applied the next time the application starts (close every {{ appName }} window, then reopen it).",
       "storage-insufficient-detail": "Not enough storage space to download the update: free up space on this device."
     },
     "obstacle-form-service": {
@@ -1201,7 +1218,7 @@
     "forest-trenches": {
       "title": "Forest trenches",
       "export-invalid-data": "Export failed: the forest trenches results are missing or incomplete",
-      "missing-configuration": "Forest trenches configuration is missing from the obstacle catalog. Close every other Stellar tab, then reload the application to update the catalogs.",
+      "missing-configuration": "Forest trenches configuration is missing from the obstacle catalog. Close every other {{ appName }} tab, then reload the application to update the catalogs.",
       "span-information": "Span information",
       "first-support": "First support",
       "last-support": "Last support",

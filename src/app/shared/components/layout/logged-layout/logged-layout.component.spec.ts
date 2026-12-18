@@ -42,7 +42,7 @@ describe('LoggedLayoutComponent', () => {
               'common.documentation-label': 'Documentation',
               'common.documentation-short-label': 'Docs',
               'shared.logged-layout.ver-maj': 'Ver.MAJ',
-              'shared.logged-layout.version-maj': 'Version / MAJ'
+              'common.version-update-label': 'Version / MAJ'
             }
           },
           translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
@@ -119,6 +119,14 @@ describe('LoggedLayoutComponent', () => {
     expect(toolsItem?.label).toBe('Tools');
     expect(toolsItem?.route).toBe('/tools');
     expect(toolsItem?.icon).toBe('build');
+  });
+
+  it('should include the version and update entry with the gear icon routing to /admin', () => {
+    const versionItem = component.sideBarNav().footer.find((item) => item.id === 'sideB-usrPref');
+
+    expect(versionItem?.label).toBe('Version / MAJ');
+    expect(versionItem?.route).toBe('/admin');
+    expect(versionItem?.icon).toBe('settings');
   });
 
   it('should put the documentation in the footer as an internal link, not in the main links', () => {

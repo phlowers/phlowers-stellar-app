@@ -9,6 +9,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
 import { Section } from '@shared/domain';
+import { environment } from '@src/environments/environment';
 import { StorageService } from '@services/storage/storage.service';
 import { PlotService } from '@services/plot/plot.service';
 import { PlotSpanService } from '@services/plot/plot-span.service';
@@ -47,7 +48,8 @@ describe('ForestTrenchesComponent', () => {
 
   async function createComponent(
     initialSection = makeSection(),
-    configOverride: Record<string, unknown> | null = {}
+    configOverride: Record<string, unknown> | null = {},
+    translations: Record<string, string> = {}
   ): Promise<void> {
     section = initialSection;
     sectionSignal = signal(section);
@@ -72,7 +74,7 @@ describe('ForestTrenchesComponent', () => {
       imports: [
         ForestTrenchesComponent,
         TranslocoTestingModule.forRoot({
-          langs: { en: {} },
+          langs: { en: translations },
           translocoConfig: { availableLangs: ['en'], defaultLang: 'en' }
         })
       ],
@@ -244,6 +246,26 @@ describe('ForestTrenchesComponent', () => {
     expect(logger.warn).toHaveBeenCalledTimes(1);
     await component.calculate();
     expect(workerPython.runTask).not.toHaveBeenCalled();
+  });
+
+  describe('application name in the missing configuration message', () => {
+    const translations = { 'studio.forest-trenches.missing-configuration': 'Close every other {{ appName }} tab' };
+    const expected = `Close every other ${environment.appName} tab`;
+
+    it('is shown in the alert when the config row is absent', async () => {
+      await createComponent(makeSection(), null, translations);
+
+      expect(getByTestId('forest-trenches-missing-configuration')?.textContent?.trim()).toBe(expected);
+    });
+
+    it('is part of the calculation error when a selected rule is not described', async () => {
+      await createComponent(makeSection(), { floor_obstacle_distances: [] }, translations);
+      component.form.controls.selectedRules.setValue(['RULE_1']);
+
+      await component.calculate();
+
+      expect(component.calculationError()).toBe(expected);
+    });
   });
 
   it('shows the missing configuration error when the config row is absent', async () => {

@@ -4,12 +4,14 @@ import { TranslocoService } from '@jsverse/transloco';
 import { AuthService } from '@services/auth/auth.service';
 import { LoggerService } from '@services/logger/logger.service';
 import { NotificationService } from '@services/notification/notification.service';
+import { nowRfc9557 } from '@shared/helpers/date-time.helpers';
 import { environment } from '@src/environments/environment';
 import { filter, firstValueFrom } from 'rxjs';
 import { Workbox } from 'workbox-window';
 import {
   APP_UPDATE_I18N,
   APP_UPDATE_LOG_PREFIX,
+  LAST_SUCCESSFUL_CHECK_STORAGE_KEY,
   SERVICE_WORKER_URL,
   UPDATE_CHECK_INTERVAL_MS,
   VERSION_FILE_TIMEOUT_MS,
@@ -21,13 +23,15 @@ import {
   isSwInstallRefusedMessage,
   isSwLogMessage,
   stateAfterRefusal,
-  stateFromRegistration
+  stateFromRegistration,
+  updateDownloadAfterRefusal
 } from './app-update.helpers';
 import {
   AppUpdateState,
   RunningVersion,
   UpdateCheckDecision,
   UpdateDiagnostics,
+  UpdateDownloadStatus,
   VersionFile
 } from './app-update.interfaces';
 import { BACKGROUND_DOWNLOAD_MIN_DOWNLINK_MBPS, THROUGHPUT_MEASUREMENT_REUSE_MS } from './network-rule.constantes';
@@ -60,6 +64,15 @@ export class AppUpdateService {
     gitHash: environment.gitHash,
     buildDateUtc: null
   });
+
+  /** Download of a newer version, shown by the version status tag. */
+  readonly updateDownload = signal<UpdateDownloadStatus>('none');
+  /** Whether the last attempted check got an answer from the server; null until one is attempted. */
+  readonly lastCheckSucceeded = signal<boolean | null>(null);
+  /** Date of the last successful check, manual or automatic, kept across restarts (RFC 9557). */
+  readonly lastSuccessfulCheck = signal<string | null>(localStorage.getItem(LAST_SUCCESSFUL_CHECK_STORAGE_KEY));
+  /** Whether the network rule prevented the last check from running. */
+  readonly checkDeferredByNetwork = signal(false);
 
   private workbox: Workbox | null = null;
   private reRegistration: Promise<void> | null = null;
@@ -106,6 +119,7 @@ export class AppUpdateService {
    * Asks the browser to look for a new version when the network and storage rules allow it.
    *
    * @returns the decision; the update itself is downloaded and verified in the background by the service worker.
+   * An allowed check can still fail (server unreachable, no service worker): read `lastCheckSucceeded`.
    */
   async checkForUpdate(): Promise<UpdateCheckDecision> {
     const measuredMbps = await this.measureNetwork(false);
@@ -118,30 +132,43 @@ export class AppUpdateService {
         `measured ${measuredLabel} ` +
         `(minimum ${BACKGROUND_DOWNLOAD_MIN_DOWNLINK_MBPS} Mbps)`
     );
+    this.checkDeferredByNetwork.set(decision.reason === 'deferred-network');
     if (!decision.allowed) {
+      // A slow network leaves the last outcome as is: the page reports it next to the check button.
+      if (decision.reason === 'storage-insufficient') {
+        this.lastCheckSucceeded.set(false);
+      }
       this.logger.info(`${APP_UPDATE_LOG_PREFIX} update check deferred (${decision.reason})`);
       return decision;
     }
     this.logger.info(`${APP_UPDATE_LOG_PREFIX} update check allowed: checking for a new version`);
+    let succeeded = false;
     if (this.workbox) {
       try {
         // A refused first install makes the browser drop the registration, leaving this.workbox stale.
-        if (await navigator.serviceWorker.getRegistration()) {
+        const registration = await navigator.serviceWorker.getRegistration();
+        if (registration) {
           await this.workbox.update();
+          // Nothing to install: a version reported earlier is no longer published.
+          if (!registration.installing && !registration.waiting) {
+            this.updateDownload.set('none');
+          }
         } else {
           this.logger.info(`${APP_UPDATE_LOG_PREFIX} registration dropped by the browser: registering again`);
           await this.reRegister();
         }
+        succeeded = true;
         this.logger.info(`${APP_UPDATE_LOG_PREFIX} update check finished`);
       } catch (error: unknown) {
         this.logger.warn(`${APP_UPDATE_LOG_PREFIX} update check failed`, error);
       }
     }
+    this.recordCheckOutcome(succeeded);
     return decision;
   }
 
   /**
-   * Current network and storage measurements (admin page).
+   * Current network and storage measurements ("Version / MAJ" page).
    *
    * @remarks
    * The network value is the one the update rule uses (best of the browser estimate and the measured throughput),
@@ -158,6 +185,33 @@ export class AppUpdateService {
       usageBytes: estimate?.usage ?? null,
       quotaBytes: estimate?.quota ?? null
     };
+  }
+
+  private recordCheckOutcome(succeeded: boolean): void {
+    this.lastCheckSucceeded.set(succeeded);
+    if (!succeeded) {
+      return;
+    }
+    const now = nowRfc9557();
+    this.lastSuccessfulCheck.set(now);
+    localStorage.setItem(LAST_SUCCESSFUL_CHECK_STORAGE_KEY, now);
+  }
+
+  /** Follows the installation of a newer version, i.e. one installing next to an active one. */
+  private watchUpdate(registration: ServiceWorkerRegistration): void {
+    const worker = registration.installing;
+    if (!worker || !registration.active) {
+      return;
+    }
+    this.updateDownload.set('downloading');
+    worker.addEventListener('statechange', () => {
+      // Workbox does not report a worker which was already installing when the page registered.
+      if (worker.state === 'installed') {
+        this.onUpdateWaiting();
+      } else if (worker.state === 'redundant' && this.updateDownload() === 'downloading') {
+        this.updateDownload.set(navigator.onLine ? 'failed' : 'waiting-network');
+      }
+    });
   }
 
   private reRegister(): Promise<void> {
@@ -200,7 +254,11 @@ export class AppUpdateService {
     if (this.state() !== 'update-waiting') {
       this.state.set(stateFromRegistration(registration));
     }
+    if (registration) {
+      this.watchUpdate(registration);
+    }
     registration?.addEventListener('updatefound', () => {
+      this.watchUpdate(registration);
       if (registration.active) {
         this.logger.info(`${APP_UPDATE_LOG_PREFIX} new version available`);
         void this.logAvailableVersion();
@@ -229,13 +287,14 @@ export class AppUpdateService {
 
   private onUpdateWaiting(): void {
     this.state.set('update-waiting');
-    this.logger.info(`${APP_UPDATE_LOG_PREFIX} update downloaded: waiting for restart (close every window of the app)`);
+    this.updateDownload.set('none');
     if (this.waitingNotified) {
       return;
     }
     this.waitingNotified = true;
+    this.logger.info(`${APP_UPDATE_LOG_PREFIX} update downloaded: waiting for restart (close every window of the app)`);
     this.notificationService.info(
-      this.translocoService.translate(APP_UPDATE_I18N.updateWaitingDetail),
+      this.translocoService.translate(APP_UPDATE_I18N.updateWaitingDetail, { appName: environment.appName }),
       this.translocoService.translate(APP_UPDATE_I18N.updateWaitingSummary)
     );
   }
@@ -254,6 +313,10 @@ export class AppUpdateService {
         `required ${data.requiredBytes ?? 'n/a'} bytes, free ${data.freeBytes ?? 'n/a'} bytes)`
     );
     this.state.set(stateAfterRefusal(this.state(), data));
+    // An installed app keeps its state when refused: what was refused is a newer version.
+    if (this.state() === 'ready-offline' || this.state() === 'update-waiting') {
+      this.updateDownload.set(updateDownloadAfterRefusal(data.reason));
+    }
     if (data.reason === 'storage-insufficient' && !this.storageNotified) {
       this.storageNotified = true;
       this.notificationService.warning(

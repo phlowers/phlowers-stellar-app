@@ -8,22 +8,21 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { AdminComponent } from './admin';
 import { AppUpdateService } from '@services/app-update/app-update.service';
-import { AppUpdateState } from '@services/app-update/app-update.interfaces';
+import { AppUpdateState, UpdateDownloadStatus } from '@services/app-update/app-update.interfaces';
 import { SwInstallRefusedMessage } from '@services/app-update/sw-messages.interfaces';
 import { NotificationService } from '@services/notification/notification.service';
 import { StudiesService } from '@services/studies/studies.service';
 import { StorageService } from '@services/storage/storage.service';
 import { ConfirmationService } from 'primeng/api';
 import { BehaviorSubject, Subject } from 'rxjs';
-import { ToastModule } from 'primeng/toast';
-import { CardComponent } from '@shared/components/atoms/card/card.component';
-import { TableModule } from 'primeng/table';
-import { ButtonModule } from 'primeng/button';
-import { FormsModule } from '@angular/forms';
-import { CommonModule, DatePipe } from '@angular/common';
-import { ButtonComponent } from '@shared/components/atoms/button/button.component';
+import { DatePipe } from '@angular/common';
+import { AppConfigService } from '@core/config/app-config.service';
+import { environment } from '@src/environments/environment';
+import { VERSION_STATUS_TAGS } from './admin.constantes';
 import { OnlineService } from '@services/online/online.service';
 import { WINDOW } from '@core/tokens/window.token';
+import { LoggerService } from '@services/logger/logger.service';
+import { parseRfc9557 } from '@shared/helpers/date-time.helpers';
 
 import { TranslocoTestingModule } from '@jsverse/transloco';
 describe('AdminComponent', () => {
@@ -35,6 +34,10 @@ describe('AdminComponent', () => {
     runningVersion: ReturnType<typeof signal<{ version: string; gitHash: string; buildDateUtc: string | null }>>;
     checkForUpdate: ReturnType<typeof vi.fn>;
     readDiagnostics: ReturnType<typeof vi.fn>;
+    updateDownload: ReturnType<typeof signal<UpdateDownloadStatus>>;
+    lastCheckSucceeded: ReturnType<typeof signal<boolean | null>>;
+    lastSuccessfulCheck: ReturnType<typeof signal<string | null>>;
+    checkDeferredByNetwork: ReturnType<typeof signal<boolean>>;
   };
   let notificationMock: {
     success: ReturnType<typeof vi.fn>;
@@ -46,9 +49,11 @@ describe('AdminComponent', () => {
   let confirmationServiceMock: vi.Mocked<ConfirmationService>;
   let onlineServiceMock: vi.Mocked<OnlineService>;
   let locationAssignMock: ReturnType<typeof vi.fn>;
+  let loggerMock: { error: ReturnType<typeof vi.fn>; warn: ReturnType<typeof vi.fn> };
   let windowMock: Partial<Window>;
 
   const MB = 1024 * 1024;
+  const LAST_CHECK_FORMAT = "dd/MM/yyyy 'at' HH:mm";
   const getByTestId = (testId: string): HTMLElement | null =>
     fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
 
@@ -60,7 +65,11 @@ describe('AdminComponent', () => {
       checkForUpdate: vi.fn().mockResolvedValue({ allowed: true, reason: null }),
       readDiagnostics: vi
         .fn()
-        .mockResolvedValue({ downlinkMbps: 8, thresholdMbps: 5, usageBytes: 10 * MB, quotaBytes: 100 * MB })
+        .mockResolvedValue({ downlinkMbps: 8, thresholdMbps: 5, usageBytes: 10 * MB, quotaBytes: 100 * MB }),
+      updateDownload: signal<UpdateDownloadStatus>('none'),
+      lastCheckSucceeded: signal<boolean | null>(true),
+      lastSuccessfulCheck: signal<string | null>(null),
+      checkDeferredByNetwork: signal(false)
     };
     notificationMock = { success: vi.fn(), info: vi.fn(), error: vi.fn() };
 
@@ -86,24 +95,18 @@ describe('AdminComponent', () => {
       online$: new BehaviorSubject<boolean>(true)
     } as unknown as vi.Mocked<OnlineService>;
 
+    loggerMock = { error: vi.fn(), warn: vi.fn() };
     locationAssignMock = vi.fn();
     windowMock = { location: { assign: locationAssignMock } as unknown as Location };
 
     await TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
-          langs: { en: {} },
+          langs: { en: { 'admin.last-check-format': LAST_CHECK_FORMAT } },
           translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
           preloadLangs: true
         }),
-        AdminComponent,
-        ToastModule,
-        CardComponent,
-        TableModule,
-        ButtonModule,
-        FormsModule,
-        CommonModule,
-        ButtonComponent
+        AdminComponent
       ],
       providers: [
         { provide: AppUpdateService, useValue: appUpdateMock },
@@ -112,7 +115,9 @@ describe('AdminComponent', () => {
         { provide: StorageService, useValue: storageServiceMock },
         { provide: ConfirmationService, useValue: confirmationServiceMock },
         { provide: OnlineService, useValue: onlineServiceMock },
-        { provide: WINDOW, useValue: windowMock }
+        { provide: WINDOW, useValue: windowMock },
+        { provide: LoggerService, useValue: loggerMock },
+        { provide: AppConfigService, useValue: { appVersion: signal('01.03.00') } }
       ]
     })
       .overrideComponent(AdminComponent, {
@@ -158,15 +163,15 @@ describe('AdminComponent', () => {
       });
     });
 
-    it('should delete all studies when confirmed', () => {
+    it('should delete all studies when confirmed', async () => {
       component.deleteAllStudies();
 
       // Get the accept callback from the confirmation call
       const confirmCall = confirmationServiceMock.confirm.mock.calls[0][0];
-      const acceptCallback = confirmCall.accept as () => void;
+      const acceptCallback = confirmCall.accept as () => Promise<boolean>;
 
       // Execute the accept callback
-      acceptCallback();
+      await acceptCallback();
 
       expect(studiesServiceMock.deleteAllStudies).toHaveBeenCalled();
       expect(notificationMock.success).toHaveBeenCalledWith(
@@ -195,15 +200,15 @@ describe('AdminComponent', () => {
       });
     });
 
-    it('should reset database when confirmed', () => {
+    it('should reset database when confirmed', async () => {
       component.resetDatabase();
 
       // Get the accept callback from the confirmation call
       const confirmCall = confirmationServiceMock.confirm.mock.calls[0][0];
-      const acceptCallback = confirmCall.accept as () => void;
+      const acceptCallback = confirmCall.accept as () => Promise<boolean>;
 
       // Execute the accept callback
-      acceptCallback();
+      await acceptCallback();
 
       expect(storageServiceMock.resetDatabase).toHaveBeenCalled();
       expect(notificationMock.success).toHaveBeenCalledWith(
@@ -325,6 +330,184 @@ describe('AdminComponent', () => {
     });
   });
 
+  describe('deletion feedback', () => {
+    const accept = (): Promise<boolean> =>
+      (confirmationServiceMock.confirm.mock.calls[0][0].accept as () => Promise<boolean>)();
+
+    it.each([
+      ['delete-studies-btn', () => component.deleteAllStudies(), () => studiesServiceMock.deleteAllStudies],
+      ['reset-database-btn', () => component.resetDatabase(), () => storageServiceMock.resetDatabase]
+    ])('reports success only once %s is done, with every action disabled meanwhile', async (testId, ask, action) => {
+      let finish!: () => void;
+      action().mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+      fixture.detectChanges();
+
+      ask();
+      const done = accept();
+      fixture.detectChanges();
+
+      expect(notificationMock.success).not.toHaveBeenCalled();
+      expect(getByTestId(testId)!.classList).toContain('app-btn-loading');
+      for (const id of ['delete-studies-btn', 'reset-database-btn', 'reset-app-btn']) {
+        expect((getByTestId(id) as HTMLButtonElement).disabled).toBe(true);
+      }
+
+      finish();
+      await done;
+      fixture.detectChanges();
+
+      expect(notificationMock.success).toHaveBeenCalledTimes(1);
+      expect((getByTestId(testId) as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it.each([
+      ['the studies', () => component.deleteAllStudies(), () => studiesServiceMock.deleteAllStudies],
+      ['the database', () => component.resetDatabase(), () => storageServiceMock.resetDatabase]
+    ])('reports an error, and no success, when deleting %s fails', async (_case, ask, action) => {
+      action().mockRejectedValue(new Error('boom'));
+
+      ask();
+      await accept();
+
+      expect(notificationMock.success).not.toHaveBeenCalled();
+      expect(notificationMock.error).toHaveBeenCalledWith('shared.global-error-handler.unexpected-error');
+      expect(loggerMock.error).toHaveBeenCalledWith(expect.any(String), expect.any(Error));
+      expect(component.runningAction()).toBeNull();
+    });
+
+    it('does not reload the app when its reset fails', async () => {
+      Object.defineProperty(navigator, 'serviceWorker', {
+        value: { getRegistrations: vi.fn().mockRejectedValue(new Error('denied')) },
+        writable: true
+      });
+      vi.useFakeTimers();
+
+      component.resetApp();
+      await accept();
+
+      expect(notificationMock.error).toHaveBeenCalledWith('shared.global-error-handler.unexpected-error');
+      expect(vi.getTimerCount()).toBe(0);
+      vi.useRealTimers();
+    });
+  });
+
+  describe('version header', () => {
+    const status = (): string => getByTestId('version-status')!.textContent!.trim();
+
+    it('shows the application name with the configured version, in the header and in the table', () => {
+      fixture.detectChanges();
+
+      expect(getByTestId('app-name-version')?.textContent?.trim()).toBe(`${environment.appName} v.01.03.00`);
+      expect(getByTestId('admin-version')?.textContent?.trim()).toBe('01.03.00');
+    });
+
+    it.each<[keyof typeof VERSION_STATUS_TAGS, () => void]>([
+      ['up-to-date', () => undefined],
+      ['downloading', () => appUpdateMock.updateDownload.set('downloading')],
+      ['waiting-network', () => appUpdateMock.updateDownload.set('waiting-network')],
+      ['ready-to-restart', () => appUpdateMock.state.set('update-waiting')],
+      ['unverifiable', () => appUpdateMock.lastCheckSucceeded.set(false)]
+    ])('shows the %s tag', (key, arrange) => {
+      arrange();
+      fixture.detectChanges();
+
+      expect(status()).toContain(VERSION_STATUS_TAGS[key].labelKey);
+      expect(getByTestId('version-status')!.querySelector('app-icon')?.textContent?.trim()).toBe(
+        VERSION_STATUS_TAGS[key].icon
+      );
+    });
+
+    it('shows no tag before the first check has answered', () => {
+      appUpdateMock.lastCheckSucceeded.set(null);
+      fixture.detectChanges();
+
+      expect(status()).toBe('');
+    });
+
+    it('shows the date of the last successful check, which describes the check button, once there is one', () => {
+      fixture.detectChanges();
+      const button = getByTestId('check-app-version-btn')!;
+      expect(getByTestId('last-check')).toBeNull();
+      expect(button.getAttribute('aria-describedby')).toBeNull();
+
+      const raw = '2026-11-27T18:03:00.000+01:00[Europe/Paris]';
+      appUpdateMock.lastSuccessfulCheck.set(raw);
+      fixture.detectChanges();
+
+      const expected = new DatePipe('en-US').transform(parseRfc9557(raw), LAST_CHECK_FORMAT)!;
+      expect(getByTestId('last-check')?.textContent).toContain(expected);
+      expect(button.getAttribute('aria-describedby')).toBe(getByTestId('last-check')!.id);
+    });
+
+    it('disables the check button and explains why after a click on a slow network', async () => {
+      appUpdateMock.checkForUpdate.mockImplementation(async () => {
+        appUpdateMock.checkDeferredByNetwork.set(true);
+        return { allowed: false, reason: 'deferred-network' };
+      });
+      appUpdateMock.lastSuccessfulCheck.set('2026-11-27T18:03:00.000+01:00[Europe/Paris]');
+      fixture.detectChanges();
+
+      await component.checkForUpdates();
+      fixture.detectChanges();
+
+      const button = getByTestId('check-app-version-btn') as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      const [refusalId, lastCheckId] = button.getAttribute('aria-describedby')!.split(' ');
+      expect(fixture.nativeElement.querySelector(`#${refusalId}`)?.textContent).toContain(
+        'shared.app-update-service.update-deferred-network'
+      );
+      expect(lastCheckId).toBe(getByTestId('last-check')!.id);
+      expect(notificationMock.info).not.toHaveBeenCalled();
+
+      appUpdateMock.checkDeferredByNetwork.set(false);
+      fixture.detectChanges();
+
+      expect(button.disabled).toBe(false);
+      expect(button.getAttribute('aria-describedby')).toBe(lastCheckId);
+    });
+
+    it('leaves the button enabled when only an automatic check met a slow network', () => {
+      appUpdateMock.checkDeferredByNetwork.set(true);
+      fixture.detectChanges();
+
+      expect((getByTestId('check-app-version-btn') as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it('shows no "check started" toast when the server could not be reached', async () => {
+      appUpdateMock.lastCheckSucceeded.set(false);
+
+      await component.checkForUpdates();
+
+      expect(notificationMock.info).not.toHaveBeenCalled();
+    });
+
+    it('keeps the administrator settings closed when the page opens', () => {
+      fixture.detectChanges();
+
+      expect(getByTestId('admin-settings')!.hasAttribute('open')).toBe(false);
+    });
+
+    it('animates the opening and closing of the administrator settings', () => {
+      fixture.detectChanges();
+
+      expect(getByTestId('admin-settings')!.classList).toContain('collapsible-details');
+    });
+
+    it.each([
+      ['[data-testid="delete-studies-btn"]', 'admin.delete-studies-description'],
+      ['[data-testid="reset-database-btn"]', 'admin.reset-database-description'],
+      ['[data-testid="reset-app-btn"]', 'admin.reset-app-description'],
+      ['#activateDebugLogs', 'admin.python-logs-description']
+    ])('describes %s with the text next to it', async (selector, textKey) => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const id = fixture.nativeElement.querySelector(selector).getAttribute('aria-describedby');
+
+      expect(fixture.nativeElement.querySelector(`#${id}`)?.textContent?.trim()).toBe(textKey);
+    });
+  });
+
   describe('application version card', () => {
     it('never renders an apply/force update button', async () => {
       appUpdateMock.state.set('update-waiting');
@@ -404,15 +587,12 @@ describe('AdminComponent', () => {
       expect(component.checking()).toBe(false);
     });
 
-    it.each([
-      ['deferred-network', 'shared.app-update-service.update-deferred-network'],
-      ['storage-insufficient', 'shared.app-update-service.storage-insufficient-detail']
-    ])('reports a check deferred by the %s rule', async (reason, key) => {
-      appUpdateMock.checkForUpdate.mockResolvedValue({ allowed: false, reason });
+    it('reports a check deferred by the storage rule', async () => {
+      appUpdateMock.checkForUpdate.mockResolvedValue({ allowed: false, reason: 'storage-insufficient' });
 
       await component.checkForUpdates();
 
-      expect(notificationMock.info).toHaveBeenCalledWith(key);
+      expect(notificationMock.info).toHaveBeenCalledWith('shared.app-update-service.storage-insufficient-detail');
     });
   });
 
