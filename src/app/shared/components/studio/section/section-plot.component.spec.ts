@@ -275,8 +275,8 @@ describe('SectionPlotComponent', () => {
     isFreePositioningMode: isFreePositioningModeSignal,
     scalingFactors: signal({ x: 1, y: 1, z: 1, aspectMode: 'data' }),
     aspectRatio: signal({ x: 1, y: 1, z: 1 }),
-    refreshCamera: noopMock,
-    refreshZoom2d: noopMock,
+    refreshCamera: vi.fn(),
+    refreshZoom2d: vi.fn(),
     pendingCameraRestore: pendingCameraRestoreSignal,
     pendingZoom2dRestore: pendingZoom2dRestoreSignal
   };
