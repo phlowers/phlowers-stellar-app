@@ -147,7 +147,7 @@ class ObstacleNotFoundError(ValueError):
 
 
 class NightTimeError(ValueError):
-    """Raised when input time is night time but computation requires to be during day time."""
+    """Raised when input time is nighttime but computation requires to be during day time."""
 
 
 class ConformityInputError(ValueError):
@@ -155,7 +155,7 @@ class ConformityInputError(ValueError):
 
 
 class SelectorInputError(ValueError):
-    """Raised when a invalid value comes out of a selector."""
+    """Raised when an invalid value comes out of a selector."""
 
 
 class EstimationInputError(ValueError):
