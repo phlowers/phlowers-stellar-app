@@ -17,6 +17,8 @@ from mechaphlowers import (
     sample_cable_catalog,
 )
 
+from stellar_engine.entities.inputs import Cable
+
 projet_dir: Path = Path(__file__).resolve().parents[1]
 print("--conftest--")
 print(projet_dir)
@@ -27,6 +29,61 @@ sys.path.append(str(source_dir))
 @pytest.fixture
 def cable_array_AM600() -> CableArray:
     return sample_cable_catalog.get_as_object(["ASTER600"])
+
+
+@pytest.fixture
+def cable_AM600() -> dict:
+    cable = Cable(
+        id="0",
+        name="ASTER600",
+        data_source="fictive",
+        section=600.4,
+        diameter=31.86,
+        young_modulus=60000,
+        linear_mass=1.8,
+        dilatation_coefficient=2.3e-05,
+        temperature_reference=15,
+        stress_strain_a0=0,
+        stress_strain_a1=60000,
+        stress_strain_a2=0,
+        stress_strain_a3=0,
+        stress_strain_a4=0,
+        stress_strain_b0=0,
+        stress_strain_b1=0,
+        stress_strain_b2=0,
+        stress_strain_b3=0,
+        stress_strain_b4=0,
+        is_polynomial=False,
+        diameter_heart=0,
+        section_conductor=600.4,
+        section_heart=0,
+        solar_absorption=0.9,
+        emissivity=0.8,
+        electric_resistance_20=0.0554,
+        linear_resistance_temperature_coef=0.0036,
+        radial_thermal_conductivity=1,
+        has_magnetic_heart=False,
+        is_bimetallic=None,
+        rts_cable=200000,
+        rts_layer_1=3200,
+        nb_strand_layer_1=24,
+        rts_layer_2=3200,
+        nb_strand_layer_2=18,
+        rts_layer_3=3200,
+        nb_strand_layer_3=12,
+        rts_layer_4=3200,
+        nb_strand_layer_4=6,
+        rts_layer_5=3200,
+        nb_strand_layer_5=1,
+        rts_layer_6=0,
+        nb_strand_layer_6=0,
+        rts_layer_7=0,
+        nb_strand_layer_7=0,
+        rts_layer_8=0,
+        nb_strand_layer_8=0,
+        safety_coefficient=1.5,
+    )
+    return cable.__dict__
 
 
 @pytest.fixture

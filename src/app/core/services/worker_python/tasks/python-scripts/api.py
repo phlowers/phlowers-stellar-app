@@ -130,6 +130,12 @@ def estimate_sky_cover(js_inputs):
     )
 
 
+@debug_log
+def reduced_intensity(js_inputs):
+    python_inputs = js_to_python(js_inputs)
+    return temperature.reduced_intensity(python_inputs)
+
+
 # ---------------------------study core----------------
 
 

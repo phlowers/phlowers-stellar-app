@@ -199,6 +199,8 @@ class InitialCondition:
 
 @dataclass
 class Cable:
+    # Units are pinned in config.constants.py, in the "input_units.cable_array.*" fields.
+    # They should match the units of the TypeScript interface CatalogCable.
     id: str
     name: str
     data_source: str
@@ -436,6 +438,25 @@ class SpanManipInputs:
                 if key in cls.__dataclass_fields__
             }
         )
+
+
+@dataclass
+class ReducedIntensityInputs:
+    cable: Cable
+    measuredIntensity: float
+    measuredTemperatureDifference: float
+    maxConductorTemperature: float
+    windSpeed: float
+    ambientTemperatureWinter: float
+    ambientTemperatureIntermediate: float
+    ambientTemperatureSummer: float
+    solarIrradianceWinter: float
+    solarIrradianceIntermediate: float
+    solarIrradianceSummer: float
+
+    def __post_init__(self) -> None:
+        if isinstance(self.cable, dict):
+            self.cable = Cable(**self.cable)
 
 
 @dataclass
