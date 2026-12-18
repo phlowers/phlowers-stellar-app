@@ -32,8 +32,8 @@ def cable_array_AM600() -> CableArray:
 
 
 @pytest.fixture
-def cable_AM600() -> Cable:
-    return Cable(
+def cable_AM600() -> dict:
+    cable = Cable(
         id="0",
         name="ASTER600",
         data_source="fictive",
@@ -83,6 +83,7 @@ def cable_AM600() -> Cable:
         nb_strand_layer_8=0,
         safety_coefficient=1.5,
     )
+    return cable.__dict__
 
 
 @pytest.fixture

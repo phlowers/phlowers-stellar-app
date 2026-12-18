@@ -454,6 +454,10 @@ class ReducedIntensityInputs:
     solarIrradianceIntermediate: float
     solarIrradianceSummer: float
 
+    def __post_init__(self) -> None:
+        if isinstance(self.cable, dict):
+            self.cable = Cable(**self.cable)
+
 
 @dataclass
 class SpanLoad:
