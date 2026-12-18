@@ -26,7 +26,11 @@ vi.mock('jspdf', () => {
     rect: vi.fn(),
     addImage: vi.fn(),
     getNumberOfPages: vi.fn().mockReturnValue(1),
-    internal: { pageSize: { getWidth: vi.fn().mockReturnValue(210), getHeight: vi.fn().mockReturnValue(297) } },
+    internal: {
+      write: vi.fn(),
+      events: { subscribe: vi.fn() },
+      pageSize: { getWidth: vi.fn().mockReturnValue(210), getHeight: vi.fn().mockReturnValue(297) }
+    },
     getTextWidth: vi.fn().mockReturnValue(30),
     splitTextToSize: vi.fn().mockImplementation((text: string) => [text]),
     save: mockSave

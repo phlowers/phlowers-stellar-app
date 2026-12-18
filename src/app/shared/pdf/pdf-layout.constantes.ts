@@ -62,6 +62,21 @@ export const FONT_SIZES = {
   appName: 8
 } as const;
 
+/** Distance (mm) from the page bottom to the footer text baseline. */
+export const FOOTER_BASELINE_OFFSET = 8;
+
+/** Distance (mm) between the footer separator line and the footer text baseline. */
+export const FOOTER_LINE_GAP = 4;
+
+/** Opens a PDF marked-content sequence flagging what follows as a page footer artifact. */
+export const FOOTER_ARTIFACT_BEGIN = '/Artifact << /Type /Pagination /Subtype /Footer >> BDC';
+
+/** Closes a PDF marked-content sequence. */
+export const MARKED_CONTENT_END = 'EMC';
+
+/** PDF catalog entry declaring the document as using marked content. */
+export const MARK_INFO_CATALOG_ENTRY = '/MarkInfo << /Marked true >>';
+
 // Spacing (mm) jsPDF leaves between the lines of a multi-line value: FONT_SIZES.value at its default line height
 // factor (1.15), converted from pt (1 pt = 25.4 / 72 mm)
 export const VALUE_LINE_SPACING = (FONT_SIZES.value * 1.15 * 25.4) / 72;
