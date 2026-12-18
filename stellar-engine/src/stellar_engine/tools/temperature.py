@@ -9,10 +9,12 @@ from datetime import datetime
 
 import numpy as np
 from mechaphlowers import BalanceEngine, ThermalEngine, units
-from mechaphlowers.entities.errors import ConvergenceError
 
 from stellar_engine.core.study import build_cable_array
-from stellar_engine.entities.errors import NightTimeError
+from stellar_engine.entities.errors import (
+    IstReductionConvergenceError,
+    NightTimeError,
+)
 from stellar_engine.entities.inputs import (
     DiffuseAndBeamRadiationInputs,
     ReducedIntensityInputs,
@@ -240,7 +242,7 @@ def reduced_intensity(inputs: dict) -> dict[str, float]:
             **common_inputs,
         )
     except RuntimeError as e:
-        raise ConvergenceError(
+        raise IstReductionConvergenceError(
             "Solver failed to converge. Please check your inputs"
         ) from e
     return {

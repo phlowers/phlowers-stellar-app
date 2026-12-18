@@ -3,6 +3,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
+from mechaphlowers.entities.errors import ConvergenceError
 
 
 class _Errors:
@@ -219,4 +220,13 @@ class EngineConfigWarning(UserWarning):
 
     The class name is matched on the frontend (PythonErrorCode) to surface the
     warning to the user.
+    """
+
+
+class IstReductionConvergenceError(ConvergenceError):
+    """Raised when a reduced intensity computation doesn't converge.
+
+    For instance if the input max conductor temperature is too low and one of the input ambient temperatures too high.
+
+    The class name is matched on the frontend (PythonErrorCode).
     """

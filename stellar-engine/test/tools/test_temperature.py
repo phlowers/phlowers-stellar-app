@@ -9,9 +9,11 @@ import datetime
 import numpy as np
 import pytest
 from mechaphlowers import BalanceEngine
-from mechaphlowers.entities.errors import ConvergenceError
 
-from stellar_engine.entities.errors import NightTimeError
+from stellar_engine.entities.errors import (
+    IstReductionConvergenceError,
+    NightTimeError,
+)
 from stellar_engine.tools.temperature import (
     DIRECTION_MAP,
     compute_diffuse_and_beam_radiations,
@@ -236,5 +238,5 @@ def test_reduced_ist_error(cable_AM600) -> None:
         "solarIrradianceSummer": 800,
     }
 
-    with pytest.raises(ConvergenceError):
+    with pytest.raises(IstReductionConvergenceError):
         reduced_intensity(inputs)
