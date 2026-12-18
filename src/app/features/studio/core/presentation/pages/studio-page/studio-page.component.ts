@@ -62,7 +62,7 @@ import { FloorComponent } from '@features/studio/floor/presentation/floor.compon
 import { FloorFreePositioningComponent } from '@features/studio/floor/presentation/components/floor-free-positioning/floor-free-positioning.component';
 import { Camera } from 'plotly.js-dist-min';
 import { Side, StudioViewCamera, StudioViewState, View } from '@shared/types/plot.types';
-import { toZoom2d } from '@services/plot/plot-options.utils';
+import { toAspectRatio, toZoom2d } from '@services/plot/plot-options.utils';
 import { LoggerService } from '@core/services/logger/logger.service';
 import { StudioViewPersistenceService } from '@services/plot/studio-view-persistence.service';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
@@ -337,6 +337,7 @@ export class StudioPageComponent implements OnInit, OnDestroy {
     this.restoreCamera(viewState);
     this.restoreZoom2d(viewState);
     this.restoreScalingFactors(viewState);
+    this.restoreAspectRatio(viewState);
     this.restoreResolution(viewState);
 
     this.previousSectionUuid.set(section.uuid);
@@ -387,6 +388,14 @@ export class StudioPageComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Without a valid saved ratio, the one computed by the first projection applies. */
+  private restoreAspectRatio(viewState: StudioViewState | null | undefined): void {
+    const aspectRatio = toAspectRatio(viewState?.aspectRatio);
+    if (aspectRatio) {
+      this.plotOptionsService.setAspectRatio(aspectRatio);
+    }
+  }
+
   private restoreResolution(viewState: StudioViewState | null | undefined): void {
     if (viewState?.resolution !== undefined) {
       this.resolutionService.setResolution(viewState.resolution);
@@ -423,6 +432,7 @@ export class StudioPageComponent implements OnInit, OnDestroy {
       side,
       zoom2d: this.plotOptionsService.zoom2d(),
       scalingFactors: this.plotOptionsService.scalingFactors(),
+      aspectRatio: this.plotOptionsService.aspectRatio(),
       resolution: this.resolutionService.resolution(),
       startSupport,
       endSupport

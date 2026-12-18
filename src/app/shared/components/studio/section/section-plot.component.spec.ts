@@ -1614,6 +1614,19 @@ describe('SectionPlotComponent', () => {
   });
 
   describe('Lifecycle cleanup', () => {
+    it('should read the live camera and zoom from its own plot element, still reachable once the router detached the page', () => {
+      const plotElement = fixture.nativeElement.querySelector('#plotly-output');
+      fixture.nativeElement.remove();
+      plotOptionsServiceMock.refreshCamera.mockClear();
+      plotOptionsServiceMock.refreshZoom2d.mockClear();
+
+      component.ngOnDestroy();
+
+      expect(plotElement).not.toBeNull();
+      expect(plotOptionsServiceMock.refreshCamera).toHaveBeenCalledWith(plotElement);
+      expect(plotOptionsServiceMock.refreshZoom2d).toHaveBeenCalledWith(plotElement);
+    });
+
     it('should purge plot on component destroy', () => {
       fixture.destroy();
 

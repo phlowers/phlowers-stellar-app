@@ -140,6 +140,29 @@ describe('PlotOptionsService', () => {
       expect(setCameraSpy).not.toHaveBeenCalled();
     });
 
+    it('should read the given plot element even when it is detached from the document', () => {
+      const liveCamera: Camera = { eye: { x: 1, y: 1, z: 1 }, center: { x: 0, y: 0, z: 0 }, up: { x: 0, y: 0, z: 1 } };
+      const staleCamera: Camera = { eye: { x: 9, y: 9, z: 9 }, center: { x: 0, y: 0, z: 0 }, up: { x: 0, y: 0, z: 1 } };
+      document.getElementById = vi.fn().mockReturnValue(null);
+      const detachedPlot = {
+        _fullLayout: { scene: { camera: staleCamera, _scene: { getCamera: () => liveCamera } } }
+      } as unknown as HTMLElement;
+
+      service.refreshCamera(detachedPlot);
+
+      expect(service.camera()).toEqual(liveCamera);
+    });
+
+    it('should keep the camera signal when there is no plot element', () => {
+      const mockCamera: Camera = { eye: { x: 2, y: 2, z: 2 }, center: { x: 0, y: 0, z: 0 }, up: { x: 0, y: 0, z: 1 } };
+      service.camera.set(mockCamera);
+      document.getElementById = vi.fn().mockReturnValue(null);
+
+      expect(service.refreshCamera()).toBeNull();
+      expect(service.refreshCamera(null)).toBeNull();
+      expect(service.camera()).toEqual(mockCamera);
+    });
+
     it('should return the current camera value', () => {
       const mockCamera: Camera = { eye: { x: 3, y: 3, z: 3 }, center: { x: 0, y: 0, z: 0 }, up: { x: 0, y: 0, z: 1 } };
       document.getElementById = vi.fn().mockReturnValue({ _fullLayout: { scene: { camera: mockCamera } } });
@@ -157,6 +180,24 @@ describe('PlotOptionsService', () => {
       document.getElementById = vi.fn().mockReturnValue({ _fullLayout: zoomedLayout });
 
       service.refreshZoom2d();
+
+      expect(service.zoom2d()).toEqual({ x: [1, 2], y: [3, 4] });
+    });
+
+    it('should read the ranges of the given plot element even when it is detached from the document', () => {
+      document.getElementById = vi.fn().mockReturnValue(null);
+
+      service.refreshZoom2d({ _fullLayout: zoomedLayout } as unknown as HTMLElement);
+
+      expect(service.zoom2d()).toEqual({ x: [1, 2], y: [3, 4] });
+    });
+
+    it('should keep the ranges when there is no plot element', () => {
+      service.zoom2d.set({ x: [1, 2], y: [3, 4] });
+      document.getElementById = vi.fn().mockReturnValue(null);
+
+      service.refreshZoom2d();
+      service.refreshZoom2d(null);
 
       expect(service.zoom2d()).toEqual({ x: [1, 2], y: [3, 4] });
     });

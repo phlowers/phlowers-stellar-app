@@ -18,7 +18,7 @@ import {
 } from '@shared/types/plot.types';
 import { Camera } from 'plotly.js-dist-min';
 import { isEqual } from 'lodash';
-import { checkIfProjectionNeedRefresh, getLiveCamera, getLiveZoom2d } from './plot-options.utils';
+import { checkIfProjectionNeedRefresh, getLiveCamera, readLiveCamera, readLiveZoom2d } from './plot-options.utils';
 import {
   FreePositioningSavedView,
   FreePositioningSource
@@ -106,12 +106,16 @@ export class PlotOptionsService {
   }
 
   /**
-   * Synchronise the camera signal with the value read from the DOM.
-   * Skips the signal write when the value is unchanged (deep-equal).
-   * @returns The current camera value.
+   * Synchronise the camera signal with the value read from the plot element.
+   * Skips the signal write when the value is unchanged (deep-equal), and when there is no plot element: writing the
+   * `null` read from nothing would erase the camera about to be persisted.
+   * @param plotElement - Element to read. Defaults to the plot of the document, which is gone once the router
+   * detached the page: a component being destroyed then passes the element it kept.
+   * @returns The current camera value, `null` when there is no plot element.
    */
-  refreshCamera(): Camera | null {
-    const camera = this.getCamera();
+  refreshCamera(plotElement: HTMLElement | null = this.document.getElementById(PLOT_ID)): Camera | null {
+    if (!plotElement) return null;
+    const camera = readLiveCamera(plotElement);
     if (
       !isEqual(
         camera,
@@ -124,11 +128,13 @@ export class PlotOptionsService {
   }
 
   /**
-   * Synchronise the 2D zoom signal with the axis ranges read from the DOM.
-   * Skips the signal write when the value is unchanged (deep-equal).
+   * Synchronise the 2D zoom signal with the axis ranges read from the plot element.
+   * Skips the signal write when the value is unchanged (deep-equal), and when there is no plot element.
+   * @param plotElement - Element to read, see `refreshCamera`.
    */
-  refreshZoom2d(): void {
-    const zoom = getLiveZoom2d(this.document, PLOT_ID);
+  refreshZoom2d(plotElement: HTMLElement | null = this.document.getElementById(PLOT_ID)): void {
+    if (!plotElement) return;
+    const zoom = readLiveZoom2d(plotElement);
     if (
       !isEqual(
         zoom,

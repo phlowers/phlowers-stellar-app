@@ -117,6 +117,11 @@ export interface StudioViewState {
   camera?: StudioViewCamera | null;
   /** Axis scaling factors chosen via the Scale/View panel. */
   scalingFactors?: ScalingFactors;
+  /**
+   * 3D aspect ratio computed from the scaling factors (Python `getAspectRatio`). The saved camera is relative to the
+   * scene box this ratio defines: restoring it with the camera keeps the first render consistent with the saved view.
+   */
+  aspectRatio?: AspectRatio;
   /** Plot resolution (point density) set via the Scale/View slider. */
   resolution?: number;
   /** Zero-based index of the first visible support. */
