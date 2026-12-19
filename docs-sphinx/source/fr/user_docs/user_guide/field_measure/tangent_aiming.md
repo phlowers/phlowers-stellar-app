@@ -32,6 +32,13 @@ Les angles sont exprimés en **grades (gr)** et les longueurs en **mètres**. To
 
 L'appareil est placé **directement sous (ou sur) le point d'accrochage du câble du support de gauche** : il n'y a donc aucun décalage horizontal.
 
+```{figure} images/tangent-aiming-support.svg
+:alt: Schéma de la méthode des visées tangentes au support : angles verticaux, angle tangent au câble, distance verticale à l'accrochage câble du support de gauche, cote D et portée horizontale.
+:width: 100%
+
+Visées tangentes au support.
+```
+
 | Libellé | Unité | Signification |
 |---|---|---|
 | **Dist. verticale de l'appareil à l'accr. câble du support de gauche** | m | Hauteur entre l'appareil et le point d'accrochage du câble gauche. |
@@ -43,6 +50,13 @@ L'angle vers le support de gauche n'est pas saisi : il est nul par construction.
 
 L'appareil est placé **dans la portée**, à une distance horizontale du support de gauche mesurée vers le support de droite.
 
+```{figure} images/tangent-aiming-interior.svg
+:alt: Schéma de la méthode des visées tangentes à l'intérieur de la portée : angles verticaux, angle tangent au câble, distance horizontale au support de gauche, cote D et portée horizontale.
+:width: 100%
+
+Visées tangentes à l'intérieur de la portée.
+```
+
 | Libellé | Unité | Signification |
 |---|---|---|
 | **Dist. horizontale de l'appareil à l'accr. câble du support gauche** | m | Distance horizontale entre l'appareil et le support de gauche. |
@@ -52,6 +66,13 @@ L'appareil est placé **dans la portée**, à une distance horizontale du suppor
 ## Variante Extérieur
 
 L'appareil est placé **hors de la portée, du côté du support de gauche** (à gauche de celui-ci). Les champs sont identiques à ceux de la variante Intérieur ; seule la position de l'appareil change : la distance horizontale saisie est mesurée **vers l'extérieur** de la portée, à partir du support de gauche.
+
+```{figure} images/tangent-aiming-exterior.svg
+:alt: Schéma de la méthode des visées tangentes à l'extérieur de la portée : angles verticaux, angle tangent au câble, distance horizontale au support de gauche, cote D et portée horizontale.
+:width: 100%
+
+Visées tangentes à l'extérieur de la portée.
+```
 
 ## Lancer le calcul
 

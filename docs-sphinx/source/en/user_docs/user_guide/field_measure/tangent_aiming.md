@@ -32,6 +32,13 @@ Angles are expressed in **grads (gr)** and lengths in **meters**. Every displaye
 
 The device is placed **directly below (or above) the cable attachment point of the left support**: there is therefore no horizontal offset.
 
+```{figure} images/tangent-aiming-support.svg
+:alt: Diagram of the tangent aiming method at the support: vertical angles, tangent angle to the cable, vertical distance to the left support cable attachment, right rating and horizontal span.
+:width: 100%
+
+Tangent aiming at the support.
+```
+
 | Label | Unit | Meaning |
 |---|---|---|
 | **Vertical dist. from device to cable attach. of left support** | m | Height between the device and the left cable attachment point. |
@@ -43,6 +50,13 @@ The angle to the left support is not entered: it is zero by construction.
 
 The device is placed **inside the span**, at a horizontal distance from the left support measured towards the right support.
 
+```{figure} images/tangent-aiming-interior.svg
+:alt: Diagram of the tangent aiming method inside the span: vertical angles, tangent angle to the cable, horizontal distance to the left support, right rating and horizontal span.
+:width: 100%
+
+Tangent aiming inside the span.
+```
+
 | Label | Unit | Meaning |
 |---|---|---|
 | **Horizontal dist. from device to cable attach. of left support** | m | Horizontal distance between the device and the left support. |
@@ -52,6 +66,13 @@ The device is placed **inside the span**, at a horizontal distance from the left
 ## Exterior variant
 
 The device is placed **outside the span, on the left support side** (to the left of it). The fields are identical to the Interior variant; only the device position changes: the horizontal distance entered is measured **outwards** from the span, starting at the left support.
+
+```{figure} images/tangent-aiming-exterior.svg
+:alt: Diagram of the tangent aiming method outside the span: vertical angles, tangent angle to the cable, horizontal distance to the left support, right rating and horizontal span.
+:width: 100%
+
+Tangent aiming outside the span.
+```
 
 ## Running the calculation
 
