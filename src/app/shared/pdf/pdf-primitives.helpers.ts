@@ -33,7 +33,12 @@ import {
   VALUE_LINE_SPACING
 } from '@shared/pdf/pdf-layout.constantes';
 import { Section, Study } from '@shared/domain';
-import { PdfBulletItem, StudyCartoucheData, StudyCartoucheLabels } from '@shared/pdf/pdf-report.interfaces';
+import {
+  JsPdfInternalWithWrite,
+  PdfBulletItem,
+  StudyCartoucheData,
+  StudyCartoucheLabels
+} from '@shared/pdf/pdf-report.interfaces';
 
 /**
  * Chunk size used when converting binary data to a latin1 string before base64 encoding.
@@ -281,6 +286,14 @@ export function drawCompactHeader(doc: jsPDF, pageWidth: number = PAGE_SIZE.widt
 }
 
 /**
+ * Appends a raw PDF operator through `doc.internal.write`, which jsPDF provides at runtime but not in its
+ * typings (hence the cast, kept in this single place).
+ */
+export function writeRawPdf(doc: jsPDF, operator: string): void {
+  (doc.internal as JsPdfInternalWithWrite).write(operator);
+}
+
+/**
  * Draws the page footer: a separator line above the right-aligned page number. Both are wrapped in a
  * PDF `/Artifact` (Pagination / Footer) marked-content sequence, so readers such as Word recognise a page
  * footer instead of body text. `pageWidth`/`pageHeight` default to portrait A4 dimensions;
@@ -294,13 +307,13 @@ export function drawFooter(
 ): void {
   const textY = pageHeight - FOOTER_BASELINE_OFFSET;
   const lineY = textY - FOOTER_LINE_GAP;
-  doc.internal.write(FOOTER_ARTIFACT_BEGIN);
+  writeRawPdf(doc, FOOTER_ARTIFACT_BEGIN);
   doc.setLineWidth(LINE_WIDTH_THIN);
   doc.line(PAGE_MARGIN.left, lineY, pageWidth - PAGE_MARGIN.right, lineY);
   doc.setFont('Nunito', 'bold');
   doc.setFontSize(FONT_SIZES.footer);
   doc.text(pageFooter, pageWidth - PAGE_MARGIN.right, textY, { align: 'right' });
-  doc.internal.write(MARKED_CONTENT_END);
+  writeRawPdf(doc, MARKED_CONTENT_END);
 }
 
 /**
@@ -476,7 +489,7 @@ export function drawTwoColumnBulletSection(
  * after the last page is drawn.
  */
 export function drawPageFooters(doc: jsPDF, pageLabel: string): void {
-  doc.internal.events.subscribe('putCatalog', () => doc.internal.write(MARK_INFO_CATALOG_ENTRY));
+  doc.internal.events.subscribe('putCatalog', () => writeRawPdf(doc, MARK_INFO_CATALOG_ENTRY));
   const totalPages = doc.getNumberOfPages();
   for (let pageNumber = 1; pageNumber <= totalPages; pageNumber += 1) {
     doc.setPage(pageNumber);

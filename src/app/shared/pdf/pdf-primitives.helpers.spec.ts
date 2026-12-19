@@ -33,8 +33,10 @@ import {
   generatePdfReport,
   loadFileAsBase64,
   loadImageAsBase64,
-  registerNunitoFont
+  registerNunitoFont,
+  writeRawPdf
 } from './pdf-primitives.helpers';
+import { JsPdfInternalWithWrite } from '@shared/pdf/pdf-report.interfaces';
 import {
   APP_NAME,
   BULLET,
@@ -442,6 +444,15 @@ describe('pdf-primitives helpers', () => {
     });
   });
 
+  describe('writeRawPdf', () => {
+    it('should forward the raw operator to the jsPDF internal writer', () => {
+      const doc = createMockDoc();
+      writeRawPdf(doc, MARKED_CONTENT_END);
+
+      expect((doc.internal as JsPdfInternalWithWrite).write).toHaveBeenCalledWith(MARKED_CONTENT_END);
+    });
+  });
+
   describe('drawFooter', () => {
     it('should draw the footer text right-aligned at bottom', () => {
       const doc = createMockDoc();
@@ -455,7 +466,9 @@ describe('pdf-primitives helpers', () => {
     it('should draw a separator line above the page number, inside a footer artifact', () => {
       const doc = createMockDoc();
       const order: string[] = [];
-      (doc.internal.write as ReturnType<typeof vi.fn>).mockImplementation((op: string) => order.push(op));
+      ((doc.internal as JsPdfInternalWithWrite).write as ReturnType<typeof vi.fn>).mockImplementation((op: string) =>
+        order.push(op)
+      );
       (doc.line as ReturnType<typeof vi.fn>).mockImplementation(() => order.push('line'));
       (doc.text as ReturnType<typeof vi.fn>).mockImplementation(() => order.push('text'));
 
@@ -803,7 +816,7 @@ describe('pdf-primitives helpers', () => {
       const [eventName, callback] = (doc.internal.events.subscribe as ReturnType<typeof vi.fn>).mock.calls[0];
       expect(eventName).toBe('putCatalog');
       callback();
-      expect(doc.internal.write).toHaveBeenCalledWith(MARK_INFO_CATALOG_ENTRY);
+      expect((doc.internal as JsPdfInternalWithWrite).write).toHaveBeenCalledWith(MARK_INFO_CATALOG_ENTRY);
     });
 
     it('should place each footer for its own page orientation, portrait continuation pages included', () => {
