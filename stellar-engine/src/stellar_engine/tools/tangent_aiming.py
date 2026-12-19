@@ -24,18 +24,18 @@ ANGLE_DECIMAL_PRECISION = 3
 def calculate_tangent_aiming(inputs):
     """Tangent aiming calculation, angles in grad and lengths in meters.
 
-    `calculationType` selects the direction (defaults to `tangente`):
-    - `tangente`: from the measured `angleToCableTangent` to the parameter.
-    - `parametre`: from the known `parameter` to the expected `angleToCableTangent`
+    `calculationType` names the result (defaults to `parametre`):
+    - `parametre`: from the measured `angleToCableTangent` to the parameter.
+    - `tangente`: from the known `parameter` to the expected `angleToCableTangent`
       (returned as `tangentAngle`, in grad).
 
     Both directions return the parameter, its uncertainty, the criterion (percent) and the validity.
     """
     logger.debug("Inputs: %s", inputs)
-    if inputs.get("calculationType", "tangente") == "parametre":
-        logger.info("Calculation type: parametre")
+    calculation_type = inputs.get("calculationType", "parametre")
+    logger.info("Calculation type: %s", calculation_type)
+    if calculation_type == "tangente":
         return _calculate_tangent_angle(inputs)
-    logger.info("Calculation type: tangente")
     return _calculate_parameter(inputs, inputs["angleToCableTangent"])
 
 

@@ -7,7 +7,7 @@ import { TangentAimingSupportResult } from '@features/studio/field-measuring/dom
 
 /**
  * Calculation error and results (parameter, uncertainty, criterion) of a tangent aiming form, plus the computed
- * cable tangent angle when the parameter was the entered value (`parametre` calculation type).
+ * cable tangent angle when the parameter was the entered value (`tangente` calculation type).
  * Parameter and uncertainty are shown in whole meters, the tangent angle in grads with 3 decimals, with the
  * separators of the active language.
  */

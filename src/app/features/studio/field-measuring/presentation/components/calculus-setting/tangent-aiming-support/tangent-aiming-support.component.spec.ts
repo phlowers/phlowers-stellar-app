@@ -120,13 +120,13 @@ describe('TangentAimingSupport component', () => {
     ['left-support-select', 'span-length-input', 'h-acc-distance-input', 'vertical-acc-angle-input'].forEach((id) =>
       expect(getByTestId(id)).toBeTruthy()
     );
-    expect(component.measureData().calculationType).toBe('tangente');
+    expect(component.measureData().calculationType).toBe('parametre');
     expect(getByTestId('tangent-angle-input')).toBeTruthy();
     expect(getByTestId('parameter-input')).toBeNull();
   });
 
-  it('should show the parameter and hide the tangent angle when the type is parametre', () => {
-    component.updateCalculationType('parametre');
+  it('should show the parameter and hide the tangent angle when the type is tangente', () => {
+    component.updateCalculationType('tangente');
     fixture.detectChanges();
     expect(getByTestId('parameter-input')).toBeTruthy();
     expect(getByTestId('tangent-angle-input')).toBeNull();
@@ -222,23 +222,23 @@ describe('TangentAimingSupport component', () => {
     expect(getByTestId('tangent-aiming-support-parameter')).toBeNull();
   });
 
-  it('should calculate on the parametre type with the parameter replacing the tangent angle', async () => {
+  it('should calculate on the tangente type with the parameter replacing the tangent angle', async () => {
     expect(component.canCalculate()).toBe(true);
-    component.updateCalculationType('parametre');
+    component.updateCalculationType('tangente');
     fixture.detectChanges();
     setInput('parameter-input', '1800');
     fixture.detectChanges();
     expect(component.canCalculate()).toBe(true);
     await component.calculate();
     const inputs = workerPythonService.runTask.mock.calls[0][1];
-    expect(inputs).toMatchObject({ calculationType: 'parametre', parameter: 1800 });
+    expect(inputs).toMatchObject({ calculationType: 'tangente', parameter: 1800 });
     expect(inputs).not.toHaveProperty('angleToCableTangent');
     expect(component.measureData().outputs.tangentAimingSupport).toEqual(TASK_RESULT);
   });
 
   it('should clear a stale result when the calculation type changes', async () => {
     await component.calculate();
-    component.updateCalculationType('parametre');
+    component.updateCalculationType('tangente');
     expect(component.measureData().outputs.tangentAimingSupport).toBeNull();
   });
 
@@ -334,7 +334,7 @@ describe('TangentAimingSupport component', () => {
     fixture.detectChanges();
     expect(workerPythonService.runTask).toHaveBeenCalledWith(Task.calculateTangentAiming, {
       spanLength: 400,
-      calculationType: 'tangente',
+      calculationType: 'parametre',
       angleToCableTangent: 100,
       angleToLeftSupport: 0,
       angleToRightSupport: 98.41,

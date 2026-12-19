@@ -88,8 +88,10 @@ export abstract class TangentAimingFormBase {
     return buildCalculationTypeOptions(this.translocoService);
   });
 
-  readonly showParameterField = computed(() => this.measureData()[this.config.calculationTypeKey] === 'parametre');
-  readonly showTangentAngleField = computed(() => this.measureData()[this.config.calculationTypeKey] === 'tangente');
+  /** The parameter is entered when the calculation type is `tangente` (result: the tangent angle). */
+  readonly showParameterField = computed(() => this.measureData()[this.config.calculationTypeKey] === 'tangente');
+  /** The tangent angle is entered when the calculation type is `parametre` (result: the parameter). */
+  readonly showTangentAngleField = computed(() => this.measureData()[this.config.calculationTypeKey] === 'parametre');
 
   updateCalculationType(calculationType: TangentAimingCalculationType): void {
     const { calculationTypeKey, invalidateResult } = this.config;

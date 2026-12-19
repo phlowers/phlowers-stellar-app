@@ -2,7 +2,7 @@
 
 ## What is it for?
 
-The **Tangent aiming** method computes the cable parameter of a span from a single sighting: the angle of the **cable tangent** seen from the measuring device, completed by the vertical angles to the cable attachment points of both supports. The calculation can also be run the other way round: from a known parameter, it gives the expected **cable tangent angle** at the sighting (see **Calculation type**).
+The **Tangent aiming** method computes the cable parameter of a span from a single sighting: the angle of the **cable tangent** seen from the measuring device, completed by the vertical angles to the cable attachment points of both supports. The calculation can also be run the other way round: from a known parameter, it gives the expected **cable tangent angle** at the sighting (see **Calculation type**, which names the wanted result).
 
 Depending on where the operator places the device, three variants are available in the **Parameter calculation** tab:
 
@@ -12,7 +12,7 @@ Depending on where the operator places the device, three variants are available 
 | **Interior** | Tangent aiming (Interior) | Inside the span, to the right of the left support |
 | **Exterior** | Tangent aiming (Exterior) | Outside the span, to the left of the left support |
 
-In all three cases the result is the same kind of quantity: the cable parameter, its uncertainty and a validity check (and, for the **Parameter** calculation type, the expected tangent angle). It feeds the **Parameter at 15 °C without wind** tab, like the PAPOTO result.
+In all three cases the result is the same kind of quantity: the cable parameter, its uncertainty and a validity check (and, for the **Tangent** calculation type, the expected tangent angle). It feeds the **Parameter at 15 °C without wind** tab, like the PAPOTO result.
 
 ```{note}
 Angles are expressed in **grads (gr)** and lengths in **meters**. Every displayed field is **mandatory** to run the calculation.
@@ -24,9 +24,9 @@ Angles are expressed in **grads (gr)** and lengths in **meters**. Every displaye
 |---|---|---|
 | **Left support** | — | End of the span considered as the "left" support. Defaults to the left support of the selected span. |
 | **Measured horiz. dist. between cable attach.** | m | Distance measured between the two cable attachment points. A read-only **calculated value** from the terrain analysis lets you compare it with your measurement. |
-| **Calculation type** | — | **Tangent**: you enter the measured tangent angle and the parameter is deduced from it. **Parameter**: you enter a known parameter and the expected tangent angle at the sighting is deduced from it. |
-| **Cable tangent angle** | gr | Displayed for the **Tangent** type. Sighting angle of the cable tangent, between −200 and 200 gr. |
-| **Parameter** | m | Displayed for the **Parameter** type. Known cable parameter, between 20 and 5000 m. |
+| **Calculation type** | — | Names the wanted **result**. **Parameter** (default): you enter the measured tangent angle and the parameter is deduced from it. **Tangent**: you enter a known parameter and the expected tangent angle at the sighting is deduced from it. |
+| **Cable tangent angle** | gr | Displayed for the **Parameter** type. Sighting angle of the cable tangent, between −200 and 200 gr. |
+| **Parameter** | m | Displayed for the **Tangent** type. Known cable parameter, between 20 and 5000 m. |
 
 ## Support variant
 
@@ -69,7 +69,7 @@ After clicking **Calculate**, the **Results** section displays:
 - the **parameter** (in m);
 - the **uncertainty parameter** (in m);
 - the **1% criterion**: "Yes" (criterion met) or "No" (criterion not met);
-- with the **Parameter** calculation type, the computed **cable tangent angle** (in gr, 3 decimals). The displayed parameter is then the one you entered; the uncertainty and the criterion are those of the sighting that this angle would give.
+- with the **Tangent** calculation type, the computed **cable tangent angle** (in gr, 3 decimals). The displayed parameter is then the one you entered; the uncertainty and the criterion are those of the sighting that this angle would give.
 
 Editing a displayed field invalidates the previous result (and the automatic 15 °C parameter derived from it): run the calculation again.
 
@@ -93,8 +93,8 @@ When you click **Calculate**, the form fields are sent to the calculation engine
 | Input key | Support | Interior | Exterior |
 |---|---|---|---|
 | `calculationType` | Calculation type (`parametre` or `tangente`) | same | same |
-| `parameter` (**Parameter** type only) | Parameter | Parameter | Parameter |
-| `angleToCableTangent` (**Tangent** type only) | Cable tangent angle | Cable tangent angle | Cable tangent angle |
+| `parameter` (**Tangent** type only) | Parameter | Parameter | Parameter |
+| `angleToCableTangent` (**Parameter** type only) | Cable tangent angle | Cable tangent angle | Cable tangent angle |
 | `angleToLeftSupport` | `0` (not entered) | Vertical angle from device to cable attach. of left support | same as Interior |
 | `angleToRightSupport` | Vertical angle from device to cable attach. of right support | Vertical angle from device to cable attach. of right support | same as Interior |
 | `spanLength` | Measured horiz. dist. between cable attach. | same | same |
@@ -103,4 +103,4 @@ When you click **Calculate**, the form fields are sent to the calculation engine
 
 The **Left support** is not sent: it is only used to select the span in the application. Only one of the `parameter` and `angleToCableTangent` keys is sent, depending on the calculation type.
 
-The engine returns `parameter`, `uncertainty`, `criterion` (in %) and `checkValidity`, as well as `tangentAngle` (in gr) for the **Parameter** type.
+The engine returns `parameter`, `uncertainty`, `criterion` (in %) and `checkValidity`, as well as `tangentAngle` (in gr) for the **Tangent** type.

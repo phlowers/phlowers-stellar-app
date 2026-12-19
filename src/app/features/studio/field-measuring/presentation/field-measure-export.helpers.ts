@@ -285,7 +285,8 @@ const buildTangentialSightsMethodExport = (
   const config = TANGENT_AIMING_REPORT_CONFIGS[method];
   const calculationType = (measureData[config.calculationType] ??
     TANGENT_AIMING_CALCULATION_TYPE) as FieldMeasure['calculationType'];
-  const isTangentAngle = calculationType === 'tangente';
+  // The tangent angle is the entered value when the parameter is the result
+  const isTangentAngle = calculationType === 'parametre';
   const isSupport = method === 'tangente-aiming';
   const distance = createValueUnit(readNumber(measureData, config.distance), 'm');
   const result = measureData.outputs[config.output];

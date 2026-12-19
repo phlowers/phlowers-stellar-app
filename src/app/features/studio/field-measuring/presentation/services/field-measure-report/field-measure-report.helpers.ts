@@ -263,16 +263,16 @@ const buildTangentAimingRows = (
     TANGENT_AIMING_CALCULATION_TYPE) as FieldMeasure['calculationType'];
   const angle = (key: string, value: number | null): PdfBulletItem =>
     numberItem(t(key), value, PDF_UNITS.grad, DECIMALS.tangentAngle);
-  // The parameter or the tangent angle is entered depending on the calculation type
+  // The calculation type names the result: the tangent angle is entered for `parametre`, the parameter for `tangente`
   const typeInput =
     calculationType === 'parametre'
-      ? numberItem(
+      ? angle(LABEL_KEYS.tangentAngle, readNumber(measureData, config.tangentAngle))
+      : numberItem(
           t(LABEL_KEYS.parameter),
           readNumber(measureData, config.parameter),
           PDF_UNITS.meters,
           DECIMALS.parameter
-        )
-      : angle(LABEL_KEYS.tangentAngle, readNumber(measureData, config.tangentAngle));
+        );
   const distance = numberItem(
     t(config.distanceLabelKey),
     readNumber(measureData, config.distance),

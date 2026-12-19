@@ -192,7 +192,7 @@ def test_tangent_aiming_parameter_to_tangent_angle(
     inputs, expected_tangent_angle
 ):
     result = calculate_tangent_aiming(
-        {**inputs, "calculationType": "parametre"}
+        {**inputs, "calculationType": "tangente"}
     )
 
     np.testing.assert_allclose(
@@ -213,7 +213,7 @@ def test_tangent_aiming_parameter_to_tangent_angle(
 @pytest.mark.parametrize("inputs, _expected", PARAMETER_TO_TANGENT_CASES)
 def test_tangent_aiming_tangent_angle_round_trip(inputs, _expected):
     tangent_result = calculate_tangent_aiming(
-        {**inputs, "calculationType": "parametre"}
+        {**inputs, "calculationType": "tangente"}
     )
     tangent_inputs = {
         key: value for key, value in inputs.items() if key != "parameter"
@@ -222,7 +222,7 @@ def test_tangent_aiming_tangent_angle_round_trip(inputs, _expected):
     parameter_result = calculate_tangent_aiming(
         {
             **tangent_inputs,
-            "calculationType": "tangente",
+            "calculationType": "parametre",
             "angleToCableTangent": tangent_result["tangentAngle"],
         }
     )
@@ -233,9 +233,9 @@ def test_tangent_aiming_tangent_angle_round_trip(inputs, _expected):
     )
 
 
-def test_tangent_aiming_explicit_tangente_type_computes_parameter():
+def test_tangent_aiming_explicit_parametre_type_computes_parameter():
     result = calculate_tangent_aiming(
-        {**SUPPORT_INPUTS, "calculationType": "tangente"}
+        {**SUPPORT_INPUTS, "calculationType": "parametre"}
     )
 
     assert "tangentAngle" not in result
@@ -245,7 +245,7 @@ def test_tangent_aiming_explicit_tangente_type_computes_parameter():
 def test_tangent_aiming_parameter_without_distance_nor_height_raises():
     inputs = {
         **PARAMETER_TO_TANGENT_CASES[0].values[0],
-        "calculationType": "parametre",
+        "calculationType": "tangente",
         "inputHeight": 0.0,
         "distance": 0.0,
     }
@@ -256,7 +256,7 @@ def test_tangent_aiming_parameter_without_distance_nor_height_raises():
 
 def test_tangent_aiming_parameter_non_convergent_case_raises():
     inputs = {
-        "calculationType": "parametre",
+        "calculationType": "tangente",
         "parameter": 2400,
         "angleToLeftSupport": 81.445,
         "angleToRightSupport": 90.521,
@@ -270,10 +270,10 @@ def test_tangent_aiming_parameter_non_convergent_case_raises():
 
 
 def test_tangent_aiming_parameter_input_sent_by_the_ui():
-    # Task input captured from the Stellar UI (Tangent sights (Support), calculation type "Parameter"):
-    # integers stay integers, as sent to the worker.
+    # Task input captured from the Stellar UI (Tangent sights (Support), calculation type "Tangent": the parameter is
+    # entered and the tangent angle is the result). Integers stay integers, as sent to the worker.
     ui_inputs = {
-        "calculationType": "parametre",
+        "calculationType": "tangente",
         "parameter": 2000,
         "angleToLeftSupport": 0,
         "angleToRightSupport": 98.409,

@@ -213,7 +213,7 @@ describe('FieldMeasuringComponent', () => {
       const measureData = component.measureData();
       expect(measureData).toBeDefined();
       expect(measureData.calculationMethod).toBe('papoto');
-      expect(measureData.calculationType).toBe('tangente');
+      expect(measureData.calculationType).toBe('parametre');
       expect(measureData.diffuseSolarFlux).toBe(123);
       expect(measureData.diffuseDirectSolarFlux).toBe(246);
     });
@@ -427,7 +427,7 @@ describe('FieldMeasuringComponent', () => {
         expect(component.measureData().outputs.papoto).not.toBeNull();
 
         // Change the PAPOTO input field with appropriate test value
-        const testValue = field === 'leftSupport' ? '1' : field === 'calculationType' ? 'parametre' : 100;
+        const testValue = field === 'leftSupport' ? '1' : field === 'calculationType' ? 'tangente' : 100;
         component.onFieldChange(field, testValue);
 
         // Verify PAPOTO output is cleared
@@ -976,7 +976,7 @@ describe('FieldMeasuringComponent', () => {
       component.measureData.set(
         createTestMeasureData({
           calculationMethod: 'tangente-aiming',
-          calculationType: 'parametre',
+          calculationType: 'tangente',
           cableParameter: 100,
           cableTangentAngle: 5
         })
@@ -996,7 +996,7 @@ describe('FieldMeasuringComponent', () => {
       component.measureData.set(
         createTestMeasureData({
           calculationMethod: 'tangente-aiming',
-          calculationType: 'parametre',
+          calculationType: 'tangente',
           tangentLeftSupport: '0',
           tangentSpanLength: null,
           cableParameter: 100
@@ -1227,7 +1227,7 @@ describe('FieldMeasuringComponent', () => {
       component.measureData.set(
         createTestMeasureData({
           calculationMethod: 'tangente-aiming-exterior',
-          exteriorCalculationType: 'parametre',
+          exteriorCalculationType: 'tangente',
           exteriorParameter: 100,
           exteriorTangentAngle: 5,
           HL: 5
@@ -1608,17 +1608,17 @@ describe('FieldMeasuringComponent', () => {
       fixture.detectChanges();
       await new Promise((resolve) => setTimeout(resolve, 50));
 
-      expect(component.measureData()).toMatchObject({ interiorCalculationType: 'tangente', interiorParameter: 20 });
+      expect(component.measureData()).toMatchObject({ interiorCalculationType: 'parametre', interiorParameter: 20 });
     });
 
-    it('should open a support measure saved with the parametre type on the parametre type', async () => {
+    it('should open a support measure saved with the tangente type on the tangente type', async () => {
       const spanService = TestBed.inject(PlotSpanService);
       const sectionSignal = spanService.section as ReturnType<typeof signal<Section | null>>;
       const section = sectionSignal() as Section;
       const legacy = createTestMeasureData({
         uuid: 'legacy-support',
         calculationMethod: 'tangente-aiming',
-        calculationType: 'parametre',
+        calculationType: 'tangente',
         cableParameter: 1500,
         cableTangentAngle: null
       });
@@ -1631,7 +1631,7 @@ describe('FieldMeasuringComponent', () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(component.measureData()).toMatchObject({
-        calculationType: 'parametre',
+        calculationType: 'tangente',
         cableTangentAngle: 0,
         cableParameter: 1500
       });
