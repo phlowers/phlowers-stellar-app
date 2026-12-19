@@ -38,7 +38,7 @@ Only the active calculation method is persisted when a measure is saved; the inp
 
 ## Calculation
 
-`TangentAimingFormBase.calculate()` always runs `Task.calculateTangentAiming` with the inputs returned by the variant's `config.toTaskInputs`. The worker dispatches it to `calculate_tangent_aiming` (`stellar-engine/src/stellar_engine/tools/tangent_aiming.py`), which relies on `mechaphlowers.TangentialSightingParameterMeasure` and returns `parameter`, `uncertainty`, `criterion` (percent) and `checkValidity`.
+`TangentAimingFormBase.calculate()` always runs `Task.calculateTangentAiming` with the inputs returned by the variant's `config.toTaskInputs`. The worker dispatches it to `calculate_tangent_aiming` (`stellar-engine/src/stellar_engine/tools/tangent_aiming.py`), which relies on `mechaphlowers.TangentialSightingParameterMeasure` (calculation type `tangente`: tangent angle → parameter) or on `mechaphlowers.compute_tangent_angle__scalar` (calculation type `parametre`: parameter → expected tangent angle). It returns `parameter`, `uncertainty`, `criterion` (percent) and `checkValidity`, plus `tangentAngle` (grads) in the `parametre` type, in which `parameter` is the entered value and `uncertainty` / `checkValidity` are those of the measure the computed tangent angle would give. `TangentAimingResultsComponent` displays `tangentAngle` when present.
 
 All three variants share the same engine call (angles in grads, lengths in meters). The device position is encoded in the mapping from form fields to task inputs:
 
@@ -57,7 +57,7 @@ A negative `distance` places the device on the outer side of the left support (E
 Both calculation types run `Task.calculateTangentAiming`. The task inputs carry the selected `calculationType` and the entered value of that type only: `parameter` replaces `angleToCableTangent` when the type is `parametre` (`toCalculationTypeTaskInputs`).
 ```
 
-The **Calculate** button (`canCalculate()`) is enabled when the form is valid (`isFormValid`), no calculation is running and the calculation type is `tangente` (`TANGENT_AIMING_CALCULATION_TYPE`). A failure sets `hasError()` and shows the variant `calculationFailedKey` message.
+The **Calculate** button (`canCalculate()`) is enabled when the form is valid (`isFormValid`) and no calculation is running, whatever the calculation type (`tangente` by default, `TANGENT_AIMING_CALCULATION_TYPE`). A failure sets `hasError()` and shows the variant `calculationFailedKey` message.
 
 ## Report and export
 

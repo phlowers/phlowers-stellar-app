@@ -423,7 +423,9 @@ export interface TaskInputs {
     VR: number;
   };
   // Inputs for calculateTangentAiming task (angles in grad, lengths in meters)
-  // The parameter replaces the cable tangent angle when the calculation type is `parametre`
+  // `tangente`: the cable tangent angle is entered and the parameter is computed.
+  // `parametre`: the parameter replaces the cable tangent angle and the expected tangent angle is computed
+  // (returned as `tangentAngle`).
   [Task.calculateTangentAiming]: {
     calculationType: 'parametre' | 'tangente';
     angleToCableTangent?: number;
@@ -1200,7 +1202,7 @@ export interface TaskOutputs {
   };
   // Output from calculatePapoto task
   [Task.calculatePapoto]: PapotoResult;
-  // Output from calculateTangentAiming task
+  // Output from calculateTangentAiming task (`tangentAngle` only in `parametre` calculation type)
   [Task.calculateTangentAiming]: TangentAimingSupportResult;
   // Output from calculatePep task
   [Task.calculatePep]: PepResult;

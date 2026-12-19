@@ -13,7 +13,7 @@
   &__list {
     @extend %tools-grid-layout;
     grid-template-areas:
-      'param incertainParam . . .'
+      'param incertainParam tangentAngle . .'
       'crit . . . .';
 
     .param {
@@ -22,6 +22,10 @@
 
     .incertainParam {
       grid-area: incertainParam;
+    }
+
+    .tangentAngle {
+      grid-area: tangentAngle;
     }
 
     .crit {

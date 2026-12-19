@@ -141,12 +141,15 @@ export interface FieldMeasureOutputs {
   pep?: PepResult | null;
 }
 
-/** Result of the tangent aiming (support) parameter calculation. */
+/** Result of a tangent aiming calculation (support, interior or exterior). */
 export interface TangentAimingSupportResult {
+  /** Parameter in meters: computed from the tangent angle, or the entered parameter in `parametre` calculation type. */
   parameter: number;
   uncertainty: number;
   criterion: number;
   checkValidity: boolean;
+  /** Cable tangent angle in grads computed from the entered parameter; only set in `parametre` calculation type. */
+  tangentAngle?: number;
 }
 
 /** Result of the parameter at 15°C without wind calculation including uncertainty bounds. */

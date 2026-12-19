@@ -38,7 +38,7 @@ Seule la méthode de calcul active est persistée à l'enregistrement d'une mesu
 
 ## Calcul
 
-`TangentAimingFormBase.calculate()` exécute toujours `Task.calculateTangentAiming` avec les entrées renvoyées par `config.toTaskInputs` de la variante. Le worker la route vers `calculate_tangent_aiming` (`stellar-engine/src/stellar_engine/tools/tangent_aiming.py`), qui s'appuie sur `mechaphlowers.TangentialSightingParameterMeasure` et renvoie `parameter`, `uncertainty`, `criterion` (en pourcentage) et `checkValidity`.
+`TangentAimingFormBase.calculate()` exécute toujours `Task.calculateTangentAiming` avec les entrées renvoyées par `config.toTaskInputs` de la variante. Le worker la route vers `calculate_tangent_aiming` (`stellar-engine/src/stellar_engine/tools/tangent_aiming.py`), qui s'appuie sur `mechaphlowers.TangentialSightingParameterMeasure` (type de calcul `tangente` : angle tangent → paramètre) ou sur `mechaphlowers.compute_tangent_angle__scalar` (type de calcul `parametre` : paramètre → angle tangent attendu). Il renvoie `parameter`, `uncertainty`, `criterion` (en pourcentage) et `checkValidity`, plus `tangentAngle` (en grades) pour le type `parametre`, où `parameter` est la valeur saisie et `uncertainty` / `checkValidity` sont ceux de la mesure que donnerait l'angle tangent calculé. `TangentAimingResultsComponent` affiche `tangentAngle` lorsqu'il est présent.
 
 Les trois variantes partagent le même appel au moteur (angles en grades, longueurs en mètres). La position de l'appareil est encodée dans la correspondance entre champs du formulaire et entrées de la tâche :
 
@@ -57,7 +57,7 @@ Une `distance` négative place l'appareil du côté extérieur du support de gau
 Les deux types de calcul lancent `Task.calculateTangentAiming`. Les entrées de la task portent le `calculationType` sélectionné et la seule valeur saisie de ce type : `parameter` remplace `angleToCableTangent` quand le type est `parametre` (`toCalculationTypeTaskInputs`).
 ```
 
-Le bouton **Calculer** (`canCalculate()`) est actif lorsque le formulaire est valide (`isFormValid`), qu'aucun calcul n'est en cours et que le type de calcul est `tangente` (`TANGENT_AIMING_CALCULATION_TYPE`). Un échec positionne `hasError()` et affiche le message `calculationFailedKey` de la variante.
+Le bouton **Calculer** (`canCalculate()`) est actif lorsque le formulaire est valide (`isFormValid`), et qu'aucun calcul n'est en cours, quel que soit le type de calcul (`tangente` par défaut, `TANGENT_AIMING_CALCULATION_TYPE`). Un échec positionne `hasError()` et affiche le message `calculationFailedKey` de la variante.
 
 ## Rapport et export
 

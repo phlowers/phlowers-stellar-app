@@ -8,7 +8,10 @@ import numpy as np
 import pytest
 from mechaphlowers import TangentialSightingParameterMeasure
 from mechaphlowers.config import options as cfg
-from mechaphlowers.entities.errors import MechaphlowersValueError
+from mechaphlowers.entities.errors import (
+    ConvergenceError,
+    MechaphlowersValueError,
+)
 
 from stellar_engine.tools.tangent_aiming import calculate_tangent_aiming
 
@@ -38,6 +41,48 @@ def tangential_sighting_threshold():
     initial = (options.threshold_active, options.threshold_value)
     yield options
     options.threshold_active, options.threshold_value = initial
+
+
+# Cases derived from the mechaphlowers tangential sighting tests (H. Ducloux prototype):
+# parameter -> angle to the cable tangent, angles in grad.
+PARAMETER_TO_TANGENT_CASES = [
+    pytest.param(
+        {
+            "parameter": 1200,
+            "angleToLeftSupport": 0.0,
+            "angleToRightSupport": 96.82,
+            "spanLength": 400.0,
+            "inputHeight": 20.0,
+            "distance": 0.0,
+        },
+        98.999,
+        id="at-support",
+    ),
+    pytest.param(
+        {
+            "parameter": 2200,
+            "angleToLeftSupport": 75.776,
+            "angleToRightSupport": 94.228,
+            "spanLength": 500.0,
+            "inputHeight": 0.0,
+            "distance": -50.0,
+        },
+        95.621,
+        id="exterior",
+    ),
+    pytest.param(
+        {
+            "parameter": 1000,
+            "angleToLeftSupport": 91.562,
+            "angleToRightSupport": 91.562,
+            "spanLength": 300.0,
+            "inputHeight": 0.0,
+            "distance": 150.0,
+        },
+        91.631,
+        id="interior",
+    ),
+]
 
 
 def _expected_parameter(inputs):
@@ -138,3 +183,113 @@ def test_tangent_aiming_threshold_does_not_change_parameter(
     assert result["parameter"] == reference["parameter"]
     assert result["criterion"] == reference["criterion"]
     assert result["checkValidity"] == reference["checkValidity"]
+
+
+@pytest.mark.parametrize(
+    "inputs, expected_tangent_angle", PARAMETER_TO_TANGENT_CASES
+)
+def test_tangent_aiming_parameter_to_tangent_angle(
+    inputs, expected_tangent_angle
+):
+    result = calculate_tangent_aiming(
+        {**inputs, "calculationType": "parametre"}
+    )
+
+    np.testing.assert_allclose(
+        result["tangentAngle"], expected_tangent_angle, atol=1e-3
+    )
+    assert result["parameter"] == inputs["parameter"]
+    assert set(result.keys()) == {
+        "parameter",
+        "tangentAngle",
+        "uncertainty",
+        "criterion",
+        "checkValidity",
+    }
+    assert result["uncertainty"] > 0
+    assert isinstance(result["checkValidity"], bool)
+
+
+@pytest.mark.parametrize("inputs, _expected", PARAMETER_TO_TANGENT_CASES)
+def test_tangent_aiming_tangent_angle_round_trip(inputs, _expected):
+    tangent_result = calculate_tangent_aiming(
+        {**inputs, "calculationType": "parametre"}
+    )
+    tangent_inputs = {
+        key: value for key, value in inputs.items() if key != "parameter"
+    }
+
+    parameter_result = calculate_tangent_aiming(
+        {
+            **tangent_inputs,
+            "calculationType": "tangente",
+            "angleToCableTangent": tangent_result["tangentAngle"],
+        }
+    )
+
+    # The tangent angle is rounded to 0.001 grad, hence the loose tolerance on the parameter
+    np.testing.assert_allclose(
+        parameter_result["parameter"], inputs["parameter"], rtol=0.01
+    )
+
+
+def test_tangent_aiming_explicit_tangente_type_computes_parameter():
+    result = calculate_tangent_aiming(
+        {**SUPPORT_INPUTS, "calculationType": "tangente"}
+    )
+
+    assert "tangentAngle" not in result
+    np.testing.assert_allclose(result["parameter"], 2000, atol=5.0)
+
+
+def test_tangent_aiming_parameter_without_distance_nor_height_raises():
+    inputs = {
+        **PARAMETER_TO_TANGENT_CASES[0].values[0],
+        "calculationType": "parametre",
+        "inputHeight": 0.0,
+        "distance": 0.0,
+    }
+
+    with pytest.raises(MechaphlowersValueError):
+        calculate_tangent_aiming(inputs)
+
+
+def test_tangent_aiming_parameter_non_convergent_case_raises():
+    inputs = {
+        "calculationType": "parametre",
+        "parameter": 2400,
+        "angleToLeftSupport": 81.445,
+        "angleToRightSupport": 90.521,
+        "spanLength": 600.0,
+        "inputHeight": 0.0,
+        "distance": 200.0,
+    }
+
+    with pytest.raises(ConvergenceError):
+        calculate_tangent_aiming(inputs)
+
+
+def test_tangent_aiming_parameter_input_sent_by_the_ui():
+    # Task input captured from the Stellar UI (Tangent sights (Support), calculation type "Parameter"):
+    # integers stay integers, as sent to the worker.
+    ui_inputs = {
+        "calculationType": "parametre",
+        "parameter": 2000,
+        "angleToLeftSupport": 0,
+        "angleToRightSupport": 98.409,
+        "spanLength": 400,
+        "inputHeight": 10,
+        "distance": 0,
+    }
+
+    result = calculate_tangent_aiming(ui_inputs)
+
+    assert result == {
+        "parameter": 2000.0,
+        "tangentAngle": 100.003,
+        "uncertainty": 13.9,
+        "criterion": 1.0,
+        "checkValidity": True,
+    }
+    # Same geometry as SUPPORT_INPUTS, whose tangent angle gives a parameter of 2000 m
+    assert result["tangentAngle"] == SUPPORT_INPUTS["angleToCableTangent"]
