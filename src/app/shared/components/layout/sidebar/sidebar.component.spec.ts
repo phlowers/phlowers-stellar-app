@@ -1,7 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
-import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Component, ViewChild } from '@angular/core';
 import { SidebarComponent } from './sidebar.component';
 import { SidebarItem } from './sidebar.model';
@@ -172,7 +171,7 @@ describe('SidebarComponent', () => {
   it('should render main links correctly', () => {
     hostFixture.detectChanges();
     const mainLinks = hostFixture.debugElement.queryAll(By.css('.stelBar-main li a'));
-    expect(mainLinks.length).toBe(hostComponent.mainLinks.length);
+    expect(mainLinks).toHaveLength(hostComponent.mainLinks.length);
 
     expect(mainLinks[0].attributes['id']).toBe('dashboard');
     expect(hostComponent.mainLinks[0].route).toBe('/dashboard');
@@ -184,7 +183,7 @@ describe('SidebarComponent', () => {
   it('should render footer links correctly', () => {
     hostFixture.detectChanges();
     const footerLinks = hostFixture.debugElement.queryAll(By.css('.stelBar-footer ul li a'));
-    expect(footerLinks.length).toBe(hostComponent.footerLinks.length);
+    expect(footerLinks).toHaveLength(hostComponent.footerLinks.length);
 
     expect(footerLinks[0].attributes['id']).toBe('settings');
     expect(hostComponent.footerLinks[0].route).toBe('/settings');
@@ -264,7 +263,7 @@ describe('SidebarComponent', () => {
     hostFixture.detectChanges();
 
     const mainLinks = hostFixture.debugElement.queryAll(By.css('.stelBar-main li a'));
-    expect(mainLinks.length).toBe(3);
+    expect(mainLinks).toHaveLength(3);
     expect(mainLinks[2].attributes['id']).toBe('new-link');
   });
 
@@ -320,7 +319,7 @@ describe('SidebarComponent', () => {
       hostFixture.detectChanges();
 
       const navLinks = getAllByTestId('nav-link');
-      expect(navLinks.length).toBe(hostComponent.mainLinks.length + hostComponent.footerLinks.length);
+      expect(navLinks).toHaveLength(hostComponent.mainLinks.length + hostComponent.footerLinks.length);
 
       const toggle = getByTestId('sidebar-toggle');
       expect(toggle).toBeTruthy();

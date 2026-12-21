@@ -98,9 +98,7 @@ describe('LoginPageComponent', () => {
 
     describe('HTML rendering - structure', () => {
       it('should use the application name as the logo alternative text', () => {
-        expect(fixture.nativeElement.querySelector('.login-page__logo')?.getAttribute('alt')).toBe(
-          environment.appName
-        );
+        expect(fixture.nativeElement.querySelector('.login-page__logo')?.getAttribute('alt')).toBe(environment.appName);
       });
 
       it('should render the login title', () => {
