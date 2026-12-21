@@ -3,7 +3,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  inject,
   input,
   OnInit,
   signal,
@@ -11,8 +10,6 @@ import {
 } from '@angular/core';
 import { SidebarItem } from './sidebar.model';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { displayedAppVersion } from '@core/config/app-config.helpers';
-import { AppConfigService } from '@core/config/app-config.service';
 import { IconComponent } from '../../atoms/icon/icon.component';
 import { TranslocoModule } from '@jsverse/transloco';
 
@@ -32,8 +29,6 @@ export class SidebarComponent implements OnInit {
   logoIconShrank = input.required<string>();
   /** Application name displayed next to the logo. */
   logoText = input.required<string>();
-  /** Whether to display the version number in the sidebar. */
-  appVersionDisplay = input<boolean>(true);
   /** Main navigation links rendered in the sidebar body. */
   mainLinks = input<SidebarItem[]>();
   /** Navigation links rendered in the sidebar footer. */
@@ -43,9 +38,6 @@ export class SidebarComponent implements OnInit {
 
   private readonly bodyTag = signal<HTMLBodyElement | null>(null);
   public expandedStatus = signal<boolean>(this.getInitialExpandedStatus());
-  private readonly appConfigService = inject(AppConfigService);
-  /** Version shown in the sidebar header. */
-  public appVersion = computed<string>(() => displayedAppVersion(this.appConfigService.appVersion()));
   public appLogoRoot = signal<string>('in-app-logo/');
 
   sidebarClass = computed(() => {

@@ -21,8 +21,8 @@ const LOAD_TIMEOUT_MS = 3000;
  * rebuilding the image.
  *
  * Falls back with a log warning to `'en'` if the file is absent or malformed.
- * The optional `appVersion` key overrides the `package.json` version (`environment.version`) shown in the sidebar and on
- * the "Version / MAJ" page.
+ * The optional `appVersion` key overrides the `package.json` version (`environment.version`) shown on the
+ * "Version / MAJ" page.
  */
 @Injectable({ providedIn: 'root' })
 export class AppConfigService {

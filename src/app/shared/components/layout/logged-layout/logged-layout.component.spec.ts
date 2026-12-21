@@ -22,7 +22,6 @@ class MockSidebarComponent {
   logoIconExpanded = input<string>();
   logoIconShrank = input.required<string>();
   logoText = input.required<string>();
-  appVersionDisplay = input<boolean>(true);
   mainLinks = input<SidebarItem[]>();
   footerLinks = input<SidebarItem[]>();
   expanded = input<boolean>(true);
