@@ -539,6 +539,20 @@ describe('AppUpdateService', () => {
       expect(restarted.lastSuccessfulCheck()).toBe(service.lastSuccessfulCheck());
     });
 
+    it('starts without a date, instead of failing, when the storage cannot be read', () => {
+      const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new DOMException('access denied', 'SecurityError');
+      });
+      try {
+        const restarted = TestBed.runInInjectionContext(() => new AppUpdateService());
+
+        expect(restarted.lastSuccessfulCheck()).toBeNull();
+        expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('last successful check'), expect.anything());
+      } finally {
+        getItem.mockRestore();
+      }
+    });
+
     it('keeps the successful outcome in memory when the date cannot be persisted', async () => {
       const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
         throw new DOMException('quota exceeded', 'QuotaExceededError');

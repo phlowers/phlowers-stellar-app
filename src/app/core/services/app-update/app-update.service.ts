@@ -69,8 +69,11 @@ export class AppUpdateService {
   readonly updateDownload = signal<UpdateDownloadStatus>('none');
   /** Whether the last attempted check got an answer from the server; null until one is attempted. */
   readonly lastCheckSucceeded = signal<boolean | null>(null);
-  /** Date of the last successful check, manual or automatic, kept across restarts when the storage allows it (RFC 9557). */
-  readonly lastSuccessfulCheck = signal<string | null>(localStorage.getItem(LAST_SUCCESSFUL_CHECK_STORAGE_KEY));
+  /**
+   * Date of the last successful check, manual or automatic, kept across restarts when the storage allows it
+   * (RFC 9557); null when none was kept or the storage cannot be read.
+   */
+  readonly lastSuccessfulCheck = signal<string | null>(this.readLastSuccessfulCheck());
   /** Whether the network rule prevented the last check from running. */
   readonly checkDeferredByNetwork = signal(false);
 
@@ -185,6 +188,16 @@ export class AppUpdateService {
       usageBytes: estimate?.usage ?? null,
       quotaBytes: estimate?.quota ?? null
     };
+  }
+
+  /** Read while the service is built, which happens at startup: a denied storage must not abort the bootstrap. */
+  private readLastSuccessfulCheck(): string | null {
+    try {
+      return localStorage.getItem(LAST_SUCCESSFUL_CHECK_STORAGE_KEY);
+    } catch (error) {
+      this.logger.warn(`${APP_UPDATE_LOG_PREFIX} could not read the last successful check date`, error);
+      return null;
+    }
   }
 
   private recordCheckOutcome(succeeded: boolean): void {
