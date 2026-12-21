@@ -539,6 +539,22 @@ describe('AppUpdateService', () => {
       expect(restarted.lastSuccessfulCheck()).toBe(service.lastSuccessfulCheck());
     });
 
+    it('keeps the successful outcome in memory when the date cannot be persisted', async () => {
+      const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('quota exceeded', 'QuotaExceededError');
+      });
+      try {
+        await startInstalledApp();
+        await expect(service.checkForUpdate()).resolves.toMatchObject({ allowed: true });
+
+        expect(service.lastCheckSucceeded()).toBe(true);
+        expect(service.lastSuccessfulCheck()).not.toBeNull();
+        expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('last successful check'), expect.anything());
+      } finally {
+        setItem.mockRestore();
+      }
+    });
+
     it('keeps the previous date when a check fails', async () => {
       await startInstalledApp();
       const previous = service.lastSuccessfulCheck();

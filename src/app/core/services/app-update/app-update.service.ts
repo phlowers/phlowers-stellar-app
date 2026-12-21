@@ -69,7 +69,7 @@ export class AppUpdateService {
   readonly updateDownload = signal<UpdateDownloadStatus>('none');
   /** Whether the last attempted check got an answer from the server; null until one is attempted. */
   readonly lastCheckSucceeded = signal<boolean | null>(null);
-  /** Date of the last successful check, manual or automatic, kept across restarts (RFC 9557). */
+  /** Date of the last successful check, manual or automatic, kept across restarts when the storage allows it (RFC 9557). */
   readonly lastSuccessfulCheck = signal<string | null>(localStorage.getItem(LAST_SUCCESSFUL_CHECK_STORAGE_KEY));
   /** Whether the network rule prevented the last check from running. */
   readonly checkDeferredByNetwork = signal(false);
@@ -194,7 +194,12 @@ export class AppUpdateService {
     }
     const now = nowRfc9557();
     this.lastSuccessfulCheck.set(now);
-    localStorage.setItem(LAST_SUCCESSFUL_CHECK_STORAGE_KEY, now);
+    try {
+      localStorage.setItem(LAST_SUCCESSFUL_CHECK_STORAGE_KEY, now);
+    } catch (error) {
+      // Best effort: a full or blocked storage must not turn a successful check into a rejected one.
+      this.logger.warn(`${APP_UPDATE_LOG_PREFIX} could not persist the last successful check date`, error);
+    }
   }
 
   /** Follows the installation of a newer version, i.e. one installing next to an active one. */

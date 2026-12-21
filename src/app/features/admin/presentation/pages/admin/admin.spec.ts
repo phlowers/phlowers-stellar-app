@@ -473,6 +473,31 @@ describe('AdminComponent', () => {
       expect(button.getAttribute('aria-describedby')).toBe(lastCheckId);
     });
 
+    it('does not disable the button again for an automatic refusal that follows an allowed check', async () => {
+      appUpdateMock.checkForUpdate.mockImplementation(async () => {
+        appUpdateMock.checkDeferredByNetwork.set(true);
+        return { allowed: false, reason: 'deferred-network' };
+      });
+      fixture.detectChanges();
+      await component.checkForUpdates();
+      fixture.detectChanges();
+      const button = getByTestId('check-app-version-btn') as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+
+      // Automatic check allowed: the refusal of the click is over.
+      appUpdateMock.checkDeferredByNetwork.set(false);
+      fixture.detectChanges();
+      expect(button.disabled).toBe(false);
+
+      // Automatic check refused again, without any new click.
+      appUpdateMock.checkDeferredByNetwork.set(true);
+      fixture.detectChanges();
+
+      expect(button.disabled).toBe(false);
+      expect(button.getAttribute('aria-describedby')).toBeNull();
+      expect(fixture.nativeElement.querySelector('#check-update-slow-network')).toBeNull();
+    });
+
     it('leaves the button enabled when only an automatic check met a slow network', () => {
       appUpdateMock.checkDeferredByNetwork.set(true);
       fixture.detectChanges();

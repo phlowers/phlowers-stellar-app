@@ -5,7 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { displayedAppVersion } from '@core/config/app-config.helpers';
@@ -94,7 +94,10 @@ export class AdminComponent implements OnInit {
   });
   readonly slowNetworkMessageKey = APP_UPDATE_I18N.updateDeferredNetwork;
   private readonly slowNetworkClicked = signal(false);
-  /** Set by a click the network rule refused; lifted by any later check which the rule allows. */
+  /**
+   * Set by a click the network rule refused; lifted by any later check which the rule allows, so a refusal of an
+   * automatic check afterwards does not disable the button without a new click.
+   */
   readonly checkBlockedBySlowNetwork = computed(
     () => this.slowNetworkClicked() && this.appUpdateService.checkDeferredByNetwork()
   );
@@ -144,6 +147,12 @@ export class AdminComponent implements OnInit {
 
   constructor() {
     this.activateDebugLogs.set(localStorage.getItem('activateDebugLogs') === 'true');
+    // A check the network rule allows ends the refusal the click got; a later deferral is a new one for the user to click on.
+    effect(() => {
+      if (!this.appUpdateService.checkDeferredByNetwork()) {
+        this.slowNetworkClicked.set(false);
+      }
+    });
   }
 
   ngOnInit(): void {
