@@ -104,7 +104,7 @@ test.describe('offline root and deep link', () => {
 
       const deepLinkResponse = await page.goto('/admin');
       expect(deepLinkResponse?.ok()).toBeTruthy();
-      // The admin page renders from the cached shell; the version check button is online-only by design.
+      // The "Version / MAJ" page renders from the cached shell; the version check button is online-only by design.
       await expect(page.locator('main table')).toBeVisible();
       await expect(page.getByTestId('check-app-version-btn')).toBeHidden();
     } finally {

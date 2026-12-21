@@ -13,6 +13,7 @@ import { MessageModule } from 'primeng/message';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { AuthService } from '@services/auth/auth.service';
 import { LOGIN_URL } from '@services/auth/auth.constants';
+import { environment } from '@src/environments/environment';
 
 /**
  * Login page displayed when no OIDC session or cached user is available.
@@ -38,6 +39,9 @@ export class LoginPageComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly translocoService = inject(TranslocoService);
+
+  /** Name of the built application, used as the alternative text of the logo. */
+  readonly appName = environment.appName;
 
   readonly form = new FormGroup({
     email: new FormControl('', {

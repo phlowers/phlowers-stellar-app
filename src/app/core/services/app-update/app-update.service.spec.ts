@@ -5,11 +5,16 @@ import { AuthService } from '@services/auth/auth.service';
 import { LoggerService } from '@services/logger/logger.service';
 import { NotificationService } from '@services/notification/notification.service';
 import { User } from '@shared/domain';
-import { APP_UPDATE_I18N, SERVICE_WORKER_URL, UPDATE_CHECK_INTERVAL_MS } from './app-update.constantes';
+import {
+  APP_UPDATE_I18N,
+  LAST_SUCCESSFUL_CHECK_STORAGE_KEY,
+  SERVICE_WORKER_URL,
+  UPDATE_CHECK_INTERVAL_MS
+} from './app-update.constantes';
 import { AppUpdateService } from './app-update.service';
 
 vi.mock('@src/environments/environment', () => ({
-  environment: { version: '1.9.2', gitHash: 'abc1234' }
+  environment: { version: '1.9.2', gitHash: 'abc1234', appName: 'Celeste' }
 }));
 
 type WorkboxListener = (event: { isUpdate?: boolean; wasWaitingBeforeRegister?: boolean }) => void;
@@ -62,6 +67,7 @@ describe('AppUpdateService', () => {
     error: ReturnType<typeof vi.fn>;
   };
   let notification: { info: ReturnType<typeof vi.fn>; warning: ReturnType<typeof vi.fn> };
+  let translate: ReturnType<typeof vi.fn>;
   let container: EventTarget & {
     getRegistration: ReturnType<typeof vi.fn>;
     startMessages: ReturnType<typeof vi.fn>;
@@ -83,6 +89,7 @@ describe('AppUpdateService', () => {
   };
 
   beforeEach(() => {
+    localStorage.removeItem(LAST_SUCCESSFUL_CHECK_STORAGE_KEY);
     workboxMock.state.instances.length = 0;
     workboxMock.Workbox.mockClear();
     registration = Object.assign(new EventTarget(), { active: null, waiting: null, installing: null });
@@ -110,13 +117,14 @@ describe('AppUpdateService', () => {
     currentUser = signal<User | null>({ email: 'user@example.com' } as User);
     logger = { log: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
     notification = { info: vi.fn(), warning: vi.fn() };
+    translate = vi.fn((key: string) => `t:${key}`);
     TestBed.configureTestingModule({
       providers: [
         AppUpdateService,
         { provide: AuthService, useValue: { currentUser } },
         { provide: LoggerService, useValue: logger },
         { provide: NotificationService, useValue: notification },
-        { provide: TranslocoService, useValue: { translate: (key: string) => `t:${key}` } }
+        { provide: TranslocoService, useValue: { translate } }
       ]
     });
     service = TestBed.inject(AppUpdateService);
@@ -244,6 +252,7 @@ describe('AppUpdateService', () => {
         `t:${APP_UPDATE_I18N.updateWaitingDetail}`,
         `t:${APP_UPDATE_I18N.updateWaitingSummary}`
       );
+      expect(translate).toHaveBeenCalledWith(APP_UPDATE_I18N.updateWaitingDetail, { appName: 'Celeste' });
     });
 
     it('notifies at startup when a version was already waiting', async () => {
@@ -491,6 +500,170 @@ describe('AppUpdateService', () => {
       postFromServiceWorker({ type: 'SOMETHING_ELSE' });
 
       expect(service.lastRefusal()).toBeNull();
+    });
+  });
+
+  describe('version status', () => {
+    const fakeWorker = (): EventTarget & { state: string } => Object.assign(new EventTarget(), { state: 'installing' });
+    const moveTo = (worker: EventTarget & { state: string }, state: string): void => {
+      worker.state = state;
+      worker.dispatchEvent(new Event('statechange'));
+    };
+    const startInstalledApp = async (): Promise<void> => {
+      registration.active = {};
+      await service.start();
+      await flush();
+    };
+    const findUpdate = (): EventTarget & { state: string } => {
+      const worker = fakeWorker();
+      registration.installing = worker;
+      registration.dispatchEvent(new Event('updatefound'));
+      return worker;
+    };
+    const refusal = (reason: string) => ({
+      type: 'SW_INSTALL_REFUSED',
+      reason,
+      downlinkMbps: 1,
+      requiredBytes: null,
+      freeBytes: null
+    });
+
+    it('dates a successful check and keeps the date across restarts', async () => {
+      await startInstalledApp();
+
+      expect(service.lastCheckSucceeded()).toBe(true);
+      expect(service.lastSuccessfulCheck()).toMatch(
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{2}:\d{2}\[.+\]$/
+      );
+      const restarted = TestBed.runInInjectionContext(() => new AppUpdateService());
+      expect(restarted.lastSuccessfulCheck()).toBe(service.lastSuccessfulCheck());
+    });
+
+    it('starts without a date, instead of failing, when the storage cannot be read', () => {
+      const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new DOMException('access denied', 'SecurityError');
+      });
+      try {
+        const restarted = TestBed.runInInjectionContext(() => new AppUpdateService());
+
+        expect(restarted.lastSuccessfulCheck()).toBeNull();
+        expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('last successful check'), expect.anything());
+      } finally {
+        getItem.mockRestore();
+      }
+    });
+
+    it('keeps the successful outcome in memory when the date cannot be persisted', async () => {
+      const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('quota exceeded', 'QuotaExceededError');
+      });
+      try {
+        await startInstalledApp();
+        await expect(service.checkForUpdate()).resolves.toMatchObject({ allowed: true });
+
+        expect(service.lastCheckSucceeded()).toBe(true);
+        expect(service.lastSuccessfulCheck()).not.toBeNull();
+        expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('last successful check'), expect.anything());
+      } finally {
+        setItem.mockRestore();
+      }
+    });
+
+    it('keeps the previous date when a check fails', async () => {
+      await startInstalledApp();
+      const previous = service.lastSuccessfulCheck();
+      workbox().update.mockRejectedValueOnce(new Error('server unreachable'));
+
+      await service.checkForUpdate();
+
+      expect(service.lastCheckSucceeded()).toBe(false);
+      expect(service.lastSuccessfulCheck()).toBe(previous);
+    });
+
+    it('reports a failed check when there is no service worker to ask', async () => {
+      await service.checkForUpdate();
+
+      expect(service.lastCheckSucceeded()).toBe(false);
+      expect(service.lastSuccessfulCheck()).toBeNull();
+    });
+
+    it('flags a check prevented by a slow network, without any outcome, until the network allows it', async () => {
+      connection.downlink = 1;
+      await startInstalledApp();
+
+      expect(service.checkDeferredByNetwork()).toBe(true);
+      expect(service.lastCheckSucceeded()).toBeNull();
+
+      connection.downlink = 8;
+      await service.checkForUpdate();
+
+      expect(service.checkDeferredByNetwork()).toBe(false);
+    });
+
+    it('follows the download of a newer version until it waits for a restart', async () => {
+      await startInstalledApp();
+
+      const worker = findUpdate();
+      expect(service.updateDownload()).toBe('downloading');
+
+      moveTo(worker, 'installed');
+      expect(service.state()).toBe('update-waiting');
+      expect(service.updateDownload()).toBe('none');
+      expect(notification.info).toHaveBeenCalledTimes(1);
+    });
+
+    it('follows a download already running when the page registers', async () => {
+      registration.installing = fakeWorker();
+
+      await startInstalledApp();
+
+      expect(service.updateDownload()).toBe('downloading');
+    });
+
+    it('does not track the first installation as an update', async () => {
+      await service.start();
+
+      findUpdate();
+      postFromServiceWorker(refusal('downlink-below-threshold'));
+
+      expect(service.updateDownload()).toBe('none');
+    });
+
+    it.each([
+      [true, 'failed'],
+      [false, 'waiting-network']
+    ])('when a download stops with the browser online=%s, reports it as %s', async (onLine, expected) => {
+      await startInstalledApp();
+      const worker = findUpdate();
+      const onLineSpy = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(onLine);
+
+      moveTo(worker, 'redundant');
+      onLineSpy.mockRestore();
+
+      expect(service.updateDownload()).toBe(expected);
+    });
+
+    it.each([
+      ['downlink-below-threshold', 'waiting-network'],
+      ['save-data', 'waiting-network'],
+      ['storage-insufficient', 'failed']
+    ])('reports a download refused for %s as %s, whatever follows', async (reason, expected) => {
+      await startInstalledApp();
+      const worker = findUpdate();
+
+      postFromServiceWorker(refusal(reason));
+      moveTo(worker, 'redundant');
+
+      expect(service.updateDownload()).toBe(expected);
+    });
+
+    it('forgets a newer version which is no longer published', async () => {
+      await startInstalledApp();
+      postFromServiceWorker(refusal('downlink-below-threshold'));
+
+      await service.checkForUpdate();
+
+      expect(service.updateDownload()).toBe('none');
     });
   });
 
