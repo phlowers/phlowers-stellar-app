@@ -1,9 +1,9 @@
 # Plot Data Object Creation
 
 `createPlotData.ts` and `createPlotDataObject.ts` are the two files that turn 3D coordinate arrays into Plotly.js data objects for rendering. They handle three types of objects:
-- **Spans** (blue) - main structural elements
-- **Supports** (indigo) - support structures with numbered labels
-- **Insulators** (red) - insulator elements
+- **Spans** (`PlotlyDrawings.span`) - main structural elements
+- **Supports** (`PlotlyDrawings.support`) - support structures with numbered labels
+- **Insulators** (`PlotlyDrawings.insulator`) - insulator elements
 
 ## How It Works
 
@@ -38,7 +38,7 @@ This does the actual work of transforming coordinates into Plotly objects.
 - Applies styling (colors, line width, markers, text labels)
 
 **Helper functions:**
-- `getLine()` - Returns color (blue/indigo/red), dash style, and width (thicker in 3D)
+- `getLine()` - Returns color, dash style, and width (thicker in 3D) from `PlotlyDrawings`
 - `getMode()` - Returns `'text+lines+markers'` for supports, `'lines+markers'` for others
 - `getText()` - Labels supports with their `number` field from the `Support` model on the highest point
 - `getMarker()` - Sets marker sizes (varies by type and view)
@@ -51,9 +51,9 @@ This does the actual work of transforming coordinates into Plotly objects.
 - 2D Face: `x, y, z` → `y, z, y` (scatter, swaps x/y)
 
 **Styling:**
-- Spans: dodgerblue, width 8 (3D) or 4 (2D)
-- Supports: indigo, width 8 (3D) or 4 (2D), shows numbered labels
-- Insulators: red, width 8 (3D) or 4 (2D)
+- Spans: `PlotlyDrawings.span.color`, width 8 (3D) or 4 (2D)
+- Supports: `PlotlyDrawings.support.color`, width 8 (3D) or 4 (2D), shows numbered labels
+- Insulators: `PlotlyDrawings.insulator.color`, width 8 (3D) or 4 (2D)
 
 **Note:** Support labels display the `number` field from the `Support` model, not a derived index.
 
@@ -65,10 +65,9 @@ All line styles use `dash: 'solid'`. Line width varies by view mode (thicker in 
 
 | Type | Color | Width (3D) | Width (2D) |
 |------|-------|------------|------------|
-| **Spans** | `dodgerblue` | 8 | 4 |
-| **Supports** | `indigo` | 8 | 4 |
-| **Insulators** | `red` | 8 | 4 |
-| **Default** | `black` | 8 | 4 |
+| **Spans** | `PlotlyDrawings.span.color` | 8 | 4 |
+| **Supports** | `PlotlyDrawings.support.color` | 8 | 4 |
+| **Insulators** | `PlotlyDrawings.insulator.color` | 8 | 4 |
 
 ### Markers
 
@@ -79,7 +78,6 @@ Marker sizes vary by object type and view mode:
 | **Spans** | 3 | 5 |
 | **Supports** | 3 | 4 |
 | **Insulators** | 4 | 6 |
-| **Default** | 3 | 3 |
 
 ### Text
 
