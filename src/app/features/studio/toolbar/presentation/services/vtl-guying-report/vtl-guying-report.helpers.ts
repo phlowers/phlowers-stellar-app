@@ -18,7 +18,7 @@
 //  │  drawGuyingSection() → params + diagram  │  ~60 mm (3-col: left|diagram|right)
 //  ├──────────────────────────────────────────┤
 //  │  drawVtlWithGuyingSection() → results    │  ~65 mm
-//  │  drawFooter()       → "Page X / Y"       │  fixed at y = 287 mm  (shared primitive)
+//  │  drawFooter()       → line + "Page X / Y"│ line y = 285, text y = 289 (shared)
 //  └──────────────────────────────────────────┘
 //
 //  Two-column layout: leftX = PAGE_MARGIN.left + PARAGRAPH_INDENT
