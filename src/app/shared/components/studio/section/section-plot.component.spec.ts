@@ -10,14 +10,14 @@ import { PlotOptions, SelectedDisplayOptions } from '@shared/types/plot.types';
 import { PlotService } from '@services/plot/plot.service';
 import { PlotSpanService } from '@services/plot/plot-span.service';
 import { PlotOptionsService } from '@services/plot/plot-options.service';
+import { StudioSnapshotService } from '@services/plot/studio-snapshot.service';
 import { SideTabsService } from '@services/side-tabs/side-tabs.service';
 import { ObstacleFormService } from '@services/obstacles-form/obstaclesForm.service';
 import { ObstaclesService } from '@services/obstacles/obstacles.service';
 import { DataObject } from './helpers/createPlotDataObject';
-import { Section, Support, SpanLoad } from '@shared/domain';
+import { Section, Support } from '@shared/domain';
 import { ChargeData } from '@shared/domain/models/charge.model';
 import { Obstacle, ReferenceSupport, LateralDistanceType } from '@shared/domain/models/obstacle.model';
-import { LoadType } from './helpers/createLoadAnnotations';
 import { LoadFormsService } from '@features/studio/loads/presentation/services/loadForms.service';
 import { CableModificationsService } from '@features/studio/loads/presentation/services/cableModifications.service';
 import { CableSupportManipService } from '@features/studio/loads/presentation/services/cableSupportManip.service';
@@ -720,6 +720,17 @@ describe('SectionPlotComponent', () => {
       expect(component['isPlotRefreshing']()).toBe(false);
     });
 
+    it('should show the loader while a snapshot of the plot is being taken', () => {
+      const snapshotService = TestBed.inject(StudioSnapshotService);
+      expect(component['isPlotBusy']()).toBe(false);
+
+      snapshotService['capturing'].set(true);
+      expect(component['isPlotBusy']()).toBe(true);
+
+      snapshotService['capturing'].set(false);
+      expect(component['isPlotBusy']()).toBe(false);
+    });
+
     it('should set isPlotRefreshing to false on error', async () => {
       mockCreatePlot.mockRejectedValueOnce(new Error('Plot creation failed'));
       litDataSignal.set(mockLitData);
@@ -890,97 +901,6 @@ describe('SectionPlotComponent', () => {
       await component.refreshPlot();
 
       expect(mockApplyRestoreCamera).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('getSpanLoadsToDisplay Method', () => {
-    it('should return empty array when loads option is disabled', () => {
-      const displayOptions = { loads: false, baseState: false, transparentBackground: false, measurePoints: false };
-      const result = component['getSpanLoadsToDisplay'](displayOptions, mockPlotOptions);
-
-      expect(result).toEqual([]);
-    });
-
-    it('should return empty array when section is null', () => {
-      sectionSignal.set(null);
-      const displayOptions = { loads: true, baseState: false, transparentBackground: false, measurePoints: false };
-      const result = component['getSpanLoadsToDisplay'](displayOptions, mockPlotOptions);
-
-      expect(result).toEqual([]);
-    });
-
-    it('should return span loads based on support slice', () => {
-      const spanLoad = {
-        supportUuid: 's0',
-        loadWeight: 100,
-        type: 'weight'
-      } as unknown as SpanLoad;
-
-      mockPlotService.temporaryLoadData = {
-        spanLoads: [spanLoad]
-      } as unknown as ChargeData;
-
-      const displayOptions = { loads: true, baseState: false, transparentBackground: false, measurePoints: false };
-      const result = component['getSpanLoadsToDisplay'](displayOptions, mockPlotOptions);
-
-      expect(result).toHaveLength(2);
-      expect(result[0]).toBe(spanLoad);
-      expect(result[1]).toBeNull();
-    });
-
-    it('should filter loads without weight or non-marking type', () => {
-      mockPlotService.temporaryLoadData = {
-        spanLoads: [
-          { supportUuid: 's0', loadWeight: 0, loadPosition: 0, type: 'other' } as unknown as SpanLoad,
-          { supportUuid: 's1', loadWeight: 100, loadPosition: 0, type: 'weight' } as unknown as SpanLoad
-        ]
-      } as unknown as ChargeData;
-
-      const displayOptions = { loads: true, baseState: false, transparentBackground: false, measurePoints: false };
-      const result = component['getSpanLoadsToDisplay'](displayOptions, mockPlotOptions);
-
-      expect(result).toHaveLength(2);
-      expect(result[1]).toEqual({ supportUuid: 's1', loadWeight: 100, loadPosition: 0, type: 'weight' });
-    });
-
-    it('should include punctual load when loadWeight is 0 but loadPosition is non-zero', () => {
-      const punctualLoad = {
-        supportUuid: 's0',
-        loadWeight: 0,
-        loadPosition: 100,
-        type: LoadType.PUNCTUAL
-      } as unknown as SpanLoad;
-      mockPlotService.temporaryLoadData = {
-        spanLoads: [punctualLoad]
-      } as unknown as ChargeData;
-
-      const displayOptions = { loads: true, baseState: false, transparentBackground: false, measurePoints: false };
-      const result = component['getSpanLoadsToDisplay'](displayOptions, mockPlotOptions);
-
-      expect(result).toHaveLength(2);
-      expect(result[0]).toBe(punctualLoad);
-    });
-
-    it('should include marking loads even without weight', () => {
-      const markingLoad = { supportUuid: 's0', loadWeight: 0, type: LoadType.MARKING } as unknown as SpanLoad;
-      mockPlotService.temporaryLoadData = {
-        spanLoads: [markingLoad]
-      } as unknown as ChargeData;
-
-      const displayOptions = { loads: true, baseState: false, transparentBackground: false, measurePoints: false };
-      const result = component['getSpanLoadsToDisplay'](displayOptions, mockPlotOptions);
-
-      expect(result).toHaveLength(2);
-      expect(result[0]).toBe(markingLoad);
-      expect(result[1]).toBeNull();
-    });
-
-    it('should handle missing temporaryLoadData', () => {
-      mockPlotService.temporaryLoadData = undefined;
-      const displayOptions = { loads: true, baseState: false, transparentBackground: false, measurePoints: false };
-      const result = component['getSpanLoadsToDisplay'](displayOptions, mockPlotOptions);
-
-      expect(result).toEqual([null, null]);
     });
   });
 
