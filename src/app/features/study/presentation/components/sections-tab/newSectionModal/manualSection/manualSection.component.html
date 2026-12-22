@@ -98,8 +98,8 @@
                 [filter]="true"
                 filterBy="name"
                 data-testid="cable-name-select"
-                [emptyFilterMessage]="'manual-section.cable-empty-filter' | transloco"
-                [emptyMessage]="'manual-section.cable-empty' | transloco"
+                [emptyFilterMessage]="'common.cable-empty-filter' | transloco"
+                [emptyMessage]="'common.cable-empty' | transloco"
               />
             </div>
 
@@ -297,7 +297,7 @@
               />
             </div>
             <div class="flex flex-col [grid-area:c]">
-              <label for="linkAdr">{{ 'manual-section.label-link-adr' | transloco }}</label>
+              <label for="linkAdr">{{ 'common.link-adr-label' | transloco }}</label>
               <p-select
                 inputId="linkAdr"
                 [options]="uniqueLinkAdr()"
@@ -398,7 +398,7 @@
             </div>
 
             <div class="[grid-area:c]">
-              <dt>{{ 'manual-section.label-link-adr' | transloco }}</dt>
+              <dt>{{ 'common.link-adr-label' | transloco }}</dt>
               <dd class="read-only-info">{{ linkAdrRead() }}</dd>
             </div>
 

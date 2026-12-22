@@ -14,6 +14,7 @@ Step-by-step guides for using the {{app_name}} application.
  - {doc}`Conformity check <conformity>` — Check the distance between an obstacle and the cable against the regulatory rules, and read the table and the graph.
  - {doc}`Forest trenches <forest_trenches>` — Check, point by point along one or more spans, the cable position against the ground and the conformity distances.
  - {doc}`Wind speed / pressure conversion <wind_conversion>` — Convert a Météo France gust into the engineering wind speed and the pressure on the cables.
+ - {doc}`IST reduction <ist_reduction>` — Compute the reduced IST of a cable for the winter, the intermediate season and the summer.
 
 ```{toctree}
 :maxdepth: 2
@@ -27,6 +28,7 @@ cut_strands
 conformity
 forest_trenches
 wind_conversion
+ist_reduction
 plot/free-positioning
 field_measure/index
 ```

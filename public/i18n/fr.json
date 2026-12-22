@@ -26,7 +26,9 @@
     "changelog-label": "Changelog",
     "clear-selection": "Effacer la sélection",
     "close": "Fermer",
+    "comment-counter": "{{ count }} / {{ max }} caractères",
     "comment-label": "Commentaire",
+    "comment-placeholder": "Ajouter un commentaire pour le rapport.",
     "counter-weight-label": "Contre-poids",
     "create-a-new-study": "Créer une nouvelle étude",
     "create-a-section-label": "Créer un canton",
@@ -216,7 +218,15 @@
     "pascal-unit": "Pa",
     "degree-unit": "°",
     "speed-kmh-unit": "km/h",
-    "speed-ms-unit": "m/s"
+    "speed-ms-unit": "m/s",
+    "ampere-unit": "A",
+    "solar-flux-unit": "W/m²",
+    "season-winter": "Hiver",
+    "season-intermediate": "Intersaison",
+    "season-summer": "Été",
+    "cable-empty-filter": "Aucun câble trouvé.",
+    "cable-empty": "Aucun câble proposé.",
+    "link-adr-label": "Liaison - ADR"
   },
   "auth": {
     "login-page": {
@@ -266,7 +276,7 @@
     "coming-soon": "Cet outil sera bientôt disponible.",
     "items": {
       "ist-reduction": {
-        "title": "Réduction de l'IST",
+        "title": "Réduction d'IST",
         "description": "Les points chauds (visite TIR) sont plus ou moins urgents à traiter (classes A et B). Pour gagner du temps, il est possible de réduire l'IST d'une ligne pour passer de la classe A à la classe B. Ce module donne directement la valeur à fournir côté exploitation pour cette réduction d'IST."
       },
       "wind-pressure": {
@@ -305,10 +315,23 @@
       "diagram-help": "Aide incidence du vent.",
       "engineering-speed-label": "Vitesse \"ingénierie\" moyennée sur 10 minutes en rase campagne",
       "cable-pressure-label": "Pression sur les câbles",
-      "comment-placeholder": "Ajouter un commentaire pour le rapport.",
-      "comment-counter": "{{ count }} / {{ max }} caractères",
       "calculation-failed": "Échec de la conversion de la vitesse du vent en pression",
       "results-announcement": "Vitesse ingénierie : {{ speed }} m/s. Pression sur les câbles : {{ pressure }} Pa."
+    },
+    "ist-reduction": {
+      "sleeves-warning": "Ce calcul ne concerne que les manchons d'ancrage ou de jonction !",
+      "measured-intensity-label": "Rapport STH : courant lors de la visite",
+      "measured-intensity-help": "Dans un seul câble",
+      "measured-temperature-delta-label": "Rapport STH : delta de température mesuré",
+      "thermal-limit-label": "Limite thermique du matériel",
+      "wind-speed-label": "Vent perpendiculaire au câble",
+      "temperature-title": "Température extérieure",
+      "solar-flux-title": "Flux solaire",
+      "default-value-help": "Valeur par défaut : {{ value }} {{ unit }}",
+      "results-subtitle": "Valeur de l'IST réduit pour ne pas dépasser la limite matériel :",
+      "results-placeholder-warning": "Valeurs provisoires : le moteur de calcul n'est pas encore livré, ces résultats ne dépendent pas des données saisies et ne doivent pas être utilisés comme limites matériel.",
+      "results-announcement": "IST réduit : hiver {{ winter }} A, intersaison {{ intermediate }} A, été {{ summer }} A.",
+      "calculation-failed": "Échec du calcul de l'IST réduit"
     }
   },
   "news": {
@@ -650,8 +673,6 @@
     "tab-general": "Généralités",
     "tab-supports": "Liste des supports",
     "tab-graphical": "Vue graphique",
-    "cable-empty-filter": "Aucun câble trouvé.",
-    "cable-empty": "Aucun câble proposé.",
     "line-team-group": "Équipe ligne",
     "line-team-empty-filter": "Aucune EEL trouvée.",
     "line-team-empty": "Aucune EEL proposée.",
@@ -665,7 +686,6 @@
     "voltage-empty-filter": "Aucune tension électrique trouvée.",
     "voltage-empty": "Aucune tension électrique proposée.",
     "label-link-idr": "Liaison - IDR",
-    "label-link-adr": "Liaison - ADR",
     "branch-empty-filter": "Aucune branche trouvée.",
     "branch-empty": "Aucune branche proposée.",
     "placeholder-section-comment": "Saisir la description du canton. Rédiger impérativement des commentaires objectifs, jamais excessifs ni insultants. Toute donnée sensible (origine raciale ou ethnique, opinions politiques, philosophiques ou religieuses, appartenance syndicale, données relatives à la santé ou à la vie sexuelle, infractions, condamnations, mesure de sûreté) doit être exclue. En outre, les commentaires ne doivent pas permettre d'identifier son auteur ni d’identifier des tiers.",
@@ -807,10 +827,6 @@
         "west-north-west": "Ouest-Nord-Ouest (ONO)",
         "north-west": "Nord-Ouest (NO)",
         "north-north-west": "Nord-Nord-Ouest (NNO)"
-      },
-      "time-mode": {
-        "summer": "Été",
-        "winter": "Hiver"
       },
       "sky-cover": {
         "n1": "N1 - Ensoleillé",

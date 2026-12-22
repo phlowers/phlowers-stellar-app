@@ -112,6 +112,8 @@ own markup with a BEM class + plain CSS declarations in the component's SCSS fil
 `.github/instructions/scss.instructions.md`). Exceptions: PrimeNG components that consume Tailwind (`styleClass`,
 PrimeNG presets), and our own typography utilities from `src/styles/_utils.scss` (`text-*`, `heading-*`, e.g.
 `text-l-600`), which are not Tailwind. Existing Tailwind usage is left as is unless the code is touched by the task.
+The `PreToolUse` hook `.github/hooks/no-tailwind.cjs` denies any edit that adds a Tailwind class to an `.html` template
+(classes already present in the replaced text are ignored); fix the denial with a BEM class, do not work around it.
 
 ---
 

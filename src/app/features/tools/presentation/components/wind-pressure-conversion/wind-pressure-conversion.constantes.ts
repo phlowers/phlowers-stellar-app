@@ -6,21 +6,21 @@
  */
 
 import { WindConstructionVoltage, WindForceCoefficient } from '@services/worker_python/tasks/types';
+import { NumberLimits } from '@features/tools/presentation/tools-shared.interfaces';
 import {
   WindConstructionVoltageOption,
   WindForceCoefficientOption,
-  WindPressureNumberLimits,
   WindRoughnessOption
 } from './wind-pressure-conversion.interfaces';
 
 /** Gust (km/h) measured by "Météo France" in open country: integer. */
-export const GUST_SPEED_LIMITS: WindPressureNumberLimits = { min: 0, max: 300, decimals: 0 };
+export const GUST_SPEED_LIMITS: NumberLimits = { min: 0, max: 300, decimals: 0 };
 
 /** Wind incidence on the cable (°, 90 = perpendicular): integer. */
-export const WIND_INCIDENCE_LIMITS: WindPressureNumberLimits = { min: 0, max: 90, decimals: 0 };
+export const WIND_INCIDENCE_LIMITS: NumberLimits = { min: 0, max: 90, decimals: 0 };
 
 /** Total height (m) of the highest support of the studied area: at most 2 decimals. */
-export const SUPPORT_HEIGHT_LIMITS: WindPressureNumberLimits = { min: 0, max: 200, decimals: 2 };
+export const SUPPORT_HEIGHT_LIMITS: NumberLimits = { min: 0, max: 200, decimals: 2 };
 
 /** Engineering wind speed (m/s) displayed with 1 decimal; the task answer is never clamped. */
 export const ENGINEERING_SPEED_DECIMALS = 1;
@@ -31,9 +31,6 @@ export const CABLE_PRESSURE_DECIMALS = 0;
 /** `DecimalPipe` formats showing exactly the displayed number of decimals. */
 export const ENGINEERING_SPEED_FORMAT = `1.${ENGINEERING_SPEED_DECIMALS}-${ENGINEERING_SPEED_DECIMALS}`;
 export const CABLE_PRESSURE_FORMAT = `1.${CABLE_PRESSURE_DECIMALS}-${CABLE_PRESSURE_DECIMALS}`;
-
-/** Maximum length of the comment of the results. */
-export const COMMENT_MAX_LENGTH = 1000;
 
 /** Roughness categories, in display order; no default selection. */
 export const ROUGHNESS_OPTIONS: readonly WindRoughnessOption[] = [

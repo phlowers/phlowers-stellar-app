@@ -28,14 +28,6 @@ export type WindRoughnessOption = WindPressureOption<WindTerrainRoughness>;
 export type WindConstructionVoltageOption = WindPressureOption<WindConstructionVoltage>;
 export type WindForceCoefficientOption = WindPressureOption<WindForceCoefficient>;
 
-/** Value range and precision of a numeric field of the wind conversion. */
-export interface WindPressureNumberLimits {
-  min: number;
-  max: number;
-  /** Maximum number of decimals. */
-  decimals: number;
-}
-
 /** Raw value of the wind conversion form: empty fields are `null`, the comment is not part of it. */
 export interface WindPressureFormValue {
   gustSpeed: number | null;
