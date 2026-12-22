@@ -24,13 +24,13 @@ guide terms EN→FR), but they're kept in a single table for easier lookup and m
 | French | English |
 |---|---|
 | portée | span |
-| support | pole (support structure) — keep `support` if already used as a UI field label |
+| support | support (not "pole") |
 | câble | cable |
 | chaîne (d'isolateurs) | chain (of insulators) |
 | obstacle | obstacle |
-| altitude NGF | NGF elevation |
+| altitude NGF | NGF altitude |
 | étiquette | label |
-| point de référence / support de référence | reference point / reference pole |
+| point de référence / support de référence | reference point / reference support |
 | travée gauche / droite | left / right span |
 | réglage | setting / configuration |
 | paramétrage | configuration |
@@ -52,11 +52,52 @@ guide terms EN→FR), but they're kept in a single table for easier lookup and m
 | espace de travail | workspace |
 | guard (keep as code concept) | guard (Angular route guard) |
 | intercepteur | interceptor |
-| conditions nuageuses | sky condition |
+| conditions nuageuses / nébulosité | sky cover |
 | paramètre (attention en tant que grandeur) | sag parameter |
 | wheel (dans le contexte python/pyodide) | wheel (context python/pyodide)
 | surcharger / surcharge (d'une option, d'une configuration) | to overload / overload |
 | toast (keep, notification affichée à l'utilisateur) | toast |
+| canton | section |
+| brin / brin coupé | strand / cut strand |
+| couche | layer |
+| cas de charges | load case |
+| condition initiale | initial condition |
+| taux de travail | working load |
+| surplomb | overhang |
+| tranchées forestières | forest trenches |
+| conformité | conformity |
+| console (d'un support, pas la console du navigateur) | cantilever |
+| flèche (d'un câble, pas une flèche dessinée) | sag |
+| visée / visées tangentes | sight / tangent aiming |
+| transit (courant, en A) | transit |
+| tension électrique | voltage |
+| incidence du vent | wind incidence |
+| pression de vent | wind pressure |
+| portée équivalente | equivalent span |
+| portée haubanée | guyed span |
+| haubanage / hauban | guying / guy wire |
+| accroche / accrochage | attachment |
+| ancrage | anchor |
+| givre | ice |
+| élingue | sling |
+| poulie | pulley |
+| pince | clamp |
+| ripage | shifting |
+
+## Acronyms
+
+| French | English |
+|---|---|
+| CRR (charge de rupture résiduelle) | RRTS (residual rated tensile strength) |
+| CRA (charge de rupture assignée) | RTS (rated tensile strength) |
+| VHL | VTL |
+| H (effort) | T (transverse, as in VTL) |
+| HG / HD | HL / HR |
+| VG / VD | VL / VR |
+| CI (condition initiale) | IC (initial condition) |
+| GMR | RMG |
+| CM | MC |
+| EEL | line team |
 
 ## Quotes & typography (English → French only)
 
