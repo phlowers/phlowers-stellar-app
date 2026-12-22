@@ -94,8 +94,8 @@ export function invalidateTangentAimingExteriorResult(data: FieldMeasure): Field
 /** Resets the numeric input hidden by the calculation type switch. */
 export function resetNonDisplayedExteriorFields(data: FieldMeasure): FieldMeasure {
   return data.exteriorCalculationType === 'parametre'
-    ? { ...data, exteriorTangentAngle: null }
-    : { ...data, exteriorParameter: null };
+    ? { ...data, exteriorParameter: null }
+    : { ...data, exteriorTangentAngle: null };
 }
 
 /** Builds the calculation inputs from the measure. */

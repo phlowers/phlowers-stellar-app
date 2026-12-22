@@ -389,7 +389,7 @@ describe('field-measure-export.helpers', () => {
         tangentSpanLength: 102,
         cableHAccDistance: 12.5,
         cableVerticalAccAngle: 95.5,
-        calculationType: 'parametre',
+        calculationType: 'tangente',
         cableParameter: 1800,
         cableTangentAngle: 7,
         outputs: { ...emptyOutputs, tangentAimingSupport: tangentOutput }
@@ -414,7 +414,7 @@ describe('field-measure-export.helpers', () => {
           horizontalDistance: { value: null, unit: 'm' }
         },
         rightSupportMeasures: { verticalAngle: { value: 95.5, unit: 'gr' } },
-        calculationType: { type: 'common.parameter-label', value: 1800 },
+        calculationType: { type: 'common.calculation-type-tangent', value: 1800 },
         calculatedParameter: {
           parameter: { value: 600, unit: 'm', uncertainty: 4 },
           criterion: { threshold: 1, unit: '%', status: false }
@@ -435,7 +435,7 @@ describe('field-measure-export.helpers', () => {
         [`${prefix}HAccDistance`]: 20,
         [`${prefix}VerticalAccAngleLeft`]: 90,
         [`${prefix}VerticalAccAngleRight`]: 110,
-        [`${prefix}CalculationType`]: 'tangente',
+        [`${prefix}CalculationType`]: 'parametre',
         [`${prefix}Parameter`]: 1500,
         [`${prefix}TangentAngle`]: 8,
         outputs: { ...emptyOutputs, [outputKey]: tangentOutput }
@@ -457,7 +457,7 @@ describe('field-measure-export.helpers', () => {
           horizontalDistance: { value: 20, unit: 'm' }
         },
         rightSupportMeasures: { verticalAngle: { value: 110, unit: 'gr' } },
-        calculationType: { type: 'common.calculation-type-tangent', value: 8 },
+        calculationType: { type: 'common.parameter-label', value: 8 },
         calculatedParameter: { criterion: { threshold: 1, unit: '%', status: false } }
       });
     });
@@ -471,7 +471,7 @@ describe('field-measure-export.helpers', () => {
       });
       const result = buildParameterCalculationExport(measureData, null, null, mockTranslocoService);
       expect(result.method.tangentialSights?.calculationType).toEqual({
-        type: 'common.calculation-type-tangent',
+        type: 'common.parameter-label',
         value: 7
       });
     });

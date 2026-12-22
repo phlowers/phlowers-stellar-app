@@ -25,6 +25,15 @@
           </dd>
         </div>
 
+        @if (result.tangentAngle !== undefined) {
+          <div class="tangentAngle">
+            <dt>{{ 'common.tangent-angle-label' | transloco }}</dt>
+            <dd [attr.data-testid]="prefix + '-tangent-angle'">
+              {{ result.tangentAngle | localizedNumber: '1.3-3' }} {{ 'common.grade-unit' | transloco }}
+            </dd>
+          </div>
+        }
+
         <div class="incertainParam">
           <dt>{{ 'common.uncertainty-parameter-label' | transloco }}</dt>
           <dd [attr.data-testid]="prefix + '-uncertainty'">

@@ -16,7 +16,7 @@ describe('resetInactiveCalculusModes', () => {
       HL: 5,
       tangentSpanLength: 400,
       cableTangentAngle: 3,
-      calculationType: 'parametre',
+      calculationType: 'tangente',
       xSight1: 2,
       windSpeed: 7
     });
@@ -26,7 +26,7 @@ describe('resetInactiveCalculusModes', () => {
     expect(result.tangentSpanLength).not.toBe(400);
     expect(result.tangentLeftSupport).toBe('11');
     expect(result.cableTangentAngle).not.toBe(3);
-    expect(result.calculationType).toBe('tangente');
+    expect(result.calculationType).toBe('parametre');
     expect(result.xSight1).toBe(0);
     expect(result.pepLeftSupport).toBeNull();
   });
@@ -93,7 +93,7 @@ describe('resetInactiveCalculusModes', () => {
       cableHAccDistance: 9,
       exteriorSpanLength: 400,
       exteriorTangentAngle: 3,
-      exteriorCalculationType: 'parametre',
+      exteriorCalculationType: 'tangente',
       exteriorLeftSupport: '5',
       outputs: {
         papoto: null,
@@ -110,7 +110,7 @@ describe('resetInactiveCalculusModes', () => {
       exteriorSpanLength: 0,
       exteriorTangentAngle: 0,
       exteriorParameter: 20,
-      exteriorCalculationType: 'tangente',
+      exteriorCalculationType: 'parametre',
       cableHAccDistance: 9
     });
     expect(result.outputs.tangentAimingExterior).toBeNull();
@@ -126,7 +126,7 @@ describe('resetInactiveCalculusModes', () => {
       interiorVerticalAccAngleLeft: 3,
       interiorVerticalAccAngleRight: 4,
       interiorParameter: 900,
-      interiorCalculationType: 'parametre',
+      interiorCalculationType: 'tangente',
       interiorLeftSupport: '5',
       outputs: {
         papoto: null,
@@ -145,7 +145,7 @@ describe('resetInactiveCalculusModes', () => {
       interiorVerticalAccAngleLeft: 0,
       interiorVerticalAccAngleRight: 0,
       interiorParameter: 20,
-      interiorCalculationType: 'tangente',
+      interiorCalculationType: 'parametre',
       cableHAccDistance: 9
     });
     expect(result.outputs.tangentAimingInterior).toBeNull();
@@ -181,7 +181,7 @@ describe('applyActiveTangentAimingDefaults', () => {
   it('completes support data keeping its calculation type and clears its stale results', () => {
     const data = createTestMeasureData({
       calculationMethod: 'tangente-aiming',
-      calculationType: 'parametre',
+      calculationType: 'tangente',
       cableParameter: 1500,
       tangentLeftSupport: null,
       tangentSpanLength: null,
@@ -193,16 +193,16 @@ describe('applyActiveTangentAimingDefaults', () => {
         tangentAimingExterior: null,
         tangentAimingInterior: null
       },
-      exteriorCalculationType: 'parametre'
+      exteriorCalculationType: 'tangente'
     });
     const result = applyActiveTangentAimingDefaults(data, '3');
     expect(result).toMatchObject({
-      calculationType: 'parametre',
+      calculationType: 'tangente',
       tangentLeftSupport: '3',
       tangentSpanLength: 0,
       cableTangentAngle: 0,
       cableParameter: 1500,
-      exteriorCalculationType: 'parametre',
+      exteriorCalculationType: 'tangente',
       exteriorLeftSupport: null
     });
     expect(result.outputs.tangentAimingSupport).toBeNull();
@@ -212,11 +212,11 @@ describe('applyActiveTangentAimingDefaults', () => {
   it('completes exterior data keeping its calculation type and clears its stale results', () => {
     const data = createTestMeasureData({
       calculationMethod: 'tangente-aiming-exterior',
-      exteriorCalculationType: 'parametre',
+      exteriorCalculationType: 'tangente',
       exteriorHAccDistance: 50,
       exteriorLeftSupport: null,
       exteriorSpanLength: null,
-      calculationType: 'parametre',
+      calculationType: 'tangente',
       outputs: {
         papoto: null,
         cableTemperature: null,
@@ -228,11 +228,11 @@ describe('applyActiveTangentAimingDefaults', () => {
     });
     const result = applyActiveTangentAimingDefaults(data, '3');
     expect(result).toMatchObject({
-      exteriorCalculationType: 'parametre',
+      exteriorCalculationType: 'tangente',
       exteriorLeftSupport: '3',
       exteriorHAccDistance: 50,
       exteriorTangentAngle: 0,
-      calculationType: 'parametre',
+      calculationType: 'tangente',
       tangentLeftSupport: null
     });
     expect(result.exteriorSpanLength).toBe(0);
@@ -243,7 +243,7 @@ describe('applyActiveTangentAimingDefaults', () => {
   it('completes interior data keeping its calculation type and clears its stale results', () => {
     const data = createTestMeasureData({
       calculationMethod: 'tangente-aiming-interior',
-      interiorCalculationType: 'parametre',
+      interiorCalculationType: 'tangente',
       interiorLeftSupport: null,
       interiorSpanLength: null,
       outputs: {
@@ -257,7 +257,7 @@ describe('applyActiveTangentAimingDefaults', () => {
     });
     const result = applyActiveTangentAimingDefaults(data, '3');
     expect(result).toMatchObject({
-      interiorCalculationType: 'parametre',
+      interiorCalculationType: 'tangente',
       interiorLeftSupport: '3',
       interiorSpanLength: 0,
       interiorTangentAngle: 0,
@@ -306,7 +306,7 @@ describe('applyActiveTangentAimingDefaults', () => {
   );
 
   it('returns the measure unchanged for the other methods', () => {
-    const data = createTestMeasureData({ calculationMethod: 'papoto', calculationType: 'parametre' });
+    const data = createTestMeasureData({ calculationMethod: 'papoto', calculationType: 'tangente' });
     expect(applyActiveTangentAimingDefaults(data, '3')).toBe(data);
   });
 });

@@ -38,7 +38,7 @@ Only the active calculation method is persisted when a measure is saved; the inp
 
 ## Calculation
 
-`TangentAimingFormBase.calculate()` always runs `Task.calculateTangentAiming` with the inputs returned by the variant's `config.toTaskInputs`. The worker dispatches it to `calculate_tangent_aiming` (`stellar-engine/src/stellar_engine/tools/tangent_aiming.py`), which relies on `mechaphlowers.TangentialSightingParameterMeasure` and returns `parameter`, `uncertainty`, `criterion` (percent) and `checkValidity`.
+`TangentAimingFormBase.calculate()` always runs `Task.calculateTangentAiming` with the inputs returned by the variant's `config.toTaskInputs`. The worker dispatches it to `calculate_tangent_aiming` (`stellar-engine/src/stellar_engine/tools/tangent_aiming.py`), which relies on `mechaphlowers.TangentialSightingParameterMeasure` (calculation type `parametre`: entered tangent angle → parameter) or on `mechaphlowers.compute_tangent_angle__scalar` (calculation type `tangente`: entered parameter → expected tangent angle). It returns `parameter`, `uncertainty`, `criterion` (percent) and `checkValidity`, plus `tangentAngle` (grads) in the `tangente` type, in which `parameter` is the entered value and `uncertainty` / `checkValidity` are those of the measure the computed tangent angle would give. `TangentAimingResultsComponent` displays `tangentAngle` when present.
 
 All three variants share the same engine call (angles in grads, lengths in meters). The device position is encoded in the mapping from form fields to task inputs:
 
@@ -54,10 +54,10 @@ All three variants share the same engine call (angles in grads, lengths in meter
 A negative `distance` places the device on the outer side of the left support (Exterior).
 
 ```{note}
-Both calculation types run `Task.calculateTangentAiming`. The task inputs carry the selected `calculationType` and the entered value of that type only: `parameter` replaces `angleToCableTangent` when the type is `parametre` (`toCalculationTypeTaskInputs`).
+Both calculation types run `Task.calculateTangentAiming`. The calculation type names the **result**: with `parametre` (default, `TANGENT_AIMING_CALCULATION_TYPE`) the tangent angle is entered and the parameter is computed; with `tangente` the parameter is entered, replaces `angleToCableTangent`, and the tangent angle is computed. The task inputs carry the selected `calculationType` and the entered value of that type only (`toCalculationTypeTaskInputs`). The persisted `calculationType` values keep their names: measures saved before the type named the result are not migrated and read with the new meaning.
 ```
 
-The **Calculate** button (`canCalculate()`) is enabled when the form is valid (`isFormValid`), no calculation is running and the calculation type is `tangente` (`TANGENT_AIMING_CALCULATION_TYPE`). A failure sets `hasError()` and shows the variant `calculationFailedKey` message.
+The **Calculate** button (`canCalculate()`) is enabled when the form is valid (`isFormValid`) and no calculation is running, whatever the calculation type (`parametre` by default, `TANGENT_AIMING_CALCULATION_TYPE`). A failure sets `hasError()` and shows the variant `calculationFailedKey` message.
 
 ## Report and export
 

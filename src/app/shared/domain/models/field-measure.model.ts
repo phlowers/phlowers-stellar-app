@@ -62,6 +62,7 @@ export interface FieldMeasure {
   // Visées tangentes fields
   cableHAccDistance: number | null;
   cableVerticalAccAngle: number | null;
+  /** Names the result of the tangent aiming: `parametre` (tangent angle entered) or `tangente` (parameter entered). */
   calculationType: 'parametre' | 'tangente';
   cableTangentAngle: number | null;
   cableParameter: number | null;
@@ -141,12 +142,15 @@ export interface FieldMeasureOutputs {
   pep?: PepResult | null;
 }
 
-/** Result of the tangent aiming (support) parameter calculation. */
+/** Result of a tangent aiming calculation (support, interior or exterior). */
 export interface TangentAimingSupportResult {
+  /** Parameter in meters: computed from the tangent angle, or the entered parameter in `tangente` calculation type. */
   parameter: number;
   uncertainty: number;
   criterion: number;
   checkValidity: boolean;
+  /** Cable tangent angle in grads computed from the entered parameter; only set in `tangente` calculation type. */
+  tangentAngle?: number;
 }
 
 /** Result of the parameter at 15°C without wind calculation including uncertainty bounds. */

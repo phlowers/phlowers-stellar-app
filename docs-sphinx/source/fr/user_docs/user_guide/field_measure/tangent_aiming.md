@@ -2,7 +2,7 @@
 
 ## À quoi servent-elles ?
 
-La méthode **Visées tangentes** calcule le paramètre du câble d'une portée à partir d'une seule visée : l'angle de la **tangente au câble** vu depuis l'appareil de mesure, complété par les angles verticaux vers les points d'accrochage du câble des deux supports.
+La méthode **Visées tangentes** calcule le paramètre du câble d'une portée à partir d'une seule visée : l'angle de la **tangente au câble** vu depuis l'appareil de mesure, complété par les angles verticaux vers les points d'accrochage du câble des deux supports. Le calcul peut aussi se faire dans l'autre sens : à partir d'un paramètre connu, il donne l'**angle de la tangente au câble** attendu à la visée (voir **Type de calcul**, qui désigne le résultat recherché).
 
 Selon l'endroit où l'opérateur place l'appareil, trois variantes sont proposées dans l'onglet **Calcul du paramètre** :
 
@@ -12,7 +12,7 @@ Selon l'endroit où l'opérateur place l'appareil, trois variantes sont proposé
 | **Intérieur** | Visées tangentes (Intérieur) | Dans la portée, à droite du support de gauche |
 | **Extérieur** | Visées tangentes (Extérieur) | En dehors de la portée, à gauche du support de gauche |
 
-Dans les trois cas, le résultat est le même type de grandeur : le paramètre du câble, son incertitude et un contrôle de validité. Il alimente l'onglet **Paramètre à 15 °C sans vent**, comme le résultat PAPOTO.
+Dans les trois cas, le résultat est le même type de grandeur : le paramètre du câble, son incertitude et un contrôle de validité (et, pour le type de calcul **Tangente**, l'angle tangent attendu). Il alimente l'onglet **Paramètre à 15 °C sans vent**, comme le résultat PAPOTO.
 
 ```{note}
 Les angles sont exprimés en **grades (gr)** et les longueurs en **mètres**. Tous les champs affichés sont **obligatoires** pour lancer le calcul.
@@ -24,12 +24,20 @@ Les angles sont exprimés en **grades (gr)** et les longueurs en **mètres**. To
 |---|---|---|
 | **Support de gauche** | — | Extrémité de la portée considérée comme le support « gauche ». Par défaut, le support de gauche de la portée sélectionnée. |
 | **Dist. horizontale entre accr. câble mesurée** | m | Distance mesurée entre les deux points d'accrochage du câble. Une **valeur calculée** (lecture seule) issue de l'analyse du terrain permet de la comparer à votre mesure. |
-| **Angle tangent au câble** | gr | Angle de visée de la tangente au câble, entre −200 et 200 gr. |
-| **Type de calcul** | — | **Tangente** : le paramètre est déduit de l'angle tangent. Le type **Paramètre** peut être sélectionné et enregistré, mais le calcul n'est pas encore disponible pour lui. |
+| **Type de calcul** | — | Désigne le **résultat** recherché. **Paramètre** (par défaut) : vous saisissez l'angle tangent mesuré et le paramètre en est déduit. **Tangente** : vous saisissez un paramètre connu et l'angle tangent attendu à la visée en est déduit. |
+| **Angle tangent au câble** | gr | Affiché pour le type **Paramètre**. Angle de visée de la tangente au câble, entre −200 et 200 gr. |
+| **Paramètre** | m | Affiché pour le type **Tangente**. Paramètre du câble connu, entre 20 et 5000 m. |
 
 ## Variante Support
 
 L'appareil est placé **directement sous (ou sur) le point d'accrochage du câble du support de gauche** : il n'y a donc aucun décalage horizontal.
+
+```{figure} images/tangent-aiming-support.svg
+:alt: Schéma de la méthode des visées tangentes au support : angles verticaux, angle tangent au câble, distance verticale à l'accrochage câble du support de gauche, cote D et portée horizontale.
+:width: 100%
+
+Visées tangentes au support.
+```
 
 | Libellé | Unité | Signification |
 |---|---|---|
@@ -42,6 +50,13 @@ L'angle vers le support de gauche n'est pas saisi : il est nul par construction.
 
 L'appareil est placé **dans la portée**, à une distance horizontale du support de gauche mesurée vers le support de droite.
 
+```{figure} images/tangent-aiming-interior.svg
+:alt: Schéma de la méthode des visées tangentes à l'intérieur de la portée : angles verticaux, angle tangent au câble, distance horizontale au support de gauche, cote D et portée horizontale.
+:width: 100%
+
+Visées tangentes à l'intérieur de la portée.
+```
+
 | Libellé | Unité | Signification |
 |---|---|---|
 | **Dist. horizontale de l'appareil à l'accr. câble du support gauche** | m | Distance horizontale entre l'appareil et le support de gauche. |
@@ -52,12 +67,18 @@ L'appareil est placé **dans la portée**, à une distance horizontale du suppor
 
 L'appareil est placé **hors de la portée, du côté du support de gauche** (à gauche de celui-ci). Les champs sont identiques à ceux de la variante Intérieur ; seule la position de l'appareil change : la distance horizontale saisie est mesurée **vers l'extérieur** de la portée, à partir du support de gauche.
 
+```{figure} images/tangent-aiming-exterior.svg
+:alt: Schéma de la méthode des visées tangentes à l'extérieur de la portée : angles verticaux, angle tangent au câble, distance horizontale au support de gauche, cote D et portée horizontale.
+:width: 100%
+
+Visées tangentes à l'extérieur de la portée.
+```
+
 ## Lancer le calcul
 
 Le bouton **Calculer** est actif lorsque :
 
-- tous les champs affichés sont renseignés et dans leurs bornes ;
-- le type de calcul sélectionné est **Tangente** (avec le type **Paramètre**, le bouton reste inactif) ;
+- tous les champs affichés sont renseignés et dans leurs bornes, quel que soit le type de calcul ;
 - aucun calcul n'est en cours (un indicateur de chargement s'affiche pendant le traitement).
 
 Si le calcul échoue, un message d'erreur s'affiche sous le bouton (« Échec du calcul du paramètre par visées tangentes », avec la variante entre parenthèses pour Extérieur et Intérieur).
@@ -68,7 +89,8 @@ Après clic sur **Calculer**, la section **Résultats** affiche :
 
 - le **paramètre** (en m) ;
 - l'**incertitude** sur le paramètre (en m) ;
-- le **critère 1 %** : « Oui » (critère respecté) ou « Non » (critère non respecté).
+- le **critère 1 %** : « Oui » (critère respecté) ou « Non » (critère non respecté) ;
+- avec le type de calcul **Tangente**, l'**angle tangent au câble** calculé (en gr, 3 décimales). Le paramètre affiché est alors celui que vous avez saisi ; l'incertitude et le critère sont ceux de la visée que donnerait cet angle.
 
 Modifier un champ affiché invalide le résultat précédent (et le paramètre à 15 °C automatique qui en dépendait) : relancez le calcul.
 
@@ -84,3 +106,22 @@ Une fois la mesure enregistrée, les boutons **Rapport** et **Exporter** de la b
 - l'**export JSON** décrit la variante dans `parameterCalculation` : `methodName` vaut `VISEES_TANGENTES`, `subMethodName` vaut `SUPPORT`, `EXTERIEUR` ou `INTERIEUR`, et le bloc `tangentialSights` contient les mesures saisies et, si le calcul a été fait, le paramètre calculé avec son critère (`threshold` de 1 %).
 
 Dans l'export, la distance de la variante **Support** est reportée comme distance verticale côté gauche (`leftSupportMeasures.verticalDistance`) et son angle vertical comme angle côté droit (`rightSupportMeasures.verticalAngle`). Les variantes **Intérieur** et **Extérieur** reportent la distance horizontale et l'angle vertical côté gauche (`leftSupportMeasures.horizontalDistance`, `leftSupportMeasures.verticalAngle`) ainsi que l'angle vertical côté droit.
+
+## Correspondance entre les champs et les entrées du moteur
+
+Au clic sur **Calculer**, les champs du formulaire sont transmis au moteur de calcul sous les clés suivantes (angles en gr, longueurs en m). Un champ vide est transmis comme `0`.
+
+| Clé d'entrée | Support | Intérieur | Extérieur |
+|---|---|---|---|
+| `calculationType` | Type de calcul (`parametre` ou `tangente`) | idem | idem |
+| `parameter` (type **Tangente** uniquement) | Paramètre | Paramètre | Paramètre |
+| `angleToCableTangent` (type **Paramètre** uniquement) | Angle tangent au câble | Angle tangent au câble | Angle tangent au câble |
+| `angleToLeftSupport` | `0` (non saisi) | Angle vertical de l'appareil à l'accr. câble du support de gauche | idem Intérieur |
+| `angleToRightSupport` | Angle vertical de l'appareil à l'accr. câble du support de droite | Angle vertical de l'appareil à l'accr. câble du support de droite | idem Intérieur |
+| `spanLength` | Dist. horizontale entre accr. câble mesurée | idem | idem |
+| `inputHeight` | Dist. verticale de l'appareil à l'accr. câble du support de gauche | `0` (non saisi) | `0` (non saisi) |
+| `distance` | `0` (non saisi) | Dist. horizontale de l'appareil à l'accr. câble du support gauche | l'opposé de cette même valeur (négative : appareil hors de la portée) |
+
+Le **Support de gauche** n'est pas transmis : il sert uniquement à choisir la portée dans l'application. Seule l'une des deux clés `parameter` et `angleToCableTangent` est transmise, selon le type de calcul.
+
+Le moteur renvoie `parameter`, `uncertainty`, `criterion` (en %) et `checkValidity`, ainsi que `tangentAngle` (en gr) pour le type **Tangente**.

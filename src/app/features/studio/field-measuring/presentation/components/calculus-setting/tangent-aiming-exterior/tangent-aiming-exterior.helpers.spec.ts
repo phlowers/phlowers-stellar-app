@@ -25,25 +25,25 @@ describe('tangent-aiming-exterior helpers', () => {
     );
   });
 
-  it('should display the parameter field for the parametre type', () => {
-    const fields = getDisplayedInputFields('parametre');
+  it('should display the parameter field for the tangente type', () => {
+    const fields = getDisplayedInputFields('tangente');
     expect(fields).toContain('parameter');
     expect(fields).not.toContain('tangentAngle');
     expect(fields).toContain('verticalAccAngleRight');
   });
 
-  it('should display the tangent angle field for the tangente type', () => {
-    const fields = getDisplayedInputFields('tangente');
+  it('should display the tangent angle field for the parametre type', () => {
+    const fields = getDisplayedInputFields('parametre');
     expect(fields).toContain('tangentAngle');
     expect(fields).not.toContain('parameter');
   });
 
   it('should disable the hidden control and re-enable it when displayed again', () => {
     const form = createTangentAimingExteriorForm();
-    syncDisplayedControls(form, getDisplayedInputFields('parametre'));
+    syncDisplayedControls(form, getDisplayedInputFields('tangente'));
     expect(form.controls.tangentAngle.disabled).toBe(true);
     expect(form.controls.parameter.enabled).toBe(true);
-    syncDisplayedControls(form, getDisplayedInputFields('tangente'));
+    syncDisplayedControls(form, getDisplayedInputFields('parametre'));
     expect(form.controls.parameter.disabled).toBe(true);
     expect(form.controls.tangentAngle.enabled).toBe(true);
   });
@@ -58,7 +58,7 @@ describe('tangent-aiming-exterior helpers', () => {
       verticalAccAngleRight: 6,
       parameter: 1000
     });
-    syncDisplayedControls(form, getDisplayedInputFields('parametre'));
+    syncDisplayedControls(form, getDisplayedInputFields('tangente'));
     expect(form.valid).toBe(true);
   });
 
@@ -77,25 +77,25 @@ describe('tangent-aiming-exterior helpers', () => {
         exteriorVerticalAccAngleRight: 0,
         exteriorParameter: 20,
         exteriorTangentAngle: 0,
-        exteriorCalculationType: 'tangente'
+        exteriorCalculationType: 'parametre'
       });
     });
 
     it('should keep the chosen calculation type', () => {
       const data = {
         ...createTestMeasureData(),
-        exteriorCalculationType: 'parametre' as const,
+        exteriorCalculationType: 'tangente' as const,
         exteriorParameter: 1500
       };
       expect(applyTangentAimingExteriorDefaults(data, '0')).toMatchObject({
-        exteriorCalculationType: 'parametre',
+        exteriorCalculationType: 'tangente',
         exteriorParameter: 1500
       });
     });
 
-    it('should default the calculation type to tangente when missing', () => {
+    it('should default the calculation type to parametre when missing', () => {
       const data = { ...createTestMeasureData(), exteriorCalculationType: undefined } as unknown as FieldMeasure;
-      expect(applyTangentAimingExteriorDefaults(data, '0').exteriorCalculationType).toBe('tangente');
+      expect(applyTangentAimingExteriorDefaults(data, '0').exteriorCalculationType).toBe('parametre');
     });
 
     it('should not override an already chosen left support', () => {
@@ -125,7 +125,7 @@ describe('tangent-aiming-exterior helpers', () => {
       expect(
         isTangentAimingExteriorDataValid({
           ...data,
-          exteriorCalculationType: 'parametre',
+          exteriorCalculationType: 'tangente',
           exteriorTangentAngle: null
         })
       ).toBe(true);
@@ -137,7 +137,7 @@ describe('tangent-aiming-exterior helpers', () => {
         exteriorParameter: null,
         exteriorTangentAngle: 0
       });
-      expect(resetNonDisplayedExteriorFields({ ...data, exteriorCalculationType: 'parametre' })).toMatchObject({
+      expect(resetNonDisplayedExteriorFields({ ...data, exteriorCalculationType: 'tangente' })).toMatchObject({
         exteriorParameter: 20,
         exteriorTangentAngle: null
       });
@@ -153,7 +153,7 @@ describe('tangent-aiming-exterior helpers', () => {
         exteriorTangentAngle: 101.4
       });
       expect(toTangentAimingExteriorTaskInputs(inputs)).toEqual({
-        calculationType: 'tangente',
+        calculationType: 'parametre',
         angleToCableTangent: 101.4,
         angleToLeftSupport: 93.6,
         angleToRightSupport: 99.3,
@@ -163,22 +163,22 @@ describe('tangent-aiming-exterior helpers', () => {
       });
     });
 
-    it('should send the parameter instead of the tangent angle on the parametre type', () => {
+    it('should send the parameter instead of the tangent angle on the tangente type', () => {
       const inputs = toTangentAimingExteriorInputs({
         ...createTestMeasureData(),
-        exteriorCalculationType: 'parametre',
+        exteriorCalculationType: 'tangente',
         exteriorParameter: 1800,
         exteriorTangentAngle: null
       });
       const taskInputs = toTangentAimingExteriorTaskInputs(inputs);
-      expect(taskInputs).toMatchObject({ calculationType: 'parametre', parameter: 1800 });
+      expect(taskInputs).toMatchObject({ calculationType: 'tangente', parameter: 1800 });
       expect(taskInputs).not.toHaveProperty('angleToCableTangent');
     });
 
     it('should build the calculation inputs', () => {
       const data = applyTangentAimingExteriorDefaults(createTestMeasureData(), '3');
       const inputs = toTangentAimingExteriorInputs(data);
-      expect(inputs).toMatchObject({ leftSupport: '3', calculationType: 'tangente', tangentAngle: 0 });
+      expect(inputs).toMatchObject({ leftSupport: '3', calculationType: 'parametre', tangentAngle: 0 });
     });
   });
 });

@@ -15,6 +15,8 @@ describe('TangentAimingResults component', () => {
           langs: {
             en: {
               'common.meter': 'm',
+              'common.grade-unit': 'gr',
+              'common.tangent-angle-label': 'Cable tangent angle',
               'common.yes': 'Yes',
               'common.no': 'No',
               'common.criterion-one-percent-label': '1% criterion',
@@ -57,6 +59,24 @@ describe('TangentAimingResults component', () => {
     expect(getByTestId('test-uncertainty')?.textContent?.trim()).toBe('2 m');
     expect(getByTestId('test-criterion')?.textContent).toContain('Yes');
     expect(getByTestId('test-criterion-ok')).toBeTruthy();
+  });
+
+  it('should not render the tangent angle when the result has none', () => {
+    fixture.componentRef.setInput('result', result);
+    fixture.detectChanges();
+    expect(getByTestId('test-tangent-angle')).toBeNull();
+  });
+
+  it('should render the computed tangent angle in grads with 3 decimals', () => {
+    fixture.componentRef.setInput('result', { ...result, tangentAngle: 100.003 });
+    fixture.detectChanges();
+    expect(getByTestId('test-tangent-angle')?.textContent?.trim()).toBe('100.003 gr');
+  });
+
+  it('should render a zero tangent angle', () => {
+    fixture.componentRef.setInput('result', { ...result, tangentAngle: 0 });
+    fixture.detectChanges();
+    expect(getByTestId('test-tangent-angle')?.textContent?.trim()).toBe('0.000 gr');
   });
 
   it.each([
