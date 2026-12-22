@@ -1,22 +1,19 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
-import { RouterLink, RouterLinkActive } from '@angular/router';
-import { Component, ViewChild, signal } from '@angular/core';
+import { Component, ViewChild } from '@angular/core';
 import { SidebarComponent } from './sidebar.component';
 import { SidebarItem } from './sidebar.model';
-import { AppConfigService } from '@core/config/app-config.service';
 
 import { TranslocoTestingModule } from '@jsverse/transloco';
 // Create a test host component to provide inputs to our component
 @Component({
-  imports: [SidebarComponent, RouterLink, RouterLinkActive],
+  imports: [SidebarComponent],
   template: `
     <app-sidebar
       [logoIconExpanded]="logoIconExpanded"
       [logoIconShrank]="logoIconShrank"
       [logoText]="logoText"
-      [appVersionDisplay]="appVersionDisplay"
       [mainLinks]="mainLinks"
       [footerLinks]="footerLinks"
       [expanded]="expanded"
@@ -30,7 +27,6 @@ class TestHostComponent {
   logoIconExpanded = 'logo-large.svg';
   logoIconShrank = 'logo-small.svg';
   logoText = 'Test App';
-  appVersionDisplay = true;
   expanded = true;
 
   mainLinks: SidebarItem[] = [
@@ -73,10 +69,8 @@ describe('SidebarComponent', () => {
   let hostFixture: ComponentFixture<TestHostComponent>;
   let component: SidebarComponent;
   let mockBodyClassList: { add: vi.Mock; remove: vi.Mock };
-  const configuredVersion = signal('1.2.3');
 
   beforeEach(async () => {
-    configuredVersion.set('1.2.3');
     // Mock document.querySelector to return a mocked body element
     mockBodyClassList = {
       add: vi.fn(),
@@ -104,7 +98,6 @@ describe('SidebarComponent', () => {
         TestHostComponent
       ],
       providers: [
-        { provide: AppConfigService, useValue: { appVersion: configuredVersion } },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -129,25 +122,6 @@ describe('SidebarComponent', () => {
   it('should initialize with proper sidebar classes', () => {
     expect(mockBodyClassList.add).toHaveBeenCalledWith('has-sidebar');
     expect(mockBodyClassList.add).toHaveBeenCalledWith('has-sidebar--expanded');
-  });
-
-  it('should initialize with proper appVersion from the app config service', () => {
-    expect(component.appVersion()).toBe('1.2.3');
-  });
-
-  it('should follow the app config version when it changes', () => {
-    configuredVersion.set('01.03.00');
-    hostFixture.detectChanges();
-
-    expect(component.appVersion()).toBe('01.03.00');
-    const versionEl = hostFixture.debugElement.query(By.css('.stelBar-header__version-display'));
-    expect(versionEl.nativeElement.textContent.trim()).toBe('v.01.03.00');
-  });
-
-  it('should fall back to 0.0.00 when the build version placeholder was not substituted', () => {
-    configuredVersion.set('{BUILD_VERSION}');
-
-    expect(component.appVersion()).toBe('0.0.00');
   });
 
   it('should toggle menu and update DOM classes correctly', () => {
@@ -183,37 +157,21 @@ describe('SidebarComponent', () => {
     expect(img.attributes['alt']).toBe('Test App');
   });
 
-  it('should show version when appVersionDisplay is true and sidebar is expanded', () => {
-    // Default setup: appVersionDisplay=true, expanded=true
-    hostFixture.detectChanges();
+  it('should not show the app version in the header, expanded or collapsed', () => {
+    // The version lives on the "Version / MAJ" page only.
+    const header = hostFixture.debugElement.query(By.css('.stelBar-header'));
+    expect(header.nativeElement.querySelector('small')).toBeNull();
 
-    const versionEl = hostFixture.debugElement.query(By.css('.stelBar-header__version-display'));
-    expect(versionEl).toBeTruthy();
-    expect(versionEl.nativeElement.textContent.trim()).toBe('v.1.2.3');
-  });
-
-  it('should not show version when appVersionDisplay is false', () => {
-    hostFixture = TestBed.createComponent(TestHostComponent);
-    hostComponent = hostFixture.componentInstance;
-    hostComponent.appVersionDisplay = false;
-    hostFixture.detectChanges();
-
-    const versionEl = hostFixture.debugElement.query(By.css('.stelBar-header__version-display'));
-    expect(versionEl).toBeFalsy();
-  });
-
-  it('should not show version when sidebar is collapsed', () => {
     component.expandedStatus.set(false);
     hostFixture.detectChanges();
 
-    const versionEl = hostFixture.debugElement.query(By.css('.stelBar-header__version-display'));
-    expect(versionEl).toBeFalsy();
+    expect(header.nativeElement.querySelector('small')).toBeNull();
   });
 
   it('should render main links correctly', () => {
     hostFixture.detectChanges();
     const mainLinks = hostFixture.debugElement.queryAll(By.css('.stelBar-main li a'));
-    expect(mainLinks.length).toBe(hostComponent.mainLinks.length);
+    expect(mainLinks).toHaveLength(hostComponent.mainLinks.length);
 
     expect(mainLinks[0].attributes['id']).toBe('dashboard');
     expect(hostComponent.mainLinks[0].route).toBe('/dashboard');
@@ -225,7 +183,7 @@ describe('SidebarComponent', () => {
   it('should render footer links correctly', () => {
     hostFixture.detectChanges();
     const footerLinks = hostFixture.debugElement.queryAll(By.css('.stelBar-footer ul li a'));
-    expect(footerLinks.length).toBe(hostComponent.footerLinks.length);
+    expect(footerLinks).toHaveLength(hostComponent.footerLinks.length);
 
     expect(footerLinks[0].attributes['id']).toBe('settings');
     expect(hostComponent.footerLinks[0].route).toBe('/settings');
@@ -305,7 +263,7 @@ describe('SidebarComponent', () => {
     hostFixture.detectChanges();
 
     const mainLinks = hostFixture.debugElement.queryAll(By.css('.stelBar-main li a'));
-    expect(mainLinks.length).toBe(3);
+    expect(mainLinks).toHaveLength(3);
     expect(mainLinks[2].attributes['id']).toBe('new-link');
   });
 
@@ -361,7 +319,7 @@ describe('SidebarComponent', () => {
       hostFixture.detectChanges();
 
       const navLinks = getAllByTestId('nav-link');
-      expect(navLinks.length).toBe(hostComponent.mainLinks.length + hostComponent.footerLinks.length);
+      expect(navLinks).toHaveLength(hostComponent.mainLinks.length + hostComponent.footerLinks.length);
 
       const toggle = getByTestId('sidebar-toggle');
       expect(toggle).toBeTruthy();

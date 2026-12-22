@@ -40,6 +40,7 @@ import { PlotService } from '@services/plot/plot.service';
 import { PlotSpanService } from '@services/plot/plot-span.service';
 import { StorageService } from '@services/storage/storage.service';
 import { SectionService } from '@services/section/section.service';
+import { environment } from '@src/environments/environment';
 import { TaskTimeoutError, WorkerPythonService } from '@services/worker_python/worker-python.service';
 import { PythonDiagnostic } from '@services/worker_python/tasks/python-diagnostic.interfaces';
 import { Task, TaskError, TaskInputs } from '@services/worker_python/tasks/types';
@@ -106,6 +107,7 @@ import type {
 export class ForestTrenchesComponent implements OnDestroy {
   readonly BOUNDS = CONFORMITY_BOUNDS;
   readonly FOREST_TRENCHES_PLOT_ID = FOREST_TRENCHES_PLOT_ID;
+  readonly appName = environment.appName;
 
   private readonly storageService = inject(StorageService);
   private readonly plotService = inject(PlotService);
@@ -624,7 +626,7 @@ export class ForestTrenchesComponent implements OnDestroy {
   private missingConfigurationError(message: string): ForestTrenchesError {
     return new ForestTrenchesError(
       message,
-      this.translocoService.translate('studio.forest-trenches.missing-configuration')
+      this.translocoService.translate('studio.forest-trenches.missing-configuration', { appName: this.appName })
     );
   }
 
