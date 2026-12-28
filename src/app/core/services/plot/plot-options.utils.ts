@@ -6,7 +6,7 @@
  */
 
 import { Camera } from 'plotly.js-dist-min';
-import { PlotOptions, Zoom2d } from '@shared/types/plot.types';
+import { AspectRatio, PlotOptions, ScalingFactors, Zoom2d } from '@shared/types/plot.types';
 
 /**
  * Checks whether a projection refresh is needed based on changed plot options.
@@ -84,6 +84,31 @@ const isRange = (range: unknown): range is [number, number] =>
 export const toZoom2d = (value: unknown): Zoom2d | null => {
   const { x, y } = (value ?? {}) as Partial<Zoom2d>;
   return isRange(x) && isRange(y) ? { x: [x[0], x[1]], y: [y[0], y[1]] } : null;
+};
+
+/**
+ * Rescales the 3D aspect ratio computed by the engine so that the scene box of the "View" presets
+ * (`aspectmode: 'manual'`) has the size Plotly gives to `aspectmode: 'data'` ("Auto").
+ *
+ * The engine normalises the data extents so that the longest side is 1, then multiplies each side by its scaling
+ * factor: the box is tiny next to the "Auto" one (unit volume), while the camera distance is the same for both,
+ * so the section fills a fraction of the viewport in the presets. Dividing by `k = cbrt(rx·ry·rz / (sx·sy·sz))`
+ * gives the data proportions at unit volume — what Plotly computes for "Auto" — times the scaling factors, so
+ * "Uniform" matches "Auto", "Reduced in x" is "Auto" with x/5 and "Reduced in z" is "Auto" with z/2.
+ * @param ratio - Aspect ratio returned by the engine (`getAspectRatio`).
+ * @param scalingFactors - Scaling factors that were given to the engine to compute `ratio`.
+ * @returns The rescaled ratio, or `ratio` unchanged when it or a factor is not made of finite positive numbers.
+ */
+export const normalizeAspectRatio = (
+  ratio: AspectRatio,
+  scalingFactors: Omit<ScalingFactors, 'aspectMode'>
+): AspectRatio => {
+  const values = [ratio.x, ratio.y, ratio.z, scalingFactors.x, scalingFactors.y, scalingFactors.z];
+  if (!values.every((value) => Number.isFinite(value) && value > 0)) {
+    return ratio;
+  }
+  const k = Math.cbrt((ratio.x * ratio.y * ratio.z) / (scalingFactors.x * scalingFactors.y * scalingFactors.z));
+  return { x: ratio.x / k, y: ratio.y / k, z: ratio.z / k };
 };
 
 /**

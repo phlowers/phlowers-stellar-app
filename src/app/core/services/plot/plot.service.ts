@@ -15,6 +15,7 @@ import {
 import { PythonDiagnostic } from '@services/worker_python/tasks/python-diagnostic.interfaces';
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 import { PlotOptionsService } from './plot-options.service';
+import { normalizeAspectRatio } from './plot-options.utils';
 import { PlotSpanService } from './plot-span.service';
 import { CablesService } from '@shared/catalog/services/cables.service';
 import { Subscription } from 'rxjs';
@@ -517,7 +518,7 @@ export class PlotService {
       view: plotOptions.view
     });
     if (result) {
-      this.plotOptionsService.setAspectRatio(result);
+      this.plotOptionsService.setAspectRatio(normalizeAspectRatio(result, scalingFactors));
     }
   }
 }

@@ -26,7 +26,8 @@ vi.mock('plotly.js-dist-min', () => ({
       '3d_rotate': { width: 1000, height: 1000, path: '' },
       'z-axis': { width: 1000, height: 1000, path: '' },
       zoombox: { width: 1000, height: 1000, path: '' },
-      pan: { width: 1000, height: 1000, path: '' }
+      pan: { width: 1000, height: 1000, path: '' },
+      home: { width: 1000, height: 1000, path: '' }
     }
   },
   react: vi.fn(),
@@ -918,6 +919,70 @@ describe('createPlot', () => {
         expect(configArg.modeBarButtonsToRemove).toContain(buttonName);
       }
     );
+  });
+
+  describe('custom reset view modebar button', () => {
+    interface ModebarButton {
+      name: string;
+      title: string;
+      click: (gd: unknown) => void;
+    }
+    const getResetViewButton = (): ModebarButton => {
+      const configArg = (Plotly.react as Mock).mock.calls[0][3];
+      const button = (configArg.modeBarButtonsToAdd as ModebarButton[]).find((btn) => btn.name === 'customResetView');
+      return button!;
+    };
+
+    it('should be added to the modebar with a translated title', () => {
+      const transloco = {
+        translate: (key: string) => (key === 'shared.studio.reset-view' ? 'Reset view' : key)
+      } as unknown as TranslocoService;
+      createPlot({ ...createDefaultParams(), translocoService: transloco });
+
+      expect(getResetViewButton().title).toBe('Reset view');
+    });
+
+    it.each([
+      ['3d', true],
+      ['2d', false],
+      ['3d', false]
+    ] as const)('should keep the plot axis direction in the layout meta (%s, invert %s)', (view, invert) => {
+      createPlot({ ...createDefaultParams(), view, invert });
+
+      expect((Plotly.react as Mock).mock.calls[0][2].meta).toEqual({ invert });
+    });
+
+    it.each([
+      [false, -3.5],
+      [true, 3.5]
+    ])('should put the 3D camera back to the opening one when invert is %s', (invert, eyeY) => {
+      createPlot({ ...createDefaultParams(), view: '3d', invert });
+      (Plotly.relayout as Mock).mockClear();
+      const gd = { layout: { meta: { invert } }, _fullLayout: { scene: {} } };
+
+      getResetViewButton().click(gd);
+
+      expect(Plotly.relayout).toHaveBeenCalledWith(gd, {
+        'scene.camera': {
+          center: { x: 0, y: 0, z: 0 },
+          eye: { x: 0.02, y: eyeY, z: 0.2 },
+          up: { x: 0, y: 0, z: 1 }
+        }
+      });
+    });
+
+    it.each([
+      [false, true],
+      [true, 'reversed']
+    ])('should put the 2D axes back to their full extent when invert is %s', (invert, xAutorange) => {
+      createPlot({ ...createDefaultParams(), view: '2d', invert });
+      (Plotly.relayout as Mock).mockClear();
+      const gd = { layout: { meta: { invert } }, _fullLayout: {} };
+
+      getResetViewButton().click(gd);
+
+      expect(Plotly.relayout).toHaveBeenCalledWith(gd, { 'xaxis.autorange': xAutorange, 'yaxis.autorange': true });
+    });
   });
 
   describe('custom zoom/pan modebar buttons', () => {

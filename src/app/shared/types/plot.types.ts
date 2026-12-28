@@ -75,7 +75,10 @@ export interface ScalingFactors {
   aspectMode: string;
 }
 
-/** Computed aspect ratio from Python's compute_aspect_ratio. Used for 3D Plotly aspectratio/aspectmode. */
+/**
+ * Aspect ratio computed by Python's compute_aspect_ratio, then rescaled by `normalizeAspectRatio` so that the preset
+ * boxes have the size of the "Auto" one. Used for 3D Plotly aspectratio/aspectmode.
+ */
 export interface AspectRatio {
   x: number;
   y: number;
