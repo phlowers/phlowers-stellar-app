@@ -31,7 +31,7 @@ export const PlotlyDrawings = {
     markerSize: { '2d': 4, '3d': 3 }
   },
   insulator: {
-    color: '#5C6B7A',
+    color: '#14961a',
     lineWidth: { '2d': 4, '3d': 8 },
     markerSize: { '2d': 6, '3d': 4 }
   },

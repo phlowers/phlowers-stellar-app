@@ -1,9 +1,9 @@
 # Création des objets de données de tracé
 
 `createPlotData.ts` et `createPlotDataObject.ts` sont les deux fichiers qui transforment les tableaux de coordonnées 3D en objets de données Plotly.js pour le rendu. Ils gèrent trois types d'objets :
-- **Spans** (bleu) - éléments structurels principaux
-- **Supports** (indigo) - structures de support avec étiquettes numérotées
-- **Insulators** (rouge) - éléments isolateurs
+- **Spans** (`PlotlyDrawings.span`) - éléments structurels principaux
+- **Supports** (`PlotlyDrawings.support`) - structures de support avec étiquettes numérotées
+- **Insulators** (`PlotlyDrawings.insulator`) - éléments isolateurs
 
 ## Fonctionnement
 
@@ -38,7 +38,7 @@ C'est ce fichier qui effectue le travail réel de transformation des coordonnée
 - Applique le style (couleurs, épaisseur de ligne, marqueurs, étiquettes de texte)
 
 **Fonctions utilitaires :**
-- `getLine()` - Renvoie la couleur (bleu/indigo/rouge), le style de tirets et l'épaisseur (plus épaisse en 3D)
+- `getLine()` - Renvoie la couleur, le style de tirets et l'épaisseur (plus épaisse en 3D) d'après `PlotlyDrawings`
 - `getMode()` - Renvoie `'text+lines+markers'` pour les supports, `'lines+markers'` pour les autres
 - `getText()` - Étiquette les supports avec leur champ `number` du modèle `Support` sur le point le plus haut
 - `getMarker()` - Définit la taille des marqueurs (varie selon le type et la vue)
@@ -51,9 +51,9 @@ C'est ce fichier qui effectue le travail réel de transformation des coordonnée
 - 2D Face : `x, y, z` → `y, z, y` (scatter, échange x/y)
 
 **Style :**
-- Spans : dodgerblue, épaisseur 8 (3D) ou 4 (2D)
-- Supports : indigo, épaisseur 8 (3D) ou 4 (2D), affiche des étiquettes numérotées
-- Insulators : rouge, épaisseur 8 (3D) ou 4 (2D)
+- Spans : `PlotlyDrawings.span.color`, épaisseur 8 (3D) ou 4 (2D)
+- Supports : `PlotlyDrawings.support.color`, épaisseur 8 (3D) ou 4 (2D), affiche des étiquettes numérotées
+- Insulators : `PlotlyDrawings.insulator.color`, épaisseur 8 (3D) ou 4 (2D)
 
 **Remarque :** Les étiquettes des supports affichent le champ `number` du modèle `Support`, pas un index dérivé.
 
@@ -65,10 +65,9 @@ Tous les styles de ligne utilisent `dash: 'solid'`. L'épaisseur de ligne varie 
 
 | Type | Couleur | Épaisseur (3D) | Épaisseur (2D) |
 |------|-------|------------|------------|
-| **Spans** | `dodgerblue` | 8 | 4 |
-| **Supports** | `indigo` | 8 | 4 |
-| **Insulators** | `red` | 8 | 4 |
-| **Par défaut** | `black` | 8 | 4 |
+| **Spans** | `PlotlyDrawings.span.color` | 8 | 4 |
+| **Supports** | `PlotlyDrawings.support.color` | 8 | 4 |
+| **Insulators** | `PlotlyDrawings.insulator.color` | 8 | 4 |
 
 ### Marqueurs
 
@@ -79,7 +78,6 @@ La taille des marqueurs varie selon le type d'objet et le mode de vue :
 | **Spans** | 3 | 5 |
 | **Supports** | 3 | 4 |
 | **Insulators** | 4 | 6 |
-| **Par défaut** | 3 | 3 |
 
 ### Texte
 
