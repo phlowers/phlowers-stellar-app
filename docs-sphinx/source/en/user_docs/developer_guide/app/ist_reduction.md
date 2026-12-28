@@ -3,7 +3,7 @@
 The **IST reduction** tool of the **Tools** page computes the reduced IST of a cable for the winter,
 the intermediate season and the summer, from the conditions observed during a visit (US.OUT.IST). It
 needs no study. The form lives in a modal of the Tools page and sends its values to a stateless engine
-task. **The calculation is not implemented yet**: the task is a TypeScript mock. For the user-facing
+task running the Python function `reduced_intensity`. For the user-facing
 behaviour, see {doc}`../../user_guide/ist_reduction`. The tool is modelled on
 {doc}`wind_conversion`.
 
@@ -24,7 +24,7 @@ Paths are relative to `src/app/`, except `public/`, relative to the repository r
 | `shared/helpers/formErrors.signals.ts` | `toNumberInputErrorSignal()`: error of a number input once edited or touched |
 | `shared/helpers/numberValidators.ts` | `createNumberControl()`: required number control with bounds and decimals |
 | `core/services/worker_python/tasks/types.ts` | `Task.calculateReducedIst`, its input and output |
-| `core/services/worker_python/tasks/handle-task.ts` | The mock (`mockedTasks`) |
+| `core/services/worker_python/tasks/handle-task.ts` | Registers the task on the Python function `reduced_intensity` |
 
 ---
 
@@ -57,30 +57,13 @@ only (`DecimalPipe`, `1.0-0`) and keeps the raw values. A non-null `error`, a mi
 unknown cable or a rejected promise shows a generic error notification, logs through `LoggerService`,
 and keeps the results hidden.
 
-### The mock
+### The Python task
 
-`handleTask()` answers a task of `mockedTasks` without calling Pyodide, and logs
-`Task … : MOCK answer, no Python function executed`. The answer is `1234.56` (winter), `1000.4`
-(intermediate season) and `800.6` (summer): distinct and non-integer, to detect a season inversion
-and to exercise the display rounding. The results frame shows a warning (`results-placeholder-warning`)
-so that users do not take these constants for engineering limits.
-
-### Replacing the mock
-
-The Python team develops the "intensity limitation of thermohl" function of the thermal engine. Once
-it is delivered:
-
-1. Align the contract above with its signature, units and errors; adjust the input and output types.
-2. In `stellar-engine`, add `stellar_engine/tools/reduced_ist.py` calling the thermal engine for each
-   season, with its tests (a business reference case is needed).
-3. Add `calculate_reduced_ist(js_inputs)` to `tasks/python-scripts/api.py`, decorated with
-   `@debug_log` like its neighbours.
-4. In `handle-task.ts`, remove the task from `mockedTasks` and from the `MockedTask` type, and register
-   it in `tasks` with the name of the Python function.
-5. Rebuild the wheel with `npm run set-up-mechaphlowers:engine-only` (`uv` on the `PATH`), and remove
-   "The mock" and the provisional-calculation notes from the documentation. Also remove the
-   `results-placeholder-warning` warning from the results frame, its i18n keys (`en.json`, `fr.json`)
-   and its spec.
+`handle-task.ts` registers `Task.calculateReducedIst` on `reduced_intensity` (`tasks/python-scripts/api.py`), which calls
+`stellar_engine.tools.temperature.reduced_intensity`: the thermal engine computes the reduced intensity for each season.
+A non-convergence raises `IstReductionConvergenceError` (a `ConvergenceError`), which the component shows as the generic
+error notification. After any change of `stellar-engine`, rebuild the wheel with
+`npm run set-up-mechaphlowers:engine-only` (`uv` on the `PATH`).
 
 ---
 
@@ -137,4 +120,4 @@ loading state.
 | `ist-reduction.component.spec.ts` | Defaults, bounds and decimals, catalog lists, optional link and LIT, **Calculate** enabling (fields and worker), the `runTask` call, seasons not inverted, display rounding, error and rejection, results hidden on change, comment counter, report button |
 | `ist-reduction.helpers.spec.ts` | `toIstInputs()` and `toUniqueSortedOptions()` |
 | `tools.component.spec.ts` | The form opens for `ist-reduction` |
-| `tasks/handle-task.spec.ts` | The mocked answer of the task, without any Python call |
+| `tasks/handle-task.spec.ts` | The task runs the Python function `reduced_intensity` |

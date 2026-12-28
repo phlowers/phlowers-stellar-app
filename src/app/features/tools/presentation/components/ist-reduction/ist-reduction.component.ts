@@ -49,7 +49,7 @@ import { IstReductionForm, IstReductionResult } from './ist-reduction.interfaces
 /**
  * "IST reduction" tool (US.OUT.IST): computes the reduced IST of a cable for the winter, intermediate season and
  * summer from the conditions observed during a visit. No study is needed: the cable, the link and the LIT come from the
- * catalog. The calculation is a stateless engine task (mocked until the Python implementation is delivered); its results
+ * catalog. The calculation is a stateless engine task (`Task.calculateReducedIst`, Python `reduced_intensity`); its results
  * are shown rounded to the integer, with a comment of the user kept out of the form.
  */
 @Component({

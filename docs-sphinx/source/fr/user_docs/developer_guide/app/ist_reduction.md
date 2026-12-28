@@ -3,7 +3,7 @@
 L'outil **Réduction d'IST** de la page **Outils** calcule l'IST réduit d'un câble pour l'hiver,
 l'intersaison et l'été, à partir des conditions constatées lors d'une visite (US.OUT.IST). Il ne
 nécessite aucune étude. Le formulaire vit dans une modale de la page Outils et envoie ses valeurs à une
-tâche moteur sans état. **Le calcul n'est pas encore implémenté** : la tâche est un mock TypeScript.
+tâche moteur sans état qui exécute la fonction Python `reduced_intensity`.
 Pour le comportement côté utilisateur, voir {doc}`../../user_guide/ist_reduction`. L'outil est
 construit sur le modèle de {doc}`wind_conversion`.
 
@@ -24,7 +24,7 @@ Les chemins sont relatifs à `src/app/`, sauf `public/`, relatif à la racine du
 | `shared/helpers/formErrors.signals.ts` | `toNumberInputErrorSignal()` : erreur d'un champ numérique une fois modifié ou touché |
 | `shared/helpers/numberValidators.ts` | `createNumberControl()` : contrôle numérique obligatoire avec bornes et décimales |
 | `core/services/worker_python/tasks/types.ts` | `Task.calculateReducedIst`, son entrée et sa sortie |
-| `core/services/worker_python/tasks/handle-task.ts` | Le mock (`mockedTasks`) |
+| `core/services/worker_python/tasks/handle-task.ts` | Enregistre la tâche sur la fonction Python `reduced_intensity` |
 
 ---
 
@@ -58,32 +58,13 @@ pour l'affichage uniquement (`DecimalPipe`, `1.0-0`) et conserve les valeurs bru
 nul, un résultat absent, un câble inconnu ou une promesse rejetée affichent une notification d'erreur
 générique, journalisent via `LoggerService` et laissent les résultats masqués.
 
-### Le mock
+### La tâche Python
 
-`handleTask()` répond à une tâche de `mockedTasks` sans appeler Pyodide, et journalise
-`Task … : MOCK answer, no Python function executed`. La réponse est `1234.56` (hiver), `1000.4`
-(intersaison) et `800.6` (été) : valeurs distinctes et non entières, pour détecter une inversion de
-saisons et exercer l'arrondi d'affichage. Le cadre « Résultats » affiche un avertissement
-(`results-placeholder-warning`) pour que les utilisateurs ne prennent pas ces constantes pour des
-limites matériel.
-
-### Remplacer le mock
-
-L'équipe Python développe la fonction « intensity limitation of thermohl » du thermal engine. Une fois
-livrée :
-
-1. Aligner le contrat ci-dessus avec sa signature, ses unités et ses erreurs ; ajuster les types
-   d'entrée et de sortie.
-2. Dans `stellar-engine`, ajouter `stellar_engine/tools/reduced_ist.py` qui appelle le thermal engine
-   pour chaque saison, avec ses tests (un cas de référence métier est nécessaire).
-3. Ajouter `calculate_reduced_ist(js_inputs)` à `tasks/python-scripts/api.py`, décorée avec
-   `@debug_log` comme ses voisines.
-4. Dans `handle-task.ts`, retirer la tâche de `mockedTasks` et du type `MockedTask`, et l'enregistrer
-   dans `tasks` avec le nom de la fonction Python.
-5. Reconstruire le wheel avec `npm run set-up-mechaphlowers:engine-only` (`uv` dans le `PATH`), et
-   retirer « Le mock » et les mentions de calcul provisoire de la documentation. Retirer aussi
-   l'avertissement `results-placeholder-warning` du cadre « Résultats », ses clés i18n (`en.json`,
-   `fr.json`) et son test.
+`handle-task.ts` enregistre `Task.calculateReducedIst` sur `reduced_intensity` (`tasks/python-scripts/api.py`), qui appelle
+`stellar_engine.tools.temperature.reduced_intensity` : le thermal engine calcule l'intensité réduite pour chaque saison.
+Une non-convergence lève `IstReductionConvergenceError` (une `ConvergenceError`), que le composant affiche sous la forme
+de la notification d'erreur générique. Après toute modification de `stellar-engine`, reconstruire le wheel avec
+`npm run set-up-mechaphlowers:engine-only` (`uv` dans le `PATH`).
 
 ---
 
@@ -144,4 +125,4 @@ bouton affiche son état de chargement.
 | `ist-reduction.component.spec.ts` | Valeurs par défaut, bornes et décimales, listes du catalogue, liaison et LIT facultatives, activation de **Calculer** (champs et worker), appel de `runTask`, saisons non inversées, arrondi d'affichage, erreur et rejet, résultats masqués à la modification, compteur du commentaire, bouton Rapport |
 | `ist-reduction.helpers.spec.ts` | `toIstInputs()` et `toUniqueSortedOptions()` |
 | `tools.component.spec.ts` | Le formulaire s'ouvre pour `ist-reduction` |
-| `tasks/handle-task.spec.ts` | La réponse mockée de la tâche, sans appel Python |
+| `tasks/handle-task.spec.ts` | La tâche exécute la fonction Python `reduced_intensity` |

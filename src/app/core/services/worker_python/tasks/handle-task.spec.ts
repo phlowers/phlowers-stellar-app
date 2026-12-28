@@ -147,7 +147,7 @@ describe('Task handlers', () => {
       expect(mockPyodide.loadPackage).not.toHaveBeenCalled();
     });
 
-    it('should answer calculateReducedIst with a per-season TypeScript mock, without calling Python', async () => {
+    it('should run calculateReducedIst through the Python reduced_intensity function', async () => {
       const inputs = {
         cable: { name: 'test-cable' } as CatalogCable,
         measuredIntensity: 500,
@@ -161,15 +161,17 @@ describe('Task handlers', () => {
         solarIrradianceIntermediate: 600,
         solarIrradianceSummer: 30
       };
+      const pythonResult = { istReductionWinter: 1539.6, istReductionIntermediate: 1428.2, istReductionSummer: 1305.3 };
+      const toJs = vi.fn().mockReturnValue(pythonResult);
+      const pythonFunction = vi.fn().mockReturnValue({ toJs, destroy: vi.fn() });
+      (mockPyodide.globals.get as vi.Mock).mockReturnValueOnce(pythonFunction);
+      (mockPyodide.globals.has as vi.Mock).mockReturnValue(false);
 
       const result = await handleTask(mockPyodide, Task.calculateReducedIst, inputs);
 
-      expect(result).toMatchObject({
-        result: { istReductionWinter: 1234.56, istReductionIntermediate: 1000.4, istReductionSummer: 800.6 },
-        error: null
-      });
-      expect(mockPyodide.globals.get).not.toHaveBeenCalled();
-      expect(mockPyodide.loadPackage).not.toHaveBeenCalled();
+      expect(mockPyodide.globals.get).toHaveBeenCalledWith('reduced_intensity');
+      expect(pythonFunction).toHaveBeenCalledWith(inputs);
+      expect(result).toMatchObject({ result: pythonResult, error: null });
     });
 
     it('should handle unknown task', async () => {
