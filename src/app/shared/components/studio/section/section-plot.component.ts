@@ -19,15 +19,12 @@ import { FormsModule } from '@angular/forms';
 import { KeyFilterModule } from 'primeng/keyfilter';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { PlotOptions, PLOT_ID, SelectedDisplayOptions } from '@shared/types/plot.types';
-import { createPlotData } from './helpers/createPlotData';
-import { createShadowPlotData } from './helpers/createShadowPlotData';
+import { PlotOptions, PLOT_ID } from '@shared/types/plot.types';
+import { buildSectionPlotParams, getSavedCableSupportManips } from './helpers/sectionPlotParams.helpers';
 import { PlotService } from '@services/plot/plot.service';
 import { PlotSpanService } from '@services/plot/plot-span.service';
 import { PlotOptionsService } from '@services/plot/plot-options.service';
-import { SpanLoad } from '@shared/domain';
-import { mergeCableSupportManips } from '@shared/domain/helpers/cable-support-manip.helpers';
-import { LoadType } from './helpers/createLoadAnnotations';
+import { StudioSnapshotService } from '@services/plot/studio-snapshot.service';
 import { CableModificationsService } from '@features/studio/loads/presentation/services/cableModifications.service';
 import { CableSupportManipService } from '@features/studio/loads/presentation/services/cableSupportManip.service';
 import { CableSpanManipService } from '@features/studio/loads/presentation/services/cableSpanManip.service';
@@ -37,7 +34,6 @@ import { debounceTime, tap } from 'rxjs';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ObstacleFormService } from '@services/obstacles-form/obstaclesForm.service';
 import { Obstacle } from '@shared/domain/models/obstacle.model';
-import { Support } from '@shared/domain/models/support.model';
 import { appendExistingObstaclesWithFormObstacle, getObstacleClickPayload } from './helpers/obstacles';
 import { ObstaclesService } from '@services/obstacles/obstacles.service';
 import { LoadFormsService } from '@features/studio/loads/presentation/services/loadForms.service';
@@ -86,9 +82,12 @@ export class SectionPlotComponent implements OnDestroy {
   private readonly toolbarDialogService = inject(ToolbarDialogService);
   private readonly documentRef = inject(DOCUMENT);
   private readonly translocoService = inject(TranslocoService);
+  private readonly studioSnapshotService = inject(StudioSnapshotService);
 
   // Signals
   protected readonly isPlotRefreshing = signal(false);
+  // The plot shows its loader while it refreshes and while a snapshot of it is being taken
+  protected readonly isPlotBusy = computed(() => this.isPlotRefreshing() || this.studioSnapshotService.isCapturing());
   private refreshInFlight: Promise<void> | null = null;
   private refreshQueued = false;
 
@@ -110,15 +109,8 @@ export class SectionPlotComponent implements OnDestroy {
     { initialValue: null }
   );
 
-  // Saved cable support manipulations of the displayed load case, resolved like the engine load initialization does
-  private readonly savedCableSupportManips = computed(() => {
-    const section = this.spanService.section();
-    const chargeUuid = section?.selected_charge_uuid;
-    if (!section || !chargeUuid) return [];
-
-    const charge = section.charges?.find((c) => c?.uuid === chargeUuid);
-    return mergeCableSupportManips(charge?.data?.supportManipParams, section.cable_support_manipulations, chargeUuid);
-  });
+  // Saved cable support manipulations of the displayed load case
+  private readonly savedCableSupportManips = computed(() => getSavedCableSupportManips(this.spanService.section()));
 
   // Computed state
   private readonly plotState = computed(() => ({
@@ -163,45 +155,10 @@ export class SectionPlotComponent implements OnDestroy {
     });
   }
 
-  /**
-   * Get span loads to display based on selected options and plot view
-   */
-  private getSpanLoadsToDisplay(
-    selectedDisplayOptions: SelectedDisplayOptions,
-    plotOptions: PlotOptions
-  ): (SpanLoad | null)[] {
-    const section = this.spanService.section();
-
-    if (!selectedDisplayOptions.loads || !section) {
-      return [];
-    }
-
-    const supportsUuids = section.supports
-      .slice(plotOptions.startSupport, plotOptions.endSupport)
-      .map((support) => support.uuid);
-
-    const spanLoads =
-      this.plotService.temporaryLoadData?.spanLoads?.filter(
-        (load) =>
-          !!load &&
-          (load.type === LoadType.MARKING ? load.loadPosition !== 0 : load.loadWeight !== 0 || load.loadPosition !== 0)
-      ) ?? [];
-
-    return supportsUuids.map((supportUuid) => spanLoads.find((load) => load.supportUuid === supportUuid) ?? null);
-  }
-
   private buildObstacleList(): Obstacle[] {
     const currentObstacle = this.obstacleFormService.form.value as Obstacle;
     const existingObstacles = this.spanService.section()?.obstacles ?? [];
     return appendExistingObstaclesWithFormObstacle(existingObstacles, currentObstacle);
-  }
-
-  /**
-   * Checks if the selected measurement support is visible in the current span window.
-   */
-  private isMeasureSupportVisible(visibleMeasureSupportUuids: Set<string>): boolean {
-    const measureSupportUuid = this.distanceMeasuringService.selectedSupportUuid();
-    return !!measureSupportUuid && visibleMeasureSupportUuids.has(measureSupportUuid);
   }
 
   /**
@@ -237,66 +194,32 @@ export class SectionPlotComponent implements OnDestroy {
     try {
       this.isPlotRefreshing.set(true);
       const plotOptions = this.plotOptionsService.plotOptions();
-      const selectedDisplayOptions = this.plotOptionsService.selectedDisplayOptions();
-      const spanLoads = this.getSpanLoadsToDisplay(selectedDisplayOptions, plotOptions);
-      const obstacles = this.buildObstacleList();
-      const supports = this.spanService.section()?.supports ?? [];
-      const plotData = this.buildPlotData(litData, plotOptions, selectedDisplayOptions, supports);
-
-      const camera = this.plotOptionsService.camera();
-      const currentObstacleUuid = this.obstaclesService.selectedMeasureUuid();
-      const currentObstaclePointIndex = this.obstaclesService.activePointIndex() ?? 0;
-      const aspectRatio = this.plotOptionsService.aspectRatio();
-      const scalingFactors = this.plotOptionsService.scalingFactors();
-
-      const distances = this.obstacleStateService.distances();
-      const distanceType = this.obstacleStateService.distanceType();
-      const section = this.spanService.section();
-      // Only render the registered measurement points when the span selected in the
-      // distance-measuring tab is within the currently visible span window — same rule
-      // as obstacles: a span starts at its left support, so `endSupport` itself belongs
-      // to the *next* span and must be excluded.
-      const visibleMeasureSupportUuids = new Set(
-        (section?.supports ?? []).slice(plotOptions.startSupport, plotOptions.endSupport).map((s) => s.uuid)
-      );
-      const distanceMeasuringPoints = this.isMeasureSupportVisible(visibleMeasureSupportUuids)
-        ? this.plotService.distanceMeasuringPoints()
-        : [];
-      const cableModifications = this.plotService.temporaryLoadData?.cableModifParams ?? [];
-      const spanUuidToIndex = new Map<string, number>(
-        (section?.supports ?? []).map((support, index) => [support.uuid, index])
-      );
       const pendingCamera = this.plotOptionsService.pendingCameraRestore();
-      const plot = await createPlot({
-        documentRef: this.documentRef,
-        plotId: PLOT_ID,
-        data: plotData,
-        invert: plotOptions.invert,
-        view: plotOptions.view,
-        side: plotOptions.side,
-        spanLoads,
+      const params = buildSectionPlotParams({
         litData,
-        startSupport: plotOptions.startSupport,
-        endSupport: plotOptions.endSupport,
-        currentObstacleUuid,
-        currentObstaclePointIndex,
-        obstacles,
-        supports,
-        floors: section?.floors ?? [],
+        baseLitData: this.plotService.baseLitData(),
+        plotOptions,
+        displayOptions: this.plotOptionsService.selectedDisplayOptions(),
+        section: this.spanService.section(),
+        temporaryLoadData: this.plotService.temporaryLoadData,
+        obstacles: this.buildObstacleList(),
+        currentObstacleUuid: this.obstaclesService.selectedMeasureUuid(),
+        currentObstaclePointIndex: this.obstaclesService.activePointIndex() ?? 0,
         selectedFloorUuid: this.floorFormService.savedFloorUuid(),
         selectedFloorPointIndex: this.floorFormService.activeSavedPointIndex(),
-        camera: pendingCamera ?? camera,
-        pendingRestore: !!pendingCamera,
-        aspectRatio,
-        scalingFactors,
-        distances,
-        distanceType,
-        distanceMeasuringPoints,
-        selectedDisplayOptions,
-        cableModifications,
-        spanUuidToIndex,
-        cableSupportManips: this.savedCableSupportManips(),
-        cutStrands: section?.rrts_cut_strands ?? null,
+        measureSupportUuid: this.distanceMeasuringService.selectedSupportUuid(),
+        distanceMeasuringPoints: this.plotService.distanceMeasuringPoints(),
+        distances: this.obstacleStateService.distances(),
+        distanceType: this.obstacleStateService.distanceType(),
+        aspectRatio: this.plotOptionsService.aspectRatio(),
+        scalingFactors: this.plotOptionsService.scalingFactors(),
+        camera: pendingCamera ?? this.plotOptionsService.camera(),
+        pendingRestore: !!pendingCamera
+      });
+      const plot = await createPlot({
+        ...params,
+        documentRef: this.documentRef,
+        plotId: PLOT_ID,
         translocoService: this.translocoService
       });
       if (plot) {
@@ -318,26 +241,6 @@ export class SectionPlotComponent implements OnDestroy {
       hidePlotlyDragMoves(view);
     }
   };
-
-  /**
-   * Builds the section traces, prepended with the base-state shadow traces when enabled.
-   */
-  private buildPlotData(
-    litData: GetSectionOutput,
-    plotOptions: PlotOptions,
-    selectedDisplayOptions: SelectedDisplayOptions,
-    supports: Support[]
-  ): Plotly.Data[] {
-    const sectionPlotData = createPlotData(litData, plotOptions, supports);
-    const plotData: Plotly.Data[] = Array.isArray(sectionPlotData) ? sectionPlotData : [];
-    const baseLitData = this.plotService.baseLitData();
-    if (!selectedDisplayOptions.baseState || !baseLitData) {
-      return plotData;
-    }
-    const shadowData = createShadowPlotData(baseLitData, plotOptions);
-    const safeShadowData: Plotly.Data[] = Array.isArray(shadowData) ? shadowData : [];
-    return [...safeShadowData, ...plotData];
-  }
 
   /**
    * Applies the saved camera (3D) or zoom (2D) pending restore (first render after

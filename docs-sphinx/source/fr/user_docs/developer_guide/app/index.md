@@ -18,6 +18,7 @@ Obstacles, sols et distances <obstacles_floors_and_distances>
 Base de données hors ligne <offline_database>
 Rapports PDF <pdf_reports>
 Pipeline de rafraîchissement des graphiques <plot_refresh_pipeline>
+Captures du studio <studio_snapshot>
 Styles et thèmes <theme_styles>
 Export CSV VHL & Haubanage <vtl_guying_export>
 Conversion vitesse / pression <wind_conversion>
