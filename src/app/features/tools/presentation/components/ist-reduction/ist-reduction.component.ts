@@ -6,7 +6,6 @@
  */
 
 import { ChangeDetectionStrategy, Component, Signal, computed, inject, signal } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { catchError, from, map, of } from 'rxjs';
@@ -19,6 +18,7 @@ import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { ButtonComponent } from '@shared/components/atoms/button/button.component';
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
+import { LocalizedNumberPipe } from '@shared/pipes/localized-number.pipe';
 import { createNumberControl } from '@shared/helpers/numberValidators';
 import { toNumberInputErrorSignal } from '@shared/helpers/formErrors.signals';
 import { CablesService } from '@shared/catalog/services/cables.service';
@@ -35,6 +35,7 @@ import {
   DEFAULT_SOLAR_FLUX,
   DEFAULT_THERMAL_LIMIT,
   DEFAULT_WIND_SPEED,
+  IST_DEFAULT_VALUE_FORMAT,
   IST_RESULT_FORMAT,
   IST_SEASONS,
   MEASURED_INTENSITY_LIMITS,
@@ -56,7 +57,7 @@ import { IstReductionForm, IstReductionResult } from './ist-reduction.interfaces
   selector: 'app-ist-reduction',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DecimalPipe,
+    LocalizedNumberPipe,
     ReactiveFormsModule,
     TranslocoModule,
     SelectModule,
@@ -91,6 +92,7 @@ export class IstReductionComponent {
   readonly defaultSolarFlux = DEFAULT_SOLAR_FLUX;
   readonly commentMaxLength = COMMENT_MAX_LENGTH;
   readonly resultFormat = IST_RESULT_FORMAT;
+  readonly defaultValueFormat = IST_DEFAULT_VALUE_FORMAT;
 
   readonly form: IstReductionForm = new FormGroup({
     cableName: new FormControl<string | null>(null, Validators.required),

@@ -54,7 +54,7 @@ moteur.
 
 Aucune conversion d'unité n'est faite en TypeScript. `toIstReductionResult` projette la sortie à plat sur
 le `IstReductionResult` par saison du composant. Le composant arrondit les résultats à l'entier
-pour l'affichage uniquement (`DecimalPipe`, `1.0-0`) et conserve les valeurs brutes. Un `error` non
+pour l'affichage uniquement (pipe `localizedNumber`, `1.0-0`, avec les séparateurs de la langue active) et conserve les valeurs brutes. Un `error` non
 nul, un résultat absent, un câble inconnu ou une promesse rejetée affichent une notification d'erreur
 générique, journalisent via `LoggerService` et laissent les résultats masqués.
 

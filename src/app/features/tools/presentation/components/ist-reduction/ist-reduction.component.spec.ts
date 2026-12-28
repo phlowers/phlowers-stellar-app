@@ -6,7 +6,7 @@
  */
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
+import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { CablesService } from '@shared/catalog/services/cables.service';
 import { LinesService } from '@shared/catalog/services/lines.service';
@@ -113,8 +113,8 @@ describe('IstReductionComponent', () => {
     await TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
-          langs: { en: EN_LANG },
-          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+          langs: { en: EN_LANG, fr: EN_LANG },
+          translocoConfig: { availableLangs: ['en', 'fr'], defaultLang: 'en' },
           preloadLangs: true
         }),
         IstReductionComponent
@@ -372,6 +372,16 @@ describe('IstReductionComponent', () => {
       expect(getByTestId('results-announcement')?.textContent).toContain(
         'Winter 1,235, intermediate 1,000, summer 801'
       );
+    });
+
+    it('formats the default values and the results with the separators of the active language', async () => {
+      TestBed.inject(TranslocoService).setActiveLang('fr');
+      fillValidForm();
+      await calculate();
+
+      const normalize = (id: string): string | undefined => getByTestId(id)?.textContent?.replace(/\s/g, ' ').trim();
+      expect(normalize('wind-speed-help')).toBe('Default value: 0,6 m/s');
+      expect(normalize('result-winter')).toBe('1 235 A');
     });
 
     it('keeps the raw value of the task and only rounds the display', async () => {

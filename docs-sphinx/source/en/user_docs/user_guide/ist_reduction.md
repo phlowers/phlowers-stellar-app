@@ -1,10 +1,10 @@
-# IST reduction
+# Maximum intensity reduction
 
 ## Purpose
 
 Hot spots (infrared inspection) are more or less urgent to handle (classes A and B). To save time,
-the IST of a line can be reduced to move from class A to class B. The **IST reduction** tool gives
-directly the reduced IST value to provide to operations, for the winter, the intermediate season and
+the maximum intensity of a line can be reduced to move from class A to class B. The **Maximum intensity reduction** tool gives
+directly the reduced maximum intensity value to provide to operations, for the winter, the intermediate season and
 the summer.
 
 No study is needed: the tool works on its own, from a cable of the catalog and the values typed in
@@ -19,7 +19,7 @@ This calculation only applies to anchor or junction sleeves.
 ## Access
 
 1. Open the **Tools** page from the main menu.
-2. On the **IST reduction** card, click **Open**.
+2. On the **Maximum intensity reduction** card, click **Open**.
 
 The tool opens in a window over the page. Close it with the cross of the window or the **Escape** key
 to resume your work. A click outside the window does not close it.
@@ -87,7 +87,7 @@ window. If the calculation fails, an error message is displayed and no result is
 The **Results** frame only appears after a successful calculation. It is hidden again as soon as a
 field of the form changes: click **Calculate** again to update it.
 
-It shows the **reduced IST value so as not to exceed the equipment limit**, in A and rounded to the
+It shows the **reduced maximum intensity so as not to exceed the equipment limit**, in A and rounded to the
 whole number, for the **winter**, the **intermediate season** and the **summer**.
 
 ### Comment
@@ -104,7 +104,7 @@ The **Report** button is not available yet.
 
 ## Typical workflow
 
-1. Open the tool from **Tools** → **IST reduction**.
+1. Open the tool from **Tools** → **Maximum intensity reduction**.
 2. Choose the cable, and the link and LIT if useful.
 3. Fill in the current and the temperature delta of the STH report, and check the thermal limit.
 4. Check the wind, the outdoor temperatures and the solar fluxes of the three seasons.

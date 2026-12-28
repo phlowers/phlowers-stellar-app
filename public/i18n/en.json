@@ -275,8 +275,8 @@
     "coming-soon": "This tool will be available soon.",
     "items": {
       "ist-reduction": {
-        "title": "IST reduction",
-        "description": "Hot spots (infrared inspection) are more or less urgent to handle (classes A and B). To save time, a line's IST can be reduced to move from class A to class B. This module directly gives the value to provide to operations for this IST reduction."
+        "title": "Maximum intensity reduction",
+        "description": "Hot spots (infrared inspection) are more or less urgent to handle (classes A and B). To save time, a line's maximum intensity can be reduced to move from class A to class B. This module directly gives the value to provide to operations for this maximum intensity reduction."
       },
       "wind-pressure": {
         "title": "Wind speed / pressure conversion",
@@ -327,9 +327,9 @@
       "temperature-title": "Outdoor temperature",
       "solar-flux-title": "Solar flux",
       "default-value-help": "Default value: {{ value }} {{ unit }}",
-      "results-subtitle": "Reduced IST value so as not to exceed the equipment limit:",
-      "results-announcement": "Reduced IST: winter {{ winter }} A, intermediate season {{ intermediate }} A, summer {{ summer }} A.",
-      "calculation-failed": "Failed to calculate the reduced IST"
+      "results-subtitle": "Reduced maximum intensity so as not to exceed the equipment limit:",
+      "results-announcement": "Reduced maximum intensity: winter {{ winter }} A, intermediate season {{ intermediate }} A, summer {{ summer }} A.",
+      "calculation-failed": "Failed to calculate the reduced maximum intensity"
     }
   },
   "news": {

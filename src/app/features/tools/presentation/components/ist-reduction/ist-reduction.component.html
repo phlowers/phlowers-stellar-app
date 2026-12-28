@@ -3,27 +3,29 @@
     {{ 'tools.ist-reduction.sleeves-warning' | transloco }}
   </p-message>
 
-  <div class="ist-reduction__field ist-reduction__field--cable">
-    <label class="ist-reduction__label" for="ist-reduction-cable"
-      >{{ 'common.cable-name-label' | transloco }}<span aria-hidden="true"> *</span></label
-    >
-    <p-select
-      inputId="ist-reduction-cable"
-      [options]="cableOptions()"
-      optionLabel="label"
-      optionValue="value"
-      formControlName="cableName"
-      appendTo="body"
-      virtualScroll="true"
-      virtualScrollItemSize="10"
-      [filter]="true"
-      filterBy="label"
-      fluid
-      required
-      data-testid="cable-select"
-      [emptyFilterMessage]="'common.cable-empty-filter' | transloco"
-      [emptyMessage]="'common.cable-empty' | transloco"
-    />
+  <div class="ist-reduction__columns">
+    <div class="ist-reduction__field">
+      <label class="ist-reduction__label" for="ist-reduction-cable"
+        >{{ 'common.cable-name-label' | transloco }}<span aria-hidden="true"> *</span></label
+      >
+      <p-select
+        inputId="ist-reduction-cable"
+        [options]="cableOptions()"
+        optionLabel="label"
+        optionValue="value"
+        formControlName="cableName"
+        appendTo="body"
+        virtualScroll="true"
+        virtualScrollItemSize="10"
+        [filter]="true"
+        filterBy="label"
+        fluid
+        required
+        data-testid="cable-select"
+        [emptyFilterMessage]="'common.cable-empty-filter' | transloco"
+        [emptyMessage]="'common.cable-empty' | transloco"
+      />
+    </div>
   </div>
 
   <div class="ist-reduction__row ist-reduction__row--separated">
@@ -160,7 +162,11 @@
       <small class="ist-reduction__help" id="ist-reduction-thermal-limit-help" data-testid="thermal-limit-help">
         {{
           'tools.ist-reduction.default-value-help'
-            | transloco: { value: defaultThermalLimit, unit: 'common.celsius-unit' | transloco }
+            | transloco
+              : {
+                  value: defaultThermalLimit | localizedNumber: defaultValueFormat,
+                  unit: 'common.celsius-unit' | transloco
+                }
         }}
       </small>
       @if (thermalErr) {
@@ -195,7 +201,11 @@
       <small class="ist-reduction__help" id="ist-reduction-wind-help" data-testid="wind-speed-help">
         {{
           'tools.ist-reduction.default-value-help'
-            | transloco: { value: defaultWindSpeed, unit: 'common.speed-ms-unit' | transloco }
+            | transloco
+              : {
+                  value: defaultWindSpeed | localizedNumber: defaultValueFormat,
+                  unit: 'common.speed-ms-unit' | transloco
+                }
         }}
       </small>
       @if (windErr) {
@@ -241,7 +251,11 @@
           >
             {{
               'tools.ist-reduction.default-value-help'
-                | transloco: { value: defaultAmbientTemperature[season.id], unit: 'common.celsius-unit' | transloco }
+                | transloco
+                  : {
+                      value: defaultAmbientTemperature[season.id] | localizedNumber: defaultValueFormat,
+                      unit: 'common.celsius-unit' | transloco
+                    }
             }}
           </small>
           @if (temperatureErr) {
@@ -295,7 +309,11 @@
           >
             {{
               'tools.ist-reduction.default-value-help'
-                | transloco: { value: defaultSolarFlux[season.id], unit: 'common.solar-flux-unit' | transloco }
+                | transloco
+                  : {
+                      value: defaultSolarFlux[season.id] | localizedNumber: defaultValueFormat,
+                      unit: 'common.solar-flux-unit' | transloco
+                    }
             }}
           </small>
           @if (fluxErr) {
@@ -337,9 +355,9 @@
       'tools.ist-reduction.results-announcement'
         | transloco
           : {
-              winter: resultValues.winter | number: resultFormat,
-              intermediate: resultValues.intermediate | number: resultFormat,
-              summer: resultValues.summer | number: resultFormat
+              winter: resultValues.winter | localizedNumber: resultFormat,
+              intermediate: resultValues.intermediate | localizedNumber: resultFormat,
+              summer: resultValues.summer | localizedNumber: resultFormat
             }
     }}
   }
@@ -356,7 +374,7 @@
           <div class="ist-reduction__result">
             <dt>{{ season.labelKey | transloco }}</dt>
             <dd [attr.data-testid]="'result-' + season.id">
-              {{ resultValues[season.id] | number: resultFormat }}&nbsp;{{ 'common.ampere-unit' | transloco }}
+              {{ resultValues[season.id] | localizedNumber: resultFormat }}&nbsp;{{ 'common.ampere-unit' | transloco }}
             </dd>
           </div>
         }

@@ -22,7 +22,8 @@
     }
   }
 
-  // Four columns shared by the measures row, the seasons rows and the results values
+  // Four columns shared by the cable row (the short cable name takes one), the measures row, the seasons rows and the
+  // results values
   &__columns,
   &__seasons,
   &__result-list {
@@ -50,15 +51,6 @@
     flex-direction: column;
     gap: 0.25rem;
     margin: 0;
-
-    // The cable name is short: it only takes one of the four columns
-    &--cable {
-      width: calc((100% - 3rem) / 4);
-
-      @include app.max-bp(md) {
-        width: 100%;
-      }
-    }
   }
 
   &__label {

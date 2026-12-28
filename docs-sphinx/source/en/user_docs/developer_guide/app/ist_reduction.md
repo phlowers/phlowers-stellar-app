@@ -53,7 +53,7 @@ The link and the LIT are optional context for the user: they are **not** sent to
 
 No unit conversion is done in TypeScript. `toIstReductionResult` maps the flat output onto the per-season
 `IstReductionResult` of the component. The component rounds the results to the integer for display
-only (`DecimalPipe`, `1.0-0`) and keeps the raw values. A non-null `error`, a missing result, an
+only (`localizedNumber` pipe, `1.0-0`, with the separators of the active language) and keeps the raw values. A non-null `error`, a missing result, an
 unknown cable or a rejected promise shows a generic error notification, logs through `LoggerService`,
 and keeps the results hidden.
 

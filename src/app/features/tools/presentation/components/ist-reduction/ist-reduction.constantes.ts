@@ -67,5 +67,8 @@ export const IST_SEASONS: readonly IstSeasonItem[] = [
   { id: 'summer', labelKey: 'common.season-summer' }
 ];
 
-/** `DecimalPipe` format of the results: integers, the raw value is kept and only the display is rounded. */
+/** `localizedNumber` format of the results: integers, the raw value is kept and only the display is rounded. */
 export const IST_RESULT_FORMAT = '1.0-0';
+
+/** `localizedNumber` format of the default values shown under the fields: up to 2 decimals, none added. */
+export const IST_DEFAULT_VALUE_FORMAT = '1.0-2';
