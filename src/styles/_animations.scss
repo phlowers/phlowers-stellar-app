@@ -4,6 +4,7 @@
 
 $_anim-height-duration: 300ms;
 $_anim-width-duration: 200ms;
+$_anim-collapsible-easing: cubic-bezier(0.4, 0, 0.2, 1);
 
 // Lets `height`/`width` animate from/to `auto` (the equivalent of `'*'` in @angular/animations).
 // Inherited, so setting it once on the root covers every element.
@@ -102,13 +103,33 @@ $_anim-width-duration: 200ms;
 .collapsible {
   overflow: hidden;
   transition:
-    height $_anim-height-duration cubic-bezier(0.4, 0, 0.2, 1),
-    padding-block $_anim-height-duration cubic-bezier(0.4, 0, 0.2, 1),
-    opacity $_anim-height-duration cubic-bezier(0.4, 0, 0.2, 1);
+    height $_anim-height-duration $_anim-collapsible-easing,
+    padding-block $_anim-height-duration $_anim-collapsible-easing,
+    opacity $_anim-height-duration $_anim-collapsible-easing;
 
   &--collapsed {
     height: 0;
     padding-block: 0;
     opacity: 0;
   }
+}
+
+// For a native `<details class="collapsible-details">`: its content stays in the DOM and the browser hides it, so
+// it is animated through `::details-content`, both ways. Browsers without it open and close at once.
+.collapsible-details::details-content {
+  // Clips vertically only: `overflow: hidden` would also cut the children's shadows on the sides. `flow-root` keeps
+  // their margins inside the animated height, which `clip` alone does not.
+  display: flow-root;
+  overflow: visible clip;
+  height: 0;
+  opacity: 0;
+  transition:
+    height $_anim-height-duration $_anim-collapsible-easing,
+    opacity $_anim-height-duration $_anim-collapsible-easing,
+    content-visibility $_anim-height-duration allow-discrete;
+}
+
+.collapsible-details[open]::details-content {
+  height: auto;
+  opacity: 1;
 }

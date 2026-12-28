@@ -135,12 +135,10 @@ body.has-sidebar {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.625rem;
   padding: 0.5rem 0rem;
 
   .stellar-sidebar--expanded & {
     justify-content: flex-start;
-    flex-wrap: wrap;
   }
 
   &__link {
@@ -151,12 +149,6 @@ body.has-sidebar {
       border-radius: 0.25rem;
       min-width: 4.125rem;
     }
-  }
-
-  &__version-display {
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1;
   }
 }
 

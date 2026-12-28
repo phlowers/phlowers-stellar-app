@@ -1,11 +1,17 @@
-import { AppUpdateState, OfflineStatusKind, UpdateCheckDecision, VersionFile } from './app-update.interfaces';
+import {
+  AppUpdateState,
+  OfflineStatusKind,
+  UpdateCheckDecision,
+  UpdateDownloadStatus,
+  VersionFile
+} from './app-update.interfaces';
 import { APP_CACHE_NAME_PREFIXES, OFFLINE_STATUS_KIND_BY_STATE } from './app-update.constantes';
 import { evaluateBackgroundDownload } from './network-rule.helpers';
 import { NetworkConnectionLike } from './network-rule.interfaces';
 import { USER_DATA_STORAGE_RESERVE_BYTES } from './storage-rule.constantes';
 import { evaluateStorageForInstall } from './storage-rule.helpers';
 import { SW_INSTALL_REFUSED_MESSAGE_TYPE, SW_LOG_MESSAGE_TYPE } from './sw-messages.constantes';
-import { SwInstallRefusedMessage, SwLogMessage } from './sw-messages.interfaces';
+import { InstallRefusalReason, SwInstallRefusedMessage, SwLogMessage } from './sw-messages.interfaces';
 
 /**
  * Decides whether the page may ask the browser to check for an update.
@@ -53,6 +59,11 @@ export function stateAfterRefusal(current: AppUpdateState, message: SwInstallRef
     return current;
   }
   return message.reason === 'storage-insufficient' ? 'storage-insufficient' : 'deferred-network';
+}
+
+/** Where the download of a newer version stands after the service worker refused it. */
+export function updateDownloadAfterRefusal(reason: InstallRefusalReason): UpdateDownloadStatus {
+  return reason === 'storage-insufficient' ? 'failed' : 'waiting-network';
 }
 
 export function isSwLogMessage(data: unknown): data is SwLogMessage {

@@ -16,6 +16,7 @@ import { StudiesService } from '@services/studies/studies.service';
 import { Study } from '@shared/domain';
 import TimeAgo from 'javascript-time-ago';
 import { parseRfc9557 } from '@shared/helpers/date-time.helpers';
+import { environment } from '@src/environments/environment';
 import fr from 'javascript-time-ago/locale/fr';
 import en from 'javascript-time-ago/locale/en';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
@@ -79,7 +80,9 @@ export class HomeComponent {
       // The news card repeats the "applied at next start" message while a downloaded version waits (offline too).
       this.updateText(
         'newsText',
-        this.translocoService.translate(updateWaiting ? APP_UPDATE_I18N.updateWaitingDetail : 'home.news-text')
+        this.translocoService.translate(updateWaiting ? APP_UPDATE_I18N.updateWaitingDetail : 'home.news-text', {
+          appName: environment.appName
+        })
       );
       // prettier-ignore
       if (updateWaiting) { //NOSONAR

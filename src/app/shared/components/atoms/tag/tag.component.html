@@ -1,1 +1,6 @@
-<p [class]="type()">{{ text() }}</p>
+<p [class]="type()" [class.filled]="filled()">
+  @if (icon(); as iconName) {
+    <app-icon [icon]="iconName" aria-hidden="true" />
+  }
+  {{ text() }}
+</p>

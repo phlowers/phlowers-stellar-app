@@ -13,6 +13,7 @@ import { CardInfoComponent } from '@shared/components/atoms/card-info/card-info.
 import { ButtonComponent } from '@shared/components/atoms/button/button.component';
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
 import { formatRfc9557 } from '@shared/helpers/date-time.helpers';
+import { environment } from '@src/environments/environment';
 import { provideRouter } from '@angular/router';
 
 import { TranslocoTestingModule } from '@jsverse/transloco';
@@ -94,8 +95,7 @@ describe('HomeComponent', () => {
               'home.update-new-available': 'A new application update is available!',
               'home.update-text': 'View latest updates.',
               'home.update-title': 'Changelogs',
-              'shared.app-update-service.update-waiting-detail':
-                'It will be applied the next time the application starts.'
+              'shared.app-update-service.update-waiting-detail': 'Close every {{ appName }} window.'
             }
           },
           translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
@@ -158,7 +158,7 @@ describe('HomeComponent', () => {
     it('should show the next-start message in the news card while a version waits, then the usual text', () => {
       appUpdateState.set('update-waiting');
       fixture.detectChanges();
-      expect(component.homeText().newsText).toBe('It will be applied the next time the application starts.');
+      expect(component.homeText().newsText).toBe(`Close every ${environment.appName} window.`);
 
       appUpdateState.set('ready-offline');
       fixture.detectChanges();

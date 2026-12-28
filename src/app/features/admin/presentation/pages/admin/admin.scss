@@ -1,10 +1,153 @@
-table td,
-table th {
-  border: 0.0625rem solid var(--grey-300);
-  border-collapse: collapse;
-  padding: 0.5rem;
+@use 'sass:map';
+@use 'abstract.extracts' as app;
+
+.version-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+
+  &__details-card {
+    border-radius: 0.5rem;
+    background-color: var(--star-dust-0);
+  }
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  &__title {
+    @extend %text-l-600;
+    color: var(--grey-900);
+    margin-bottom: 1rem;
+  }
+
+  &__identity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  &__name {
+    @extend %heading-s;
+    margin-bottom: 0;
+  }
+
+  &__check {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+  }
+
+  &__last-check {
+    @extend %text-s-400;
+    margin-bottom: 0;
+    color: var(--star-dust-900);
+  }
+
+  &__table {
+    width: 100%;
+    border-top: 0.0625rem solid var(--star-dust-300);
+
+    thead {
+      background-color: var(--primary-100);
+    }
+
+    th,
+    td {
+      border-bottom: 0.0625rem solid var(--star-dust-300);
+      width: 50%;
+    }
+
+    th {
+      @extend %text-m-600;
+      padding: 1rem 0.5rem;
+      text-align: left;
+    }
+
+    td {
+      @extend %text-m-400;
+      padding: 0.75rem 0.5rem;
+    }
+
+    tbody tr:nth-child(odd) {
+      background-color: var(--star-dust-50);
+    }
+  }
 }
 
-table tr:nth-child(even) {
-  background-color: var(--star-dust-50);
+.admin-settings {
+  &__summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    cursor: pointer;
+    list-style: none;
+    @extend %heading-xs;
+    color: var(--star-dust-900);
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:focus-visible {
+      @extend %focus-state;
+    }
+  }
+
+  &__title {
+    margin-bottom: 0;
+  }
+
+  &__chevron {
+    transition: transform 0.3s ease-out;
+  }
+
+  &[open] &__chevron {
+    transform: rotate(180deg);
+  }
+
+  &__warning {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1.5rem 0 2.25rem;
+    @extend %text-l-400;
+  }
+
+  &__subtitle {
+    @extend %heading-xs;
+    margin: 2.25rem 0 0.5rem;
+  }
+
+  &__item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    padding: 0.75rem 1.5rem;
+    border: 0.0625rem solid var(--grey-100);
+    border-radius: 0.25rem;
+    box-shadow: map.get(app.$elevation, neutral-3);
+  }
+
+  &__item-title {
+    display: block;
+    color: var(--star-dust-900);
+    margin: 0;
+  }
+
+  &__item-description {
+    @extend %text-m-400;
+    color: var(--star-dust-950);
+    margin-bottom: 0;
+  }
 }

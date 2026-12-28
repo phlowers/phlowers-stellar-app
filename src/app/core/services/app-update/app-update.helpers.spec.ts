@@ -6,6 +6,7 @@ import {
   isSwLogMessage,
   offlineStatusKind,
   stateAfterRefusal,
+  updateDownloadAfterRefusal,
   stateFromRegistration
 } from './app-update.helpers';
 import { SwInstallRefusedMessage } from './sw-messages.interfaces';
@@ -59,6 +60,14 @@ describe('app-update helpers', () => {
     ])('%o -> %s', (registration, expected) => {
       expect(stateFromRegistration(registration as ServiceWorkerRegistration | undefined)).toBe(expected);
     });
+  });
+
+  it('only waits for the network when a download was refused by the network rule', () => {
+    expect(updateDownloadAfterRefusal('downlink-below-threshold')).toBe('waiting-network');
+    expect(updateDownloadAfterRefusal('downlink-unknown')).toBe('waiting-network');
+    expect(updateDownloadAfterRefusal('api-unavailable')).toBe('waiting-network');
+    expect(updateDownloadAfterRefusal('save-data')).toBe('waiting-network');
+    expect(updateDownloadAfterRefusal('storage-insufficient')).toBe('failed');
   });
 
   describe('stateAfterRefusal', () => {

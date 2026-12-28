@@ -1,7 +1,9 @@
 @use 'abstract.extracts' as app;
 
 p {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
   @extend %text-s-400;
   color: var(--grey-750);
   padding: 0.1875rem 0.25rem;
@@ -35,5 +37,20 @@ p {
 
   &.rte {
     background-color: var(--rte-200);
+  }
+
+  &.success.filled {
+    background-color: var(--success-800);
+    color: var(--grey-white);
+  }
+
+  &.tertiary.filled {
+    background-color: var(--tertiary-600);
+    color: var(--grey-white);
+  }
+
+  app-icon {
+    font-size: 1rem;
+    color: inherit;
   }
 }

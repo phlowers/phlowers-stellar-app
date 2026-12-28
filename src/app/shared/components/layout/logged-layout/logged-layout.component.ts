@@ -4,6 +4,7 @@ import { SidebarComponent } from '../sidebar/sidebar.component';
 import { RouterModule } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoService } from '@jsverse/transloco';
+import { environment } from '@src/environments/environment';
 import { SidebarNavigation } from './logged-layout.interfaces';
 
 @Component({
@@ -15,6 +16,8 @@ import { SidebarNavigation } from './logged-layout.interfaces';
 })
 /** Main layout component for authenticated pages, including the sidebar and topbar. */
 export class LoggedLayoutComponent {
+  /** Name of the built application, used as the sidebar logo text. */
+  readonly appName = environment.appName;
   private readonly translocoService = inject(TranslocoService);
   private readonly _activeLang = toSignal(this.translocoService.langChanges$, {
     initialValue: this.translocoService.getActiveLang()
@@ -53,10 +56,10 @@ export class LoggedLayoutComponent {
         },
         {
           id: 'sideB-usrPref',
-          label: this.translocoService.translate('shared.logged-layout.version-maj'),
+          label: this.translocoService.translate('common.version-update-label'),
           shortLabel: this.translocoService.translate('shared.logged-layout.ver-maj'),
           route: '/admin',
-          icon: 'account_circle'
+          icon: 'settings'
         }
       ]
     };

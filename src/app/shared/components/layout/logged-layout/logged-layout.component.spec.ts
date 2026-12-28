@@ -5,6 +5,8 @@ import { OnlineService } from '@services/online/online.service';
 import { LoggedLayoutComponent } from './logged-layout.component';
 import { SidebarItem } from '../sidebar/sidebar.model';
 
+import { By } from '@angular/platform-browser';
+import { environment } from '@src/environments/environment';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 @Component({
   selector: 'app-topbar',
@@ -20,7 +22,6 @@ class MockSidebarComponent {
   logoIconExpanded = input<string>();
   logoIconShrank = input.required<string>();
   logoText = input.required<string>();
-  appVersionDisplay = input<boolean>(true);
   mainLinks = input<SidebarItem[]>();
   footerLinks = input<SidebarItem[]>();
   expanded = input<boolean>(true);
@@ -42,7 +43,7 @@ describe('LoggedLayoutComponent', () => {
               'common.documentation-label': 'Documentation',
               'common.documentation-short-label': 'Docs',
               'shared.logged-layout.ver-maj': 'Ver.MAJ',
-              'shared.logged-layout.version-maj': 'Version / MAJ'
+              'common.version-update-label': 'Version / MAJ'
             }
           },
           translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
@@ -60,7 +61,7 @@ describe('LoggedLayoutComponent', () => {
             <app-sidebar
               [logoIconExpanded]="'stellar-logo-expanded.svg'"
               [logoIconShrank]="'stellar-logo-shrank.svg'"
-              [logoText]="'Stellar'"
+              [logoText]="appName"
               [mainLinks]="sideBarNav().main"
               [footerLinks]="sideBarNav().footer"
             />
@@ -92,6 +93,12 @@ describe('LoggedLayoutComponent', () => {
     expect(routerOutlet).toBeTruthy();
   });
 
+  it('should give the application name to the sidebar as logo text', () => {
+    const sidebar = fixture.debugElement.query(By.directive(MockSidebarComponent)).componentInstance;
+
+    expect(sidebar.logoText()).toBe(environment.appName);
+  });
+
   it('should pass correct props to sidebar component', () => {
     const sidebarNav = component.sideBarNav();
 
@@ -119,6 +126,14 @@ describe('LoggedLayoutComponent', () => {
     expect(toolsItem?.label).toBe('Tools');
     expect(toolsItem?.route).toBe('/tools');
     expect(toolsItem?.icon).toBe('build');
+  });
+
+  it('should include the version and update entry with the gear icon routing to /admin', () => {
+    const versionItem = component.sideBarNav().footer.find((item) => item.id === 'sideB-usrPref');
+
+    expect(versionItem?.label).toBe('Version / MAJ');
+    expect(versionItem?.route).toBe('/admin');
+    expect(versionItem?.icon).toBe('settings');
   });
 
   it('should put the documentation in the footer as an internal link, not in the main links', () => {
