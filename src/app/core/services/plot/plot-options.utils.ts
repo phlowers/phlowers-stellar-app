@@ -6,7 +6,7 @@
  */
 
 import { Camera } from 'plotly.js-dist-min';
-import { AspectRatio, PlotOptions, Zoom2d } from '@shared/types/plot.types';
+import { PlotOptions, Zoom2d } from '@shared/types/plot.types';
 
 /**
  * Checks whether a projection refresh is needed based on changed plot options.
@@ -84,16 +84,6 @@ const isRange = (range: unknown): range is [number, number] =>
 export const toZoom2d = (value: unknown): Zoom2d | null => {
   const { x, y } = (value ?? {}) as Partial<Zoom2d>;
   return isRange(x) && isRange(y) ? { x: [x[0], x[1]], y: [y[0], y[1]] } : null;
-};
-
-/**
- * Validates an untrusted (persisted) value as a 3D aspect ratio.
- * @returns The ratio when its three components are finite and positive, otherwise `null`.
- */
-export const toAspectRatio = (value: unknown): AspectRatio | null => {
-  const { x, y, z } = (value ?? {}) as Partial<AspectRatio>;
-  const isValid = (component: unknown): component is number => Number.isFinite(component) && (component as number) > 0;
-  return isValid(x) && isValid(y) && isValid(z) ? { x, y, z } : null;
 };
 
 /**

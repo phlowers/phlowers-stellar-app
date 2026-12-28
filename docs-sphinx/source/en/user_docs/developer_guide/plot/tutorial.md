@@ -80,16 +80,16 @@ interface PlotOptions {
 
 ### Studio view kept between visits
 
-When the studio is left, `StudioPageComponent` saves the view of the section (3D camera, 2D axis ranges, scaling
-factors, 3D `aspectRatio`, resolution, visible supports) in `localStorage` (`StudioViewPersistenceService`) and in
-`section.studio_view_state`. It restores it when the section is opened again. The `aspectRatio` is saved with the
-camera because the camera is relative to the scene box this ratio defines; a saved value that is not three finite
-positive numbers is ignored (see `toAspectRatio`).
+`StudioPageComponent` saves the view of the section (3D camera, 2D axis ranges, scaling factors, resolution, visible
+supports) in `localStorage` (`StudioViewPersistenceService`) each time one of these signals changes (an `effect()`), and
+a last time, also in `section.studio_view_state`, when the studio is left. It restores it when the section is opened
+again. The 3D `aspectRatio` is not saved: it is computed again from the scaling factors after each calculation.
 
 Wheel zoom in 3D moves the WebGL camera without the camera signal catching up, and the router detaches the page from
 the DOM before `ngOnDestroy`. `SectionPlotComponent.ngOnDestroy` therefore reads the live camera and zoom from its own
 plot element (`PlotOptionsService.refreshCamera(plotElement)`, `refreshZoom2d(plotElement)`), not from the document.
-Without a plot element, both methods leave the signals untouched, so a missing plot never erases the saved view.
+Without a plot element, both methods leave the signals untouched, and `refreshCamera` also keeps the camera when the
+plot has none to read (a 2D plot), so a missing plot never erases the saved view.
 
 ## Common Tasks
 

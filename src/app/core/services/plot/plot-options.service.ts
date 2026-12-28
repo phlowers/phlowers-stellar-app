@@ -107,15 +107,15 @@ export class PlotOptionsService {
 
   /**
    * Synchronise the camera signal with the value read from the plot element.
-   * Skips the signal write when the value is unchanged (deep-equal), and when there is no plot element: writing the
-   * `null` read from nothing would erase the camera about to be persisted.
+   * Skips the signal write when the value is unchanged (deep-equal), and when no camera can be read (no plot element,
+   * or a 2D plot): writing that `null` would erase the 3D camera about to be persisted.
    * @param plotElement - Element to read. Defaults to the plot of the document, which is gone once the router
    * detached the page: a component being destroyed then passes the element it kept.
-   * @returns The current camera value, `null` when there is no plot element.
+   * @returns The current camera value, `null` when no camera can be read.
    */
   refreshCamera(plotElement: HTMLElement | null = this.document.getElementById(PLOT_ID)): Camera | null {
-    if (!plotElement) return null;
     const camera = readLiveCamera(plotElement);
+    if (!camera) return null;
     if (
       !isEqual(
         camera,

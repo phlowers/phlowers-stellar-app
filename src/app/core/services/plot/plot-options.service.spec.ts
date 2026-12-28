@@ -153,6 +153,19 @@ describe('PlotOptionsService', () => {
       expect(service.camera()).toEqual(liveCamera);
     });
 
+    it('should keep the saved 3D camera when the plot is a 2D one (no camera to read)', () => {
+      const savedCamera: Camera = {
+        eye: { x: 2, y: 2, z: 2 },
+        center: { x: 0, y: 0, z: 0 },
+        up: { x: 0, y: 0, z: 1 }
+      };
+      service.camera.set(savedCamera);
+      const plot2d = { _fullLayout: { xaxis: { autorange: true } } } as unknown as HTMLElement;
+
+      expect(service.refreshCamera(plot2d)).toBeNull();
+      expect(service.camera()).toEqual(savedCamera);
+    });
+
     it('should keep the camera signal when there is no plot element', () => {
       const mockCamera: Camera = { eye: { x: 2, y: 2, z: 2 }, center: { x: 0, y: 0, z: 0 }, up: { x: 0, y: 0, z: 1 } };
       service.camera.set(mockCamera);

@@ -80,17 +80,17 @@ interface PlotOptions {
 
 ### Vue du studio conservée entre deux visites
 
-À la sortie du studio, `StudioPageComponent` enregistre la vue de la section (caméra 3D, plages d'axes 2D, facteurs
-d'échelle, `aspectRatio` 3D, résolution, supports visibles) dans le `localStorage` (`StudioViewPersistenceService`) et
-dans `section.studio_view_state`. Il la restaure à la réouverture de la section. L'`aspectRatio` est enregistré avec la
-caméra, car la caméra est relative à la boîte de la scène que ce ratio définit ; une valeur enregistrée qui n'est pas
-composée de trois nombres finis et positifs est ignorée (voir `toAspectRatio`).
+`StudioPageComponent` enregistre la vue de la section (caméra 3D, plages d'axes 2D, facteurs d'échelle, résolution,
+supports visibles) dans le `localStorage` (`StudioViewPersistenceService`) à chaque changement de l'un de ces signaux
+(un `effect()`), puis une dernière fois, également dans `section.studio_view_state`, à la sortie du studio. Il la
+restaure à la réouverture de la section. L'`aspectRatio` 3D n'est pas enregistré : il est recalculé à partir des
+facteurs d'échelle après chaque calcul.
 
 Le zoom à la molette en 3D déplace la caméra WebGL sans que le signal de caméra ne suive, et le routeur détache la page
 du DOM avant `ngOnDestroy`. `SectionPlotComponent.ngOnDestroy` lit donc la caméra et le zoom en direct sur son propre
 élément de tracé (`PlotOptionsService.refreshCamera(plotElement)`, `refreshZoom2d(plotElement)`), et non dans le
-document. Sans élément de tracé, ces deux méthodes ne modifient pas les signaux : l'absence de tracé n'efface jamais la
-vue enregistrée.
+document. Sans élément de tracé, ces deux méthodes ne modifient pas les signaux, et `refreshCamera` conserve aussi la caméra
+quand le tracé n'en a pas à lire (tracé 2D) : l'absence de tracé n'efface jamais la vue enregistrée.
 
 ## Tâches courantes
 

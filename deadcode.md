@@ -153,6 +153,14 @@
 - **Detected on**: 2026-11-20.
 - **Status**: PENDING REVIEW; deletion requires user validation.
 
+### Unused `getLiveZoom2d` — `src/app/core/services/plot/plot-options.utils.ts`
+
+- **Source**: `src/app/core/services/plot/plot-options.utils.ts` (`getLiveZoom2d`).
+- **Evidence**: `PlotOptionsService.refreshZoom2d` now receives the plot element and calls `readLiveZoom2d` directly (PR #1488, the router detaches the page before `ngOnDestroy`); `rg "getLiveZoom2d" src docs-sphinx` finds only its definition, and no spec uses it.
+- **Removal impact**: Remove the function; `readLiveZoom2d` stays used by `PlotOptionsService`.
+- **Detected on**: 2026-12-28.
+- **Status**: PENDING REVIEW; deletion requires user validation.
+
 ## Legend
 - **📍 Source**: file and line number
 - **🔍 Evidence**: why it is considered dead
