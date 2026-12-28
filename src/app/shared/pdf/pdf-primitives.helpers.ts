@@ -17,8 +17,13 @@ import {
   CONTENT_WIDTH,
   DECIMAL_PLACES,
   FONT_SIZES,
+  FOOTER_ARTIFACT_BEGIN,
+  FOOTER_BASELINE_OFFSET,
+  FOOTER_LINE_GAP,
   LINE_HEIGHT,
   LINE_WIDTH_THIN,
+  MARK_INFO_CATALOG_ENTRY,
+  MARKED_CONTENT_END,
   PAGE_MARGIN,
   PAGE_SIZE,
   PARAGRAPH_INDENT,
@@ -28,7 +33,12 @@ import {
   VALUE_LINE_SPACING
 } from '@shared/pdf/pdf-layout.constantes';
 import { Section, Study } from '@shared/domain';
-import { PdfBulletItem, StudyCartoucheData, StudyCartoucheLabels } from '@shared/pdf/pdf-report.interfaces';
+import {
+  JsPdfInternalWithWrite,
+  PdfBulletItem,
+  StudyCartoucheData,
+  StudyCartoucheLabels
+} from '@shared/pdf/pdf-report.interfaces';
 
 /**
  * Chunk size used when converting binary data to a latin1 string before base64 encoding.
@@ -276,7 +286,17 @@ export function drawCompactHeader(doc: jsPDF, pageWidth: number = PAGE_SIZE.widt
 }
 
 /**
- * Draws the page footer (page number). `pageWidth`/`pageHeight` default to portrait A4 dimensions;
+ * Appends a raw PDF operator through `doc.internal.write`, which jsPDF provides at runtime but not in its
+ * typings (hence the cast, kept in this single place).
+ */
+export function writeRawPdf(doc: jsPDF, operator: string): void {
+  (doc.internal as JsPdfInternalWithWrite).write(operator);
+}
+
+/**
+ * Draws the page footer: a separator line above the right-aligned page number. Both are wrapped in a
+ * PDF `/Artifact` (Pagination / Footer) marked-content sequence, so readers such as Word recognise a page
+ * footer instead of body text. `pageWidth`/`pageHeight` default to portrait A4 dimensions;
  * pass the landscape dimensions (297 × 210) for landscape pages.
  */
 export function drawFooter(
@@ -285,9 +305,15 @@ export function drawFooter(
   pageWidth: number = PAGE_SIZE.width,
   pageHeight: number = PAGE_SIZE.height
 ): void {
+  const textY = pageHeight - FOOTER_BASELINE_OFFSET;
+  const lineY = textY - FOOTER_LINE_GAP;
+  writeRawPdf(doc, FOOTER_ARTIFACT_BEGIN);
+  doc.setLineWidth(LINE_WIDTH_THIN);
+  doc.line(PAGE_MARGIN.left, lineY, pageWidth - PAGE_MARGIN.right, lineY);
   doc.setFont('Nunito', 'bold');
   doc.setFontSize(FONT_SIZES.footer);
-  doc.text(pageFooter, pageWidth - PAGE_MARGIN.right, pageHeight - 8, { align: 'right' });
+  doc.text(pageFooter, pageWidth - PAGE_MARGIN.right, textY, { align: 'right' });
+  writeRawPdf(doc, MARKED_CONTENT_END);
 }
 
 /**
@@ -459,9 +485,11 @@ export function drawTwoColumnBulletSection(
 /**
  * Draws a footer with the page number on every page of the document, placed for the page's own
  * orientation: portrait pages (metadata continuing past page 1) and landscape pages (result tables)
- * can follow each other.
+ * can follow each other. Also flags the document as marked (`/MarkInfo`) in the PDF catalog. Call it once,
+ * after the last page is drawn.
  */
 export function drawPageFooters(doc: jsPDF, pageLabel: string): void {
+  doc.internal.events.subscribe('putCatalog', () => writeRawPdf(doc, MARK_INFO_CATALOG_ENTRY));
   const totalPages = doc.getNumberOfPages();
   for (let pageNumber = 1; pageNumber <= totalPages; pageNumber += 1) {
     doc.setPage(pageNumber);

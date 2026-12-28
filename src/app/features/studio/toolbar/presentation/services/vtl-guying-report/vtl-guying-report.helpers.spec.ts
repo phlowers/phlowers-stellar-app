@@ -64,7 +64,8 @@ function createMockDoc(): jsPDF {
     rect: vi.fn(),
     addImage: vi.fn(),
     getTextWidth: vi.fn().mockReturnValue(30),
-    splitTextToSize: vi.fn().mockImplementation((text: string) => [text])
+    splitTextToSize: vi.fn().mockImplementation((text: string) => [text]),
+    internal: { write: vi.fn() }
   } as unknown as jsPDF;
 }
 

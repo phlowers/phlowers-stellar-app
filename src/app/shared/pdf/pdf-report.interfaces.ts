@@ -7,6 +7,12 @@
 
 import jsPDF from 'jspdf';
 
+/**
+ * `jsPDF.internal` with its `write` method, which jsPDF exposes at runtime but omits from its typings.
+ * `write` appends raw PDF operators to the current page content stream (or to the catalog during `putCatalog`).
+ */
+export type JsPdfInternalWithWrite = jsPDF['internal'] & { write: (...operators: string[]) => void };
+
 /** Nunito font variants in base64 format. */
 export interface PdfFonts {
   regular: string;

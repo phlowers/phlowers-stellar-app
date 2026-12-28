@@ -140,8 +140,8 @@ translates the table rows and formats the date.
 | `drawSeparator(doc, y, width?)` | Horizontal line with a margin above and below | `y + SEPARATOR_HEIGHT` |
 | `drawSectionEndSeparator(doc, y)` | The separator closing a portrait section, left out when it would pass the bottom margin | Next Y |
 | `ensurePortraitSpace(doc, y, height?)` | Nothing, or a new portrait page under the compact header when `height` mm below `y` would pass `CONTENT_BOTTOM` | `y`, or the Y on the new page |
-| `drawFooter(doc, text, pageWidth?, pageHeight?)` | Footer text, bottom right | — |
-| `drawPageFooters(doc, pageLabel)` | "Page n / total" on every page, placed for the page's own orientation | — |
+| `drawFooter(doc, text, pageWidth?, pageHeight?)` | Footer: separator line above the right-aligned text, wrapped in a PDF `/Artifact` (Pagination / Footer) so Word recognises a page footer | — |
+| `drawPageFooters(doc, pageLabel)` | "Page n / total" footer on every page, placed for the page's own orientation; also sets `/MarkInfo` in the PDF catalog | — |
 
 `pageWidth` and `pageHeight` default to portrait: pass `LANDSCAPE_PAGE.width` / `.height` on landscape
 pages. `drawPageFooters()` reads the size of each page, so portrait and landscape pages can follow each

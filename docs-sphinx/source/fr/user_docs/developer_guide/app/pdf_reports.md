@@ -145,8 +145,8 @@ exception : `ConformityComponent` transmet les résultats bruts et la `Date` de 
 | `drawSeparator(doc, y, width?)` | Ligne horizontale avec une marge au-dessus et au-dessous | `y + SEPARATOR_HEIGHT` |
 | `drawSectionEndSeparator(doc, y)` | Le séparateur qui ferme une section en portrait, omis s'il dépasserait la marge basse | Y suivant |
 | `ensurePortraitSpace(doc, y, height?)` | Rien, ou une nouvelle page en portrait sous l'en-tête compact si `height` mm sous `y` dépassaient `CONTENT_BOTTOM` | `y`, ou le Y sur la nouvelle page |
-| `drawFooter(doc, text, pageWidth?, pageHeight?)` | Texte de pied de page, en bas à droite | — |
-| `drawPageFooters(doc, pageLabel)` | « Page n / total » sur chaque page, placé selon l'orientation de la page | — |
+| `drawFooter(doc, text, pageWidth?, pageHeight?)` | Pied de page : trait de séparation au-dessus du texte aligné à droite, encadré par un `/Artifact` PDF (Pagination / Footer) pour que Word reconnaisse un pied de page | — |
+| `drawPageFooters(doc, pageLabel)` | Pied de page « Page n / total » sur chaque page, placé selon l'orientation de la page ; positionne aussi `/MarkInfo` dans le catalogue PDF | — |
 
 `pageWidth` et `pageHeight` valent par défaut les dimensions du portrait : passez
 `LANDSCAPE_PAGE.width` / `.height` sur les pages en paysage. `drawPageFooters()` lit les dimensions de
