@@ -18,3 +18,7 @@ La base de données comporte les tables suivantes :
 
 - `config` : stocke la configuration de l'application
 - `data` : stocke les données de l'application
+
+## Versionnement des données
+
+Le schéma de la base locale (version Dexie) est distinct de la version du modèle de données écrite dans les fichiers exportés `.clst` / `.stsd` / `.stsec` et stockée dans `data_version`. Voir [versionnement des données et migrations](data_versioning.md) avant de modifier la forme d'une `Study` ou d'une `Section`, ou avant d'ajouter un `upgrade()` Dexie.

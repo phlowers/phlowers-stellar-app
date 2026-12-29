@@ -18,3 +18,7 @@ The database has the following tables:
 
 - `config`: stores the application configuration
 - `data`: stores the application data
+
+## Data versioning
+
+The local database schema (Dexie version) is distinct from the data model version written in exported `.clst` / `.stsd` / `.stsec` files and stored in `data_version`. See [data versioning and migrations](data_versioning.md) before changing the shape of a `Study` or a `Section`, or before adding a Dexie `upgrade()`.
