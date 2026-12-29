@@ -91,8 +91,7 @@ describe('StudyImportService', () => {
   let service: StudyImportService;
   let studiesService: {
     getStudy: ReturnType<typeof vi.fn>;
-    createStudy: ReturnType<typeof vi.fn>;
-    deleteStudy: ReturnType<typeof vi.fn>;
+    importStudy: ReturnType<typeof vi.fn>;
   };
   let notificationService: {
     success: ReturnType<typeof vi.fn>;
@@ -106,8 +105,7 @@ describe('StudyImportService', () => {
   beforeEach(() => {
     studiesService = {
       getStudy: vi.fn().mockResolvedValueOnce(null).mockResolvedValue({ uuid: STUDY_UUID, title: 'Study' }),
-      createStudy: vi.fn().mockResolvedValue(STUDY_UUID),
-      deleteStudy: vi.fn().mockResolvedValue(undefined)
+      importStudy: vi.fn().mockResolvedValue(STUDY_UUID)
     };
     notificationService = { success: vi.fn(), info: vi.fn(), warning: vi.fn() };
     translate = vi.fn((key: string) => key);
@@ -126,10 +124,10 @@ describe('StudyImportService', () => {
     service = TestBed.inject(StudyImportService);
   });
 
-  /** Imports a file and returns the study handed over to `StudiesService.createStudy`. */
+  /** Imports a file and returns the study handed over to `StudiesService.importStudy`. */
   const importFile = async (file: File): Promise<Study> => {
     await service.loadAppFile(file, collisionResolver);
-    return studiesService.createStudy.mock.calls[0][0] as Study;
+    return studiesService.importStudy.mock.calls[0][0] as Study;
   };
 
   /** Imports a current (version 2) study envelope holding the given sections. */
@@ -252,7 +250,7 @@ describe('StudyImportService', () => {
 
     it('should reject a file whose content is not a JSON object', async () => {
       await expect(service.loadAppFile(buildStsdFile([1, 2]), collisionResolver)).rejects.toThrow('fileParseError');
-      expect(studiesService.createStudy).not.toHaveBeenCalled();
+      expect(studiesService.importStudy).not.toHaveBeenCalled();
     });
   });
 
@@ -297,6 +295,68 @@ describe('StudyImportService', () => {
         maxVersion: DATA_MODEL_VERSION
       });
       expect(notificationService.info).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('persistence on UUID collision', () => {
+    const existingStudy = { uuid: STUDY_UUID, title: 'Existing' };
+    const stsdFile = () => buildStsdFile(buildEnvelope({ uuid: STUDY_UUID, title: 'Study', sections: [] }));
+
+    it('should insert a new study with a single importStudy call when there is no collision', async () => {
+      studiesService.getStudy.mockReset().mockResolvedValueOnce(undefined).mockResolvedValue(existingStudy);
+
+      const result = await service.loadAppFile(stsdFile(), collisionResolver);
+
+      expect(result).toEqual(existingStudy);
+      expect(collisionResolver).not.toHaveBeenCalled();
+      expect(studiesService.importStudy).toHaveBeenCalledOnce();
+      expect(studiesService.importStudy).toHaveBeenCalledWith(expect.objectContaining({ uuid: STUDY_UUID }), {
+        replace: false
+      });
+      expect(notificationService.success).toHaveBeenCalledOnce();
+    });
+
+    it('should replace the existing study with a single importStudy call when the user accepts', async () => {
+      studiesService.getStudy.mockReset().mockResolvedValue(existingStudy);
+      vi.mocked(collisionResolver).mockResolvedValue(true);
+
+      const result = await service.loadAppFile(stsdFile(), collisionResolver);
+
+      expect(collisionResolver).toHaveBeenCalledWith(STUDY_UUID, 'Existing');
+      expect(studiesService.importStudy).toHaveBeenCalledOnce();
+      expect(studiesService.importStudy).toHaveBeenCalledWith(expect.objectContaining({ uuid: STUDY_UUID }), {
+        replace: true
+      });
+      expect(result).toEqual(existingStudy);
+      expect(notificationService.success).toHaveBeenCalledOnce();
+    });
+
+    it('should not write anything when the user rejects the collision', async () => {
+      studiesService.getStudy.mockReset().mockResolvedValue(existingStudy);
+
+      const result = await service.loadAppFile(stsdFile(), collisionResolver);
+
+      expect(result).toBeNull();
+      expect(studiesService.importStudy).not.toHaveBeenCalled();
+      expect(notificationService.success).not.toHaveBeenCalled();
+    });
+
+    it('should report an import error when the single write fails, leaving the stored study untouched', async () => {
+      studiesService.getStudy.mockReset().mockResolvedValue(existingStudy);
+      vi.mocked(collisionResolver).mockResolvedValue(true);
+      studiesService.importStudy.mockRejectedValue(new Error('Database error'));
+
+      await expect(service.loadAppFile(stsdFile(), collisionResolver)).rejects.toThrow('studyImportError');
+
+      expect(studiesService.importStudy).toHaveBeenCalledOnce();
+      expect(notificationService.success).not.toHaveBeenCalled();
+    });
+
+    it('should return null when the imported study cannot be read back', async () => {
+      studiesService.getStudy.mockReset().mockResolvedValue(undefined);
+
+      expect(await service.loadAppFile(stsdFile(), collisionResolver)).toBeNull();
+      expect(notificationService.success).not.toHaveBeenCalled();
     });
   });
 

@@ -46,6 +46,7 @@ interface MockDb {
   };
   studies: {
     add: vi.Mock;
+    put: vi.Mock;
     toArray: vi.Mock;
     get: vi.Mock;
     delete: vi.Mock;
@@ -93,6 +94,7 @@ describe('StudiesService', () => {
       },
       studies: {
         add: vi.fn().mockResolvedValue(undefined),
+        put: vi.fn().mockResolvedValue(undefined),
         toArray: vi.fn().mockResolvedValue([]),
         get: vi.fn().mockResolvedValue(mockStudyFromDb),
         delete: vi.fn().mockResolvedValue(undefined),
@@ -188,6 +190,75 @@ describe('StudiesService', () => {
       created_at_offline: expect.stringMatching(RFC_9557_PATTERN),
       updated_at_offline: expect.stringMatching(RFC_9557_PATTERN),
       saved: false
+    });
+  });
+
+  describe('importStudy', () => {
+    const importedStudy: StudyEntity = {
+      ...mockStudyFromDb,
+      uuid: 'imported-uuid',
+      author_email: '',
+      created_at_offline: '2020-01-01T00:00:00.000+01:00[Europe/Paris]',
+      updated_at_offline: '2020-01-01T00:00:00.000+01:00[Europe/Paris]',
+      saved: true,
+      data_version: 99
+    };
+
+    it('replaces the stored study with a single put and never deletes it first', async () => {
+      const uuid = await service.importStudy(importedStudy, { replace: true });
+
+      expect(uuid).toBe('imported-uuid');
+      expect(mockDb.studies.put).toHaveBeenCalledOnce();
+      expect(mockDb.studies.add).not.toHaveBeenCalled();
+      expect(mockDb.studies.delete).not.toHaveBeenCalled();
+      expect(mockDb.studies.put).toHaveBeenCalledWith({
+        ...importedStudy,
+        author_email: 'test@example.com',
+        created_at_offline: expect.stringMatching(RFC_9557_PATTERN),
+        updated_at_offline: expect.stringMatching(RFC_9557_PATTERN),
+        saved: false
+      });
+    });
+
+    it('keeps the imported data_version and the study author when set', async () => {
+      await service.importStudy({ ...importedStudy, author_email: 'author@example.com' }, { replace: true });
+
+      expect(mockDb.studies.put).toHaveBeenCalledWith(
+        expect.objectContaining({ author_email: 'author@example.com', data_version: 99 })
+      );
+    });
+
+    it('adds a new study with a single add when not replacing', async () => {
+      const uuid = await service.importStudy(importedStudy, { replace: false });
+
+      expect(uuid).toBe('imported-uuid');
+      expect(mockDb.studies.add).toHaveBeenCalledOnce();
+      expect(mockDb.studies.put).not.toHaveBeenCalled();
+    });
+
+    it('generates a uuid when the imported one is blank', async () => {
+      const uuid = await service.importStudy({ ...importedStudy, uuid: '  ' }, { replace: false });
+
+      expect(uuid).toBe('mock-uuid-123');
+      expect(mockDb.studies.add).toHaveBeenCalledWith(expect.objectContaining({ uuid: 'mock-uuid-123' }));
+    });
+
+    it('reads the user email before writing and refreshes the studies list afterwards', async () => {
+      mockDb.studies.toArray.mockResolvedValue([mockStudyFromDb]);
+
+      await service.importStudy(importedStudy, { replace: true });
+
+      expect(mockDb.users.toArray.mock.invocationCallOrder[0]).toBeLessThan(
+        mockDb.studies.put.mock.invocationCallOrder[0]
+      );
+      expect(service.studies.value).toEqual([mockStudyFromDb]);
+    });
+
+    it('rejects and does not refresh when the write fails', async () => {
+      mockDb.studies.put.mockRejectedValue(new Error('write failed'));
+
+      await expect(service.importStudy(importedStudy, { replace: true })).rejects.toThrow('write failed');
+      expect(mockDb.studies.toArray).not.toHaveBeenCalled();
     });
   });
 
