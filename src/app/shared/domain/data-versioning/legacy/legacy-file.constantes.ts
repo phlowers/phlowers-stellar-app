@@ -16,12 +16,14 @@ export const PRE_V9_MARKER_KEYS: readonly string[] = ['lit_code', 'lit_name'];
 
 /**
  * Section keys that only exist in files written between the Dexie V9 and V10 renames. `link_name` alone is ambiguous
- * (before V9 it held the liaison identifier, from V9 on it is the liaison address) and is read as V9.
+ * (before V9 it held the liaison identifier, from V9 on it is the liaison address) and is read as V9. `branch_name`
+ * is renamed `branch_adr` by V10 only, so it marks a V9 file even when no other obsolete key is present.
  */
 export const V9_MARKER_KEYS: readonly string[] = [
   'link_name',
   'link_code',
   'branch_code',
+  'branch_name',
   'cm_adr',
   'gmr_adr',
   'eel_adr',

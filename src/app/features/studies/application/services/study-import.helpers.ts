@@ -110,7 +110,8 @@ export const unwrapStudyFile = (json: unknown): UnwrappedStudyFile | null => {
 /**
  * Brings a parsed study file to the current data model.
  *
- * - no envelope or envelope version below the baseline: legacy upgrade, then an info notice;
+ * - no envelope or envelope version below the baseline: legacy upgrade, then the migration steps from the baseline,
+ *   and an info notice;
  * - supported version: migration steps from the file version to `DATA_MODEL_VERSION`;
  * - newer version: no migration (unknown fields are kept) and a warning notice.
  *

@@ -42,7 +42,8 @@ import {
  * and, for backward compatibility, a raw serialized `Section` in a `.json` file.
  *
  * The data version of the file decides how the section is brought to the current data model:
- * - envelope version below the baseline (`.stsec` v1) or raw `.json`: legacy upgrade and an info notice;
+ * - envelope version below the baseline (`.stsec` v1) or raw `.json`: legacy upgrade, then the migration steps from
+ *   the baseline, and an info notice;
  * - supported version: migration steps up to `DATA_MODEL_VERSION`;
  * - newer version: no migration (unknown fields are kept) and a warning notice, never an error.
  *
