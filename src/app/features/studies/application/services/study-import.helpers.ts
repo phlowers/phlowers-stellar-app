@@ -5,7 +5,19 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 import { ProtoV4Parameters, ProtoV4Support } from '@shared/domain';
+import {
+  classifyDataVersion,
+  DATA_MODEL_VERSION,
+  DATA_VERSIONING_I18N_KEYS,
+  migrateStudyData,
+  STELLAR_STUDY_FORMAT,
+  type DataVersionClass,
+  type RawRecord
+} from '@shared/domain/data-versioning';
+import { LEGACY_FILE_NOTICE_KEY, upgradeLegacyStudy } from '@shared/domain/data-versioning/legacy';
+import { normalizeImportedStudy } from '@shared/domain/data-versioning/normalize.helpers';
 import { convertStringToNumber } from '@shared/helpers/convertStringToNumber';
+import type { MigratedStudyFile, StudyImportNotice, UnwrappedStudyFile } from './study-import.interfaces';
 
 /**
  * Decodes a base64-encoded ISO 8859-1 string to a UTF-8 string.
@@ -85,3 +97,82 @@ export const isStsdFile = (fileName: string): boolean => fileName.toLowerCase().
  */
 export const isAppStudyFile = (fileName: string): boolean =>
   fileName.toLowerCase().endsWith('.clst') || isStsdFile(fileName);
+
+/**
+ * Separates the versioned envelope (`{ format, version, app_version, study }`) from the study it carries.
+ *
+ * @param json - Parsed content of a `.clst` / `.stsd` file
+ * @returns The raw study and the envelope version; a file without envelope (written before study files were
+ *   versioned) is returned whole with `isEnvelope: false`. `null` when the JSON is not an object.
+ */
+export const unwrapStudyFile = (json: unknown): UnwrappedStudyFile | null => {
+  if (!isRecord(json)) return null;
+  if (json['format'] === STELLAR_STUDY_FORMAT && isRecord(json['study'])) {
+    return { study: json['study'], version: json['version'], isEnvelope: true };
+  }
+  return { study: json, version: undefined, isEnvelope: false };
+};
+
+interface MigratedRawStudy {
+  data: RawRecord;
+  notices: StudyImportNotice[];
+  dataVersion: number;
+}
+
+const migrateRawStudy = (raw: RawRecord, version: unknown, versionClass: DataVersionClass): MigratedRawStudy => {
+  if (versionClass === 'legacy') {
+    // LEGACY-FILES: remove with src/app/shared/domain/data-versioning/legacy
+    return {
+      data: upgradeLegacyStudy(raw),
+      notices: [{ severity: 'info', key: LEGACY_FILE_NOTICE_KEY }],
+      dataVersion: DATA_MODEL_VERSION
+    };
+  }
+  if (versionClass === 'newer') {
+    return {
+      data: raw,
+      notices: [
+        {
+          severity: 'warning',
+          key: DATA_VERSIONING_I18N_KEYS.newerFileWarning,
+          params: { version, maxVersion: DATA_MODEL_VERSION }
+        }
+      ],
+      dataVersion: version as number
+    };
+  }
+  const { data, noticeKeys } = migrateStudyData(raw, version as number);
+  return {
+    data,
+    notices: noticeKeys.map((key): StudyImportNotice => ({ severity: 'info', key })),
+    dataVersion: DATA_MODEL_VERSION
+  };
+};
+
+/**
+ * Brings a parsed study file to the current data model.
+ *
+ * - no envelope or envelope version below the baseline: legacy upgrade, then an info notice;
+ * - supported version: migration steps from the file version to `DATA_MODEL_VERSION`;
+ * - newer version: no migration (unknown fields are kept) and a warning notice.
+ *
+ * The result is then completed with the defaults of the current model, and the study and its sections are stamped
+ * with `data_version` (`DATA_MODEL_VERSION`, or the file version for a newer file so that a re-export never
+ * downgrades it).
+ *
+ * @param file - The unwrapped file content
+ * @returns The study and the notices to show once it has been imported
+ */
+export const migrateStudyFile = ({ study: raw, version, isEnvelope }: UnwrappedStudyFile): MigratedStudyFile => {
+  const versionClass = isEnvelope ? classifyDataVersion(version) : 'legacy';
+  const { data, notices, dataVersion } = migrateRawStudy(raw, version, versionClass);
+  const normalized = normalizeImportedStudy(data);
+  return {
+    study: {
+      ...normalized,
+      data_version: dataVersion,
+      sections: normalized.sections.map((section) => ({ ...section, data_version: dataVersion }))
+    },
+    notices
+  };
+};

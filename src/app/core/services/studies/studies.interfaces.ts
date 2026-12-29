@@ -7,8 +7,8 @@
 
 /**
  * Supported study export formats.
- * - `clst`: base64-encoded JSON (default, app import format)
- * - `stsd`: plain, human-readable JSON
+ * - `clst`: base64-encoded versioned study envelope (default, app import format)
+ * - `stsd`: plain, human-readable JSON of the same envelope
  */
 export type StudyExportFormat = 'clst' | 'stsd';
 

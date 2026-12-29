@@ -17,7 +17,7 @@ import { findDuplicateTitle } from '@shared/helpers/duplicate';
 import { liveQuery } from 'dexie';
 import { NotificationService } from '@services/notification/notification.service';
 import { createEmptyStudy } from '@shared/domain/helpers/study.helpers';
-import { serializeSectionDates } from '@shared/domain/helpers/field-measure.helpers';
+import { buildStudyEnvelope } from '@services/studies/studies.helpers';
 import { StudyExportFormat } from '@services/studies/studies.interfaces';
 import { DEFAULT_STUDY_EXPORT_FORMAT } from '@services/studies/studies.constantes';
 import { compareRfc9557, nowRfc9557 } from '@shared/helpers/date-time.helpers';
@@ -234,21 +234,21 @@ export class StudiesService {
   }
 
   /**
-   * Export a study
+   * Export a study as a versioned envelope (`buildStudyEnvelope`)
    * @param uuid The uuid of the study to export
    * @param filename The filename without extension
-   * @param format `clst` (base64-encoded JSON, default) or `stsd` (plain JSON)
+   * @param format `clst` (base64-encoded envelope JSON, default) or `stsd` (plain envelope JSON)
    */
   async downloadStudy(uuid: string, filename: string, format: StudyExportFormat = DEFAULT_STUDY_EXPORT_FORMAT) {
     const storedStudy = await this.getStudy(uuid);
     if (!storedStudy) {
       return;
     }
-    const study = { ...storedStudy, sections: storedStudy.sections.map(serializeSectionDates) };
+    const envelope = buildStudyEnvelope(storedStudy);
     const blob =
       format === 'stsd'
-        ? new Blob([JSON.stringify(study, null, 2)], { type: 'application/json' })
-        : new Blob([btoa(JSON.stringify(study))], { type: 'application/octet-stream' });
+        ? new Blob([JSON.stringify(envelope, null, 2)], { type: 'application/json' })
+        : new Blob([btoa(JSON.stringify(envelope))], { type: 'application/octet-stream' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
