@@ -73,6 +73,15 @@ describe('TangentAimingResults component', () => {
     expect(getByTestId('test-tangent-angle')?.textContent?.trim()).toBe('100.003 gr');
   });
 
+  it('should keep the DOM order identical to the visual order: uncertainty before the tangent angle', () => {
+    fixture.componentRef.setInput('result', { ...result, tangentAngle: 100.003 });
+    fixture.detectChanges();
+    const order = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.tangent-aiming-results__list > div')
+    ).map((item) => item.className);
+    expect(order).toEqual(['param', 'incertainParam', 'tangentAngle', 'crit']);
+  });
+
   it('should render a zero tangent angle', () => {
     fixture.componentRef.setInput('result', { ...result, tangentAngle: 0 });
     fixture.detectChanges();

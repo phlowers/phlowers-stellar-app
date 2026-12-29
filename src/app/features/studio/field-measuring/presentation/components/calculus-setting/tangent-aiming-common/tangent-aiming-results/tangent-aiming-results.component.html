@@ -25,6 +25,14 @@
           </dd>
         </div>
 
+        <div class="incertainParam">
+          <dt>{{ 'common.uncertainty-parameter-label' | transloco }}</dt>
+          <dd [attr.data-testid]="prefix + '-uncertainty'">
+            {{ result.uncertainty | localizedNumber }}
+            {{ 'common.meter' | transloco }}
+          </dd>
+        </div>
+
         @if (result.tangentAngle !== undefined) {
           <div class="tangentAngle">
             <dt>{{ 'common.tangent-angle-label' | transloco }}</dt>
@@ -33,14 +41,6 @@
             </dd>
           </div>
         }
-
-        <div class="incertainParam">
-          <dt>{{ 'common.uncertainty-parameter-label' | transloco }}</dt>
-          <dd [attr.data-testid]="prefix + '-uncertainty'">
-            {{ result.uncertainty | localizedNumber }}
-            {{ 'common.meter' | transloco }}
-          </dd>
-        </div>
 
         <div class="crit">
           <dt [attr.data-testid]="prefix + '-criterion-label'">

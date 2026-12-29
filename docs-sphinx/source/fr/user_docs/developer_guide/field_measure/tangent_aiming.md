@@ -74,10 +74,10 @@ Export JSON (`presentation/field-measure-export.helpers.ts`) :
 | `leftSupportMeasures.horizontalDistance` | `null` | `…HAccDistance` |
 | `leftSupportMeasures.verticalAngle` | `null` (pas d'angle gauche dans le formulaire) | `…VerticalAccAngleLeft` |
 | `rightSupportMeasures.verticalAngle` | `cableVerticalAccAngle` | `…VerticalAccAngleRight` |
-| `calculationType` | `type` (le libellé traduit de l'option du sélecteur du formulaire, « Paramètre » / « Tangente ») et `value` (le paramètre ou l'angle tangent saisi) | idem |
+| `calculationType` | `code` (`parameterResult` / `tangentResult`, le type stable, issu de `TANGENT_AIMING_CALCULATION_TYPE_EXPORT_CODES`), `type` (le libellé traduit de l'option du sélecteur du formulaire, « Paramètre » / « Tangente »), `value` (l'angle tangent ou le paramètre saisi) et `unit` (`gr` pour `parametre`, `m` pour `tangente`) | idem |
 | `calculatedParameter` | depuis `outputs.tangentAimingSupport` | depuis `outputs.tangentAimingInterior` / `…Exterior` |
 
-`calculatedParameter` vaut `{ parameter: { value, unit: "m", uncertainty }, criterion: { threshold: 1, unit: "%", status } }` (`TANGENT_AIMING_VALIDITY_CRITERION_PERCENT`, `status` = `checkValidity`), et `undefined` tant que la variante n'est pas calculée. `parameterCalculation.leftSupport` est le numéro de support affiché par le sélecteur de support de gauche de la variante.
+`calculatedParameter` vaut `{ parameter: { value, unit: "m", uncertainty }, criterion: { threshold: 1, unit: "%", status } }` (`TANGENT_AIMING_VALIDITY_CRITERION_PERCENT`, `status` = `checkValidity`), et `undefined` tant que la variante n'est pas calculée. Avec le type de calcul `tangente`, `calculatedParameter.parameter` est le paramètre saisi (son incertitude et son critère sont ceux de la visée induite) et l'angle calculé est exporté dans `calculatedTangentAngle: { value, unit: "gr" }`, absent pour `parametre`. `parameterCalculation.leftSupport` est le numéro de support affiché par le sélecteur de support de gauche de la variante.
 
 ## Validation et invalidation
 

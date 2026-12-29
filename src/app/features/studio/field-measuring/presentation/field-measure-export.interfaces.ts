@@ -134,8 +134,15 @@ export interface TangentialSightsMethodExport {
   rightSupportMeasures: {
     verticalAngle: ValueUnit;
   };
-  calculationType: { type: string; value: number | null };
+  /**
+   * `code` is the stable calculation type, named after the result (`parameterResult`: the tangent angle is entered; `tangentResult`: the parameter is entered), `type` its translated label; `value` is the entered
+   * tangent angle (`parameterResult`, in grad) or parameter (`tangentResult`, in meters), as stated by `unit`.
+   */
+  calculationType: { code: 'parameterResult' | 'tangentResult'; type: string; value: number | null; unit: 'gr' | 'm' };
+  /** With `tangente`, `parameter` is the entered one; its uncertainty and criterion are those of the implied sight. */
   calculatedParameter: CalculatedParameterExport;
+  /** Tangent angle computed for the `tangente` calculation type; absent otherwise. */
+  calculatedTangentAngle?: ValueUnit<number> & { unit: 'gr' };
 }
 
 /**

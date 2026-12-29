@@ -74,10 +74,10 @@ JSON export (`presentation/field-measure-export.helpers.ts`):
 | `leftSupportMeasures.horizontalDistance` | `null` | `…HAccDistance` |
 | `leftSupportMeasures.verticalAngle` | `null` (no left angle in the form) | `…VerticalAccAngleLeft` |
 | `rightSupportMeasures.verticalAngle` | `cableVerticalAccAngle` | `…VerticalAccAngleRight` |
-| `calculationType` | `type` (the translated label of the form selector option, "Parameter" / "Tangent") and `value` (the entered parameter or tangent angle) | same |
+| `calculationType` | `code` (`parameterResult` / `tangentResult`, the stable type, from `TANGENT_AIMING_CALCULATION_TYPE_EXPORT_CODES`), `type` (the translated label of the form selector option, "Parameter" / "Tangent"), `value` (the entered tangent angle or parameter) and `unit` (`gr` for `parametre`, `m` for `tangente`) | same |
 | `calculatedParameter` | from `outputs.tangentAimingSupport` | from `outputs.tangentAimingInterior` / `…Exterior` |
 
-`calculatedParameter` is `{ parameter: { value, unit: "m", uncertainty }, criterion: { threshold: 1, unit: "%", status } }` (`TANGENT_AIMING_VALIDITY_CRITERION_PERCENT`, `status` = `checkValidity`), and `undefined` until the variant is calculated. `parameterCalculation.leftSupport` is the support number displayed by the variant's left support selector.
+`calculatedParameter` is `{ parameter: { value, unit: "m", uncertainty }, criterion: { threshold: 1, unit: "%", status } }` (`TANGENT_AIMING_VALIDITY_CRITERION_PERCENT`, `status` = `checkValidity`), and `undefined` until the variant is calculated. With the `tangente` calculation type, `calculatedParameter.parameter` is the entered parameter (its uncertainty and criterion are those of the implied sight) and the computed angle is exported as `calculatedTangentAngle: { value, unit: "gr" }`, absent for `parametre`. `parameterCalculation.leftSupport` is the support number displayed by the variant's left support selector.
 
 ## Validation and invalidation
 

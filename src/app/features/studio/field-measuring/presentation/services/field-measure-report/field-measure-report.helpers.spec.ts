@@ -282,6 +282,26 @@ describe('field-measure-report helpers', () => {
       expect(findItem(rows, LABEL_KEYS.criterion)).toMatchObject({ value: 'common.no', status: false });
     });
 
+    it('should report the computed tangent angle in grads with 3 decimals, even 0, only when the result has one', () => {
+      const report = (tangentAngle?: number) =>
+        buildParameterCalculationRows(
+          measure({
+            calculationMethod: 'tangente-aiming',
+            calculationType: 'tangente',
+            outputs: { ...measure().outputs, tangentAimingSupport: { ...tangentResult, tangentAngle } }
+          }),
+          section,
+          litData,
+          translocoService
+        );
+      const resultAngle = (rows: ReturnType<typeof report>) =>
+        rows.find((row) => row[0]?.label === LABEL_KEYS.criterion)?.[1];
+
+      expect(resultAngle(report(100.0034))).toMatchObject({ label: LABEL_KEYS.tangentAngle, value: '100.003 gr' });
+      expect(resultAngle(report(0))?.value).toBe('0.000 gr');
+      expect(resultAngle(report(undefined))).toBeNull();
+    });
+
     it('should report a measure without calculation type as the default tangent type, like the form', () => {
       const rows = buildParameterCalculationRows(
         measure({ calculationMethod: 'tangente-aiming', calculationType: undefined }),
