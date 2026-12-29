@@ -13,7 +13,8 @@ import { v4 as uuidv4 } from 'uuid';
 import { ChargesService } from '@services/charges/charges.service';
 import { PlotService } from '@services/plot/plot.service';
 import { PlotSpanService } from '@services/plot/plot-span.service';
-import { defaultClimaticCharge, getBaseClimate } from '@shared/domain/helpers/climate.helpers';
+import { getBaseClimate } from '@shared/domain/helpers/climate.helpers';
+import { createEmptyChargeData } from '@shared/domain/helpers/charge.helpers';
 
 /** Creates a new charge with default climate values and an auto-generated name. */
 const newCharge = (currentCharges: Charge[], defaultNamePrefix: string): Charge => {
@@ -22,13 +23,7 @@ const newCharge = (currentCharges: Charge[], defaultNamePrefix: string): Charge 
     name: defaultNamePrefix + ' ' + (currentCharges.length + 1),
     personnelPresence: true,
     description: '',
-    data: {
-      climate: { ...defaultClimaticCharge },
-      spanLoads: [],
-      cableModifParams: [],
-      supportManipParams: [],
-      spanManipParams: []
-    }
+    data: createEmptyChargeData()
   };
 };
 
@@ -108,13 +103,7 @@ export class NewChargeModalComponent {
       name: this.name(),
       personnelPresence: this.personnelPresence(),
       description: this.description(),
-      data: {
-        climate: { ...baseClimate },
-        spanLoads: [],
-        cableModifParams: [],
-        supportManipParams: [],
-        spanManipParams: []
-      }
+      data: createEmptyChargeData(baseClimate)
     };
 
     this.validate.emit(charge);

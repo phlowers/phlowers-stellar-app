@@ -15,7 +15,7 @@ La fonctionnalité de calcul de température est implémentée dans :
 
 - `src/app/features/studio/field-measuring/presentation/components/temperature-calculation/temperature-calculation.component.ts`
 - `src/app/features/studio/field-measuring/presentation/components/temperature-calculation/temperature-calculation.component.html`
-- `src/app/features/studio/field-measuring/presentation/constants.ts` (bornes et options)
+- `src/app/features/studio/field-measuring/presentation/constants.ts` (bornes et options ; `MEASURED_SOLAR_FLUX_BOUNDS` se trouve dans `src/app/shared/domain/helpers/field-measure.constantes.ts`)
 - `src/app/features/studio/field-measuring/presentation/helpers.ts` (fonctions utilitaires)
 - `src/app/shared/domain/models/field-measure.model.ts` (types `FieldMeasure` et `TemperatureCalculationResult`)
 

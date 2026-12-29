@@ -22,10 +22,8 @@ import {
 } from './components/calculus-setting/tangent-aiming-common/tangent-aiming-common.helpers';
 import { getPepCalculatedDistances, getPepLeftSupportLabel } from './components/calculus-setting/pep/pep.helpers';
 import { TANGENT_AIMING_REPORT_CONFIGS } from './services/field-measure-report/field-measure-report.constantes';
-import {
-  TANGENT_AIMING_CALCULATION_TYPE,
-  TANGENT_AIMING_CALCULATION_TYPE_LABEL_KEYS
-} from './components/calculus-setting/tangent-aiming-common/tangent-aiming-common.constantes';
+import { TANGENT_AIMING_CALCULATION_TYPE_LABEL_KEYS } from './components/calculus-setting/tangent-aiming-common/tangent-aiming-common.constantes';
+import { TANGENT_AIMING_CALCULATION_TYPE } from '@shared/domain/helpers/field-measure.constantes';
 import {
   PAPOTO_VALIDITY_CRITERION_PERCENT,
   PEP_VALIDITY_CRITERION_PERCENT,

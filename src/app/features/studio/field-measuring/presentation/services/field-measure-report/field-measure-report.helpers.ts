@@ -35,10 +35,8 @@ import {
 import { formatSpanLabel, readNumber, sanitizeFilename } from '@features/studio/field-measuring/presentation/helpers';
 import { formatGenerationDate } from '@shared/helpers/filename.helpers';
 import { GetSectionOutput } from '@services/worker_python/tasks/types';
-import {
-  TANGENT_AIMING_CALCULATION_TYPE,
-  TANGENT_AIMING_CALCULATION_TYPE_LABEL_KEYS
-} from '@features/studio/field-measuring/presentation/components/calculus-setting/tangent-aiming-common/tangent-aiming-common.constantes';
+import { TANGENT_AIMING_CALCULATION_TYPE_LABEL_KEYS } from '@features/studio/field-measuring/presentation/components/calculus-setting/tangent-aiming-common/tangent-aiming-common.constantes';
+import { TANGENT_AIMING_CALCULATION_TYPE } from '@shared/domain/helpers/field-measure.constantes';
 import { Section, Study } from '@shared/domain';
 import {
   getPepCalculatedDistances,

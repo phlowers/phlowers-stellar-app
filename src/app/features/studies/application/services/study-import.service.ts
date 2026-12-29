@@ -6,13 +6,11 @@
  */
 import { inject, Injectable } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
-import { ProtoV4Parameters, ProtoV4Support, Section, Study, Support } from '@shared/domain';
+import { ProtoV4Parameters, ProtoV4Support, Section, Study } from '@shared/domain';
 import Papa from 'papaparse';
 import { StudiesService } from '@services/studies/studies.service';
 import { CablesService } from '@shared/catalog/services/cables.service';
-import { createEmptyStudy } from '@shared/domain/helpers/study.helpers';
-import { createEmptySection, createEmptySupport } from '@shared/domain/helpers/sections.helpers';
-import { normalizeFieldMeasureDates } from '@shared/domain/helpers/field-measure.helpers';
+import { normalizeImportedSection, normalizeImportedStudy } from '@shared/domain/data-versioning/normalize.helpers';
 import { isLegacyLocalizationSection, stripLocalization } from '@shared/domain/helpers/geopositioning.helpers';
 import { NotificationService } from '@services/notification/notification.service';
 import { LoggerService } from '@core/services/logger/logger.service';
@@ -195,24 +193,9 @@ export class StudyImportService implements ImportAdapter<Study> {
     }
   }
 
-  private transformSupports(supports: Support[]): Support[] {
-    return supports.map((support: Support) => ({
-      ...createEmptySupport(),
-      ...support
-    }));
-  }
-
-  private transformSections(sections: unknown[]): (Section & { supports: Support[] })[] {
+  private transformSections(sections: unknown[]): Section[] {
     return sections.filter(isRecord).map((rawSection) => {
-      const sectionObj = rawSection as unknown as Section;
-      const section = {
-        ...createEmptySection(),
-        ...sectionObj,
-        supports: Array.isArray(sectionObj.supports) ? this.transformSupports(sectionObj.supports) : [],
-        field_measures: Array.isArray(sectionObj.field_measures)
-          ? sectionObj.field_measures.filter((measure) => isRecord(measure)).map(normalizeFieldMeasureDates)
-          : []
-      };
+      const section = normalizeImportedSection(rawSection);
       if (!isLegacyLocalizationSection(rawSection)) {
         return section;
       }
@@ -223,13 +206,7 @@ export class StudyImportService implements ImportAdapter<Study> {
 
   private buildStudyFromParsedData(parsedResult: Record<string, unknown>): Study {
     const sections = Array.isArray(parsedResult.sections) ? this.transformSections(parsedResult.sections) : [];
-    const uuid = typeof parsedResult['uuid'] === 'string' ? parsedResult['uuid'].trim() : parsedResult['uuid'];
-    return {
-      ...createEmptyStudy(),
-      ...parsedResult,
-      uuid,
-      sections
-    } as Study;
+    return { ...normalizeImportedStudy({ ...parsedResult, sections: [] }), sections };
   }
 
   /**

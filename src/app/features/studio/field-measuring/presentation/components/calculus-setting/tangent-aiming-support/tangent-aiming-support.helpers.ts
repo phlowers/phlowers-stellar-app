@@ -10,7 +10,7 @@ import { FieldMeasure } from '@features/studio/field-measuring/domain/types';
 import { formatSupportNumber } from '@shared/helpers/formatSupportNumber';
 import { Task, TaskInputs } from '@services/worker_python/tasks/types';
 import { clearAutoParameter15C } from '@features/studio/field-measuring/presentation/helpers';
-import { TANGENT_AIMING_CALCULATION_TYPE } from '@features/studio/field-measuring/presentation/components/calculus-setting/tangent-aiming-common/tangent-aiming-common.constantes';
+import { TANGENT_AIMING_CALCULATION_TYPE } from '@shared/domain/helpers/field-measure.constantes';
 import {
   createNumberControl,
   syncDisplayedControls,

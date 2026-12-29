@@ -10,7 +10,8 @@ import { PythonErrorCode, Task, TaskError, TaskOutputs } from '@services/worker_
 import { PythonDiagnostic } from '@services/worker_python/tasks/python-diagnostic.interfaces';
 import { SkyCover } from '@shared/domain';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { TRANSIT_BOUNDS, MEASURED_SOLAR_FLUX_BOUNDS } from '@features/studio/field-measuring/presentation/constants';
+import { TRANSIT_BOUNDS } from '@features/studio/field-measuring/presentation/constants';
+import { MEASURED_SOLAR_FLUX_BOUNDS } from '@shared/domain/helpers/field-measure.constantes';
 
 const WIND_DIRECTION_OPTIONS = [
   { label: 'North', value: 'North' },

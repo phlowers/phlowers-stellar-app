@@ -14,6 +14,7 @@ The terrain data tab is implemented by the following components and support file
 - **Init screen** (create/select measure): `presentation/components/init/init.component.ts` and `.html`
 - **Domain model**: `domain/types.ts` (exports `FieldMeasure` interface)
 - **Helpers**: `presentation/helpers.ts` (e.g., `createInitialMeasureData`, `buildTimeModeOptions`, option builders)
+- **Defaults**: `src/app/shared/domain/helpers/field-measure.constantes.ts` (`FIELD_MEASURE_INPUT_DEFAULTS`, `initialFieldMeasureOutputs`, `PAPOTO_INPUT_DEFAULTS`, `PEP_INPUT_DEFAULTS`), shared by `createInitialMeasureData` and by the normalization of imported files (`normalizeImportedSection`)
 - **Constants**: `presentation/constants.ts` (field bounds, option keys, export mappings)
 - **Export helpers**: `presentation/field-measure-export.helpers.ts` (JSON export structure)
 - **PDF report**: `presentation/services/field-measure-report/` (`*.helpers.ts` for the data and drawing, `*.service.ts` for the generation)
