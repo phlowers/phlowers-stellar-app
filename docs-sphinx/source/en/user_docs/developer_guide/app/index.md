@@ -8,6 +8,7 @@ application_update
 catalog_update
 custom_components
 cut_strands
+data_versioning
 date_time_format
 engine_worker
 estimation
