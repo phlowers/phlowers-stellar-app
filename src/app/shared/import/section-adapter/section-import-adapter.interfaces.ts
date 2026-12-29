@@ -116,7 +116,10 @@ export interface SectionImportAdapter {
  */
 export interface StellarSectionEnvelope {
   readonly format: 'stellar-section';
+  /** Data model version of the file: `max(DATA_MODEL_VERSION, section.data_version)` on export. */
   readonly version: number;
+  /** Version of the application that wrote the file (informative). */
+  readonly app_version?: string;
   readonly section: Section;
   /** Optional coordinates to reproject on import (see `SectionImportCoordinates`). */
   readonly coordinates?: SectionImportCoordinates;

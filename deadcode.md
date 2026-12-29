@@ -4,6 +4,14 @@
 
 ## Pending review
 
+### Unused `STELLAR_JSON_ERROR_CODES.unsupportedVersion` and `section-import.stellar-json.unsupported-version`
+
+- **Sources**: `src/adapters/section-import/stellar-json/stellar-json.constantes.ts` (`STELLAR_JSON_ERROR_CODES.unsupportedVersion`, `STELLAR_JSON_I18N_KEYS.unsupportedVersion`) and the Transloco key `section-import.stellar-json.unsupported-version` in `public/i18n/{en,fr}.json`.
+- **Evidence**: `StellarJsonAdapter` no longer rejects a `.stsec` written by a newer version: it imports it without migration and shows a warning (`common.newer-file-warning`); a non numeric version is rejected with `STELLAR_JSON_INVALID_ENVELOPE`. `isSupportedEnvelopeVersion` was replaced by `isValidEnvelopeVersion`; nothing reads the error code or the key anymore.
+- **Removal impact**: Remove the two constants and the key in both language files.
+- **Detected on**: 2026-12-29.
+- **Status**: PENDING REVIEW; deletion requires user validation.
+
 ### Unused `isLegacyLocalizationSection`
 
 - **Sources**: `src/app/shared/domain/helpers/geopositioning.helpers.ts` (`isLegacyLocalizationSection`) and its `describe('isLegacyLocalizationSection')` block in `geopositioning.helpers.spec.ts`.

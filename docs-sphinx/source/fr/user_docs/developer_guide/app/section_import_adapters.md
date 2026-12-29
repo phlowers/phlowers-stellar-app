@@ -124,13 +124,16 @@ L'export de canton écrit `<nom du canton>.stsec`, une enveloppe JSON relue par 
 ```json
 {
   "format": "stellar-section",
-  "version": 1,
+  "version": 2,
+  "app_version": "1.2.3",
   "section": { "uuid": "...", "name": "...", "supports": [] },
   "coordinates": { "crs": "WGS84", "x": [], "y": [] }
 }
 ```
 
 - `coordinates` est optionnel (même signification que dans le payload).
-- Une `version` supérieure à celle prise en charge est rejetée avec une erreur dédiée.
-- Par rétrocompatibilité, un `Section` brut sérialisé dans un fichier `.json` reste accepté.
+- `version` est la version du modèle de données du fichier : `max(DATA_MODEL_VERSION, data_version du canton)`.
+- Une `version` supérieure à celle prise en charge n'est pas une erreur : le fichier est importé sans migration (les champs inconnus sont conservés) et un avertissement est affiché. Une `version` absente ou non numérique rend l'enveloppe invalide.
+- Un fichier de `version` 1 (écrit avant le versionnement du modèle de données) est un fichier legacy : il est mis à niveau, sa géolocalisation est supprimée et une notice d'information est affichée.
+- Par rétrocompatibilité, un `Section` brut sérialisé dans un fichier `.json` reste accepté (lu comme un fichier legacy).
 - L'export est disponible depuis le tableau des cantons et depuis la barre d'outils du studio.

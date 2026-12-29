@@ -6,12 +6,21 @@
  */
 import { inject, Injectable } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
+import {
+  classifyDataVersion,
+  DATA_MODEL_VERSION,
+  DATA_VERSIONING_I18N_KEYS,
+  migrateSectionData,
+  type DataVersionClass,
+  type RawRecord
+} from '@shared/domain/data-versioning';
+import { LEGACY_FILE_NOTICE_KEY, upgradeLegacySection } from '@shared/domain/data-versioning/legacy';
 import { adapterErrorCode, ImportError } from '@shared/import/domain/import-contracts';
 import {
   SectionImportAdapter,
+  SectionImportNotice,
   SectionImportPayload,
-  SectionImportSource,
-  STELLAR_SECTION_VERSION
+  SectionImportSource
 } from '@shared/import/section-adapter/section-import-adapter';
 import {
   STELLAR_JSON_ADAPTER_ID,
@@ -24,7 +33,7 @@ import {
   extractStellarUuid,
   isRawSectionJson,
   isStellarEnvelopeJson,
-  isSupportedEnvelopeVersion,
+  isValidEnvelopeVersion,
   mapRawToSection,
   parseEnvelopeCoordinates
 } from './stellar-json.helpers';
@@ -32,8 +41,15 @@ import {
 /**
  * Default, mandatory section import adapter and reference example for custom adapters.
  *
- * Reads the versioned Stellar envelope (`.stsec`: `{ format, version, section, coordinates? }`)
+ * Reads the versioned Stellar envelope (`.stsec`: `{ format, version, app_version?, section, coordinates? }`)
  * and, for backward compatibility, a raw serialized `Section` in a `.json` file.
+ *
+ * The data version of the file decides how the section is brought to the current data model:
+ * - envelope version below the baseline (`.stsec` v1) or raw `.json`: legacy upgrade and an info notice;
+ * - supported version: migration steps up to `DATA_MODEL_VERSION`;
+ * - newer version: no migration (unknown fields are kept) and a warning notice, never an error.
+ *
+ * The imported section is stamped with `data_version` so that a re-export never downgrades a newer file.
  */
 @Injectable()
 export class StellarJsonAdapter implements SectionImportAdapter {
@@ -70,31 +86,70 @@ export class StellarJsonAdapter implements SectionImportAdapter {
       return this.importEnvelope(json);
     }
     if (isRawSectionJson(json)) {
-      return { section: mapRawToSection(json) };
+      return this.readSection(json, undefined, 'legacy');
     }
     throw this.buildError(STELLAR_JSON_ERROR_CODES.invalidEnvelope, STELLAR_JSON_I18N_KEYS.invalidEnvelope);
   }
 
   private importEnvelope(envelope: Record<string, unknown>): SectionImportPayload {
-    if (!isSupportedEnvelopeVersion(envelope['version'], STELLAR_SECTION_VERSION)) {
-      throw this.buildError(STELLAR_JSON_ERROR_CODES.unsupportedVersion, STELLAR_JSON_I18N_KEYS.unsupportedVersion, {
-        version: String(envelope['version']),
-        maxVersion: STELLAR_SECTION_VERSION
-      });
-    }
-
+    const version = envelope['version'];
     const rawSection = envelope['section'];
-    if (typeof rawSection !== 'object' || rawSection === null || Array.isArray(rawSection)) {
+    if (
+      !isValidEnvelopeVersion(version) ||
+      typeof rawSection !== 'object' ||
+      rawSection === null ||
+      Array.isArray(rawSection)
+    ) {
       throw this.buildError(STELLAR_JSON_ERROR_CODES.invalidEnvelope, STELLAR_JSON_I18N_KEYS.invalidEnvelope);
     }
 
-    const section = mapRawToSection(rawSection as Record<string, unknown>);
-    const coordinates = parseEnvelopeCoordinates(envelope['coordinates'], section.supports.length);
+    const payload = this.readSection(rawSection as RawRecord, version, classifyDataVersion(version));
+    const coordinates = parseEnvelopeCoordinates(envelope['coordinates'], payload.section.supports.length);
     if (coordinates === null) {
       throw this.buildError(STELLAR_JSON_ERROR_CODES.invalidEnvelope, STELLAR_JSON_I18N_KEYS.invalidEnvelope);
     }
 
-    return { section, coordinates };
+    return coordinates ? { ...payload, coordinates } : payload;
+  }
+
+  /** Brings a raw section to the current data model according to the version class of its file. */
+  private readSection(
+    raw: RawRecord,
+    version: number | undefined,
+    versionClass: DataVersionClass
+  ): SectionImportPayload {
+    if (versionClass === 'legacy') {
+      // LEGACY-FILES: remove with src/app/shared/domain/data-versioning/legacy
+      return this.buildPayload(upgradeLegacySection(raw), DATA_MODEL_VERSION, [
+        this.buildNotice('info', LEGACY_FILE_NOTICE_KEY)
+      ]);
+    }
+    if (versionClass === 'newer') {
+      return this.buildPayload(raw, version as number, [
+        this.buildNotice('warning', DATA_VERSIONING_I18N_KEYS.newerFileWarning, {
+          version,
+          maxVersion: DATA_MODEL_VERSION
+        })
+      ]);
+    }
+    const { data, noticeKeys } = migrateSectionData(raw, version as number);
+    return this.buildPayload(
+      data,
+      DATA_MODEL_VERSION,
+      noticeKeys.map((key) => this.buildNotice('info', key))
+    );
+  }
+
+  private buildPayload(raw: RawRecord, dataVersion: number, notices: SectionImportNotice[]): SectionImportPayload {
+    return { section: { ...mapRawToSection(raw), data_version: dataVersion }, notices };
+  }
+
+  private buildNotice(
+    severity: SectionImportNotice['severity'],
+    key: string,
+    params?: Record<string, unknown>
+  ): SectionImportNotice {
+    return { severity, message: this.transloco.translate(key, params) };
   }
 
   private buildError(code: string, messageKey: string, params?: Record<string, unknown>): ImportError {
