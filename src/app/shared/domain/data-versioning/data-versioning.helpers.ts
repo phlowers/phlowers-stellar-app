@@ -43,7 +43,9 @@ export const classifyDataVersion = (version: unknown): DataVersionClass => {
 /**
  * Brings the raw content of an imported file (study or section) to the current data model according to the class of
  * its version (`classifyDataVersion`):
- * - legacy (no or invalid version, or below the baseline): `steps.upgradeLegacy`, an info notice, stamped with
+ * - legacy (no or invalid version, or below the baseline): `steps.upgradeLegacy` (which brings the file to the
+ *   baseline), then `steps.migrate` from `BASELINE_DATA_MODEL_VERSION`, so that a legacy file goes through every
+ *   migration too; the legacy info notice comes first, then the notices of the applied steps; stamped with
  *   `DATA_MODEL_VERSION`;
  * - newer: no migration (unknown fields are kept), a warning notice, stamped with the file version;
  * - supported: `steps.migrate` from the file version, notices of the applied steps, stamped with `DATA_MODEL_VERSION`.
@@ -60,10 +62,11 @@ export const migrateByVersionClass = (
 ): VersionedImportResult => {
   const versionClass = classifyDataVersion(version);
   if (versionClass === 'legacy' || !isDataVersion(version)) {
+    const { data, noticeKeys } = steps.migrate(steps.upgradeLegacy(raw), BASELINE_DATA_MODEL_VERSION);
     return {
-      data: steps.upgradeLegacy(raw),
+      data,
       dataVersion: DATA_MODEL_VERSION,
-      notices: [{ severity: 'info', key: steps.legacyNoticeKey }]
+      notices: [steps.legacyNoticeKey, ...noticeKeys].map((key) => ({ severity: 'info', key }))
     };
   }
   if (versionClass === 'newer') {
@@ -115,10 +118,12 @@ export const migrateSectionData = (
 /**
  * Applies the study migrations whose `toVersion` is above `fromVersion`, in order. For each step, `migrateStudy` runs
  * first, then `migrateSection` on every element of `sections`, so a standalone section and a section inside a study
- * go through the same section steps.
+ * go through the same section steps. A section carrying its own `data_version` is migrated from that version instead
+ * of `fromVersion`, so a section newer than `DATA_MODEL_VERSION` (e.g. imported from a recent `.stsec`) is left
+ * untouched.
  *
  * @param raw - Raw study JSON
- * @param fromVersion - Data model version of the file
+ * @param fromVersion - Data model version of the file (used for the sections without `data_version`)
  * @param migrations - Migration list, `DATA_MIGRATIONS` by default (injectable for tests)
  * @returns The migrated study and the notice keys of the applied steps
  */
@@ -131,7 +136,11 @@ export const migrateStudyData = (
   const data = steps.reduce((study, step) => {
     const migrated = step.migrateStudy?.(study) ?? study;
     const migrateSection = step.migrateSection;
-    return migrateSection ? mapRawSections(migrated, migrateSection) : migrated;
+    if (!migrateSection) return migrated;
+    return mapRawSections(migrated, (section) => {
+      const sectionVersion = isDataVersion(section['data_version']) ? section['data_version'] : fromVersion;
+      return step.toVersion > sectionVersion ? migrateSection(section) : section;
+    });
   }, raw);
   return { data, noticeKeys: collectNoticeKeys(steps) };
 };
@@ -139,7 +148,8 @@ export const migrateStudyData = (
 /**
  * Migrates a study read from the local database up to `DATA_MODEL_VERSION` and stamps `data_version` on it and on its
  * sections. A record without `data_version` is read as the baseline. A study stamped with a more recent version is
- * returned untouched.
+ * returned untouched, and so is the `data_version` of a section stamped with a more recent version (so that a later
+ * export keeps its downgrade protection).
  *
  * @remarks
  * Meant for the future Dexie `upgrade()` callbacks, so that stored studies follow the same steps as imported files.
@@ -149,10 +159,11 @@ export const migrateStoredStudy = (study: RawRecord): RawRecord => {
   if (storedVersion > DATA_MODEL_VERSION) return study;
 
   const { data } = migrateStudyData(study, storedVersion);
-  return mapRawSections({ ...data, data_version: DATA_MODEL_VERSION }, (section) => ({
-    ...section,
-    data_version: DATA_MODEL_VERSION
-  }));
+  return mapRawSections({ ...data, data_version: DATA_MODEL_VERSION }, (section) =>
+    isDataVersion(section['data_version']) && section['data_version'] > DATA_MODEL_VERSION
+      ? section
+      : { ...section, data_version: DATA_MODEL_VERSION }
+  );
 };
 
 /**

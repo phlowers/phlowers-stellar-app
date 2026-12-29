@@ -96,6 +96,22 @@ describe('upgradeLegacySection', () => {
     expect(upgraded).not.toHaveProperty('cm_idr');
   });
 
+  it('renames a lone branch_name to branch_adr (V9 epoch)', () => {
+    const upgraded = upgradeLegacySection({ ...GEOLOCATED_SECTION, branch_name: 'Branch one' });
+
+    expect(upgraded['branch_adr']).toBe('Branch one');
+    expect(upgraded).not.toHaveProperty('branch_name');
+  });
+
+  it('drops the supports that are not objects instead of turning them into supports', () => {
+    const upgraded = upgradeLegacySection({
+      ...GEOLOCATED_SECTION,
+      supports: [null, { name: 'S1', footLatitude: 48.1 }, 'x', [1]]
+    });
+
+    expect(upgraded['supports']).toEqual([{ name: 'S1', footLatitude: null, footLongitude: null, spanAzimut: null }]);
+  });
+
   it('reads a lone link_name as the V9 liaison address', () => {
     const upgraded = upgradeLegacySection({ ...GEOLOCATED_SECTION, link_name: 'Link address' });
 

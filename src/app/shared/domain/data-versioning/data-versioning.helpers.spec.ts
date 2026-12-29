@@ -189,6 +189,27 @@ describe('migrateStudyData', () => {
 
     expect(result.data).toEqual({ uuid: 'st', trail: ['study-5'] });
   });
+
+  it('migrates each section from its own data_version and leaves a newer section untouched', () => {
+    const result = migrateStudyData(
+      {
+        uuid: 'st',
+        sections: [
+          { uuid: 'own', data_version: 3 },
+          { uuid: 'newer', data_version: DATA_MODEL_VERSION + 5 },
+          { uuid: 'plain' }
+        ]
+      },
+      2,
+      TEST_MIGRATIONS
+    );
+
+    expect(result.data['sections']).toEqual([
+      { uuid: 'own', data_version: 3, trail: ['section-4'] },
+      { uuid: 'newer', data_version: DATA_MODEL_VERSION + 5 },
+      { uuid: 'plain', trail: ['section-3', 'section-4'] }
+    ]);
+  });
 });
 
 describe('migrateByVersionClass', () => {
@@ -199,14 +220,17 @@ describe('migrateByVersionClass', () => {
   };
 
   it.each([undefined, 1, 0, 1.5])(
-    'upgrades a file with version %s as legacy and stamps DATA_MODEL_VERSION',
+    'upgrades a file with version %s as legacy, then runs every migration from the baseline and stamps DATA_MODEL_VERSION',
     (version) => {
       const result = migrateByVersionClass({ uuid: 'a' }, version as number | undefined, steps);
 
       expect(result).toEqual({
-        data: { uuid: 'a', trail: ['legacy'] },
+        data: { uuid: 'a', trail: ['legacy', 'section-3', 'section-4'] },
         dataVersion: DATA_MODEL_VERSION,
-        notices: [{ severity: 'info', key: 'notice.legacy' }]
+        notices: [
+          { severity: 'info', key: 'notice.legacy' },
+          { severity: 'info', key: 'notice.v3' }
+        ]
       });
     }
   );
@@ -255,6 +279,24 @@ describe('migrateStoredStudy', () => {
       data_version: DATA_MODEL_VERSION,
       sections: [{ uuid: 'a', data_version: DATA_MODEL_VERSION }]
     });
+  });
+
+  it('keeps the data_version of a section stamped with a more recent version', () => {
+    const newer = DATA_MODEL_VERSION + 1;
+    const result = migrateStoredStudy({
+      uuid: 'st',
+      data_version: BASELINE_DATA_MODEL_VERSION,
+      sections: [
+        { uuid: 'a', data_version: newer },
+        { uuid: 'b', data_version: BASELINE_DATA_MODEL_VERSION }
+      ]
+    });
+
+    expect(result['data_version']).toBe(DATA_MODEL_VERSION);
+    expect(result['sections']).toEqual([
+      { uuid: 'a', data_version: newer },
+      { uuid: 'b', data_version: DATA_MODEL_VERSION }
+    ]);
   });
 
   it('is a no-op on a study stamped with a more recent version', () => {
