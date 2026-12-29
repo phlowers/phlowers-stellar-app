@@ -24,8 +24,10 @@ export const BASELINE_DATA_MODEL_VERSION = 2;
 /** Value of the `format` field of a study file envelope (`.clst` / `.stsd`). */
 export const STELLAR_STUDY_FORMAT = 'stellar-study';
 
-/** Transloco keys of the notices shown when importing a study or a section file. */
+/**
+ * Transloco keys of the notices shown when importing a study or a section file. The legacy notice lives with the
+ * legacy upgrade (`LEGACY_FILE_NOTICE_KEY`) so that removing that folder removes it too.
+ */
 export const DATA_VERSIONING_I18N_KEYS = {
-  newerFileWarning: 'common.newer-file-warning',
-  legacyFileNotice: 'common.legacy-file-notice'
+  newerFileWarning: 'common.newer-file-warning'
 } as const;
