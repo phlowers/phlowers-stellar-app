@@ -5,7 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 import type { Study } from '@shared/domain';
-import type { RawRecord } from '@shared/domain/data-versioning';
+import type { RawRecord, VersionedImportNotice } from '@shared/domain/data-versioning';
 
 /** Content of a parsed `.clst` / `.stsd` file, with or without the versioned envelope. */
 export interface UnwrappedStudyFile {
@@ -17,17 +17,8 @@ export interface UnwrappedStudyFile {
   isEnvelope: boolean;
 }
 
-/** Message to show to the user once a study file has been imported. */
-export interface StudyImportNotice {
-  severity: 'info' | 'warning';
-  /** Transloco key of the message. */
-  key: string;
-  /** Transloco interpolation parameters. */
-  params?: Record<string, unknown>;
-}
-
 /** A study file read, migrated and normalized, ready to be persisted. */
 export interface MigratedStudyFile {
   study: Study;
-  notices: StudyImportNotice[];
+  notices: VersionedImportNotice[];
 }

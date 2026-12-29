@@ -38,6 +38,33 @@ export interface MigrationResult<T> {
   noticeKeys: string[];
 }
 
+/** Message to show to the user once a file has been imported, as a Transloco key. */
+export interface VersionedImportNotice {
+  severity: 'info' | 'warning';
+  /** Transloco key of the message. */
+  key: string;
+  /** Transloco interpolation parameters. */
+  params?: Record<string, unknown>;
+}
+
+/** Raw data brought to the current data model, with the data version to stamp on it and the notices to show. */
+export interface VersionedImportResult {
+  data: RawRecord;
+  /** `DATA_MODEL_VERSION`, or the file version for a newer file (so that a re-export never downgrades it). */
+  dataVersion: number;
+  notices: VersionedImportNotice[];
+}
+
+/** Format-specific steps used by `migrateByVersionClass`. */
+export interface VersionedImportSteps {
+  /** Upgrades a legacy file (see the isolated `legacy` folder). */
+  upgradeLegacy: (raw: RawRecord) => RawRecord;
+  /** Transloco key of the notice shown when a legacy file was upgraded. */
+  legacyNoticeKey: string;
+  /** Applies the migration steps from the file version (`migrateStudyData` or `migrateSectionData`). */
+  migrate: (raw: RawRecord, fromVersion: number) => MigrationResult<RawRecord>;
+}
+
 /**
  * How a file version relates to this application:
  * - `legacy`: older than the baseline, or not a valid version, handled by the isolated legacy upgrade;
