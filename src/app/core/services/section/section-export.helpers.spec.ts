@@ -4,15 +4,35 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
+import { environment } from '@src/environments/environment';
+import { Section } from '@shared/domain';
+import { DATA_MODEL_VERSION } from '@shared/domain/data-versioning';
 import { createEmptySection } from '@shared/domain/helpers/sections.helpers';
 import { FieldMeasure } from '@shared/domain/models/field-measure.model';
 import { buildSectionEnvelope, buildSectionExportFilename } from './section-export.helpers';
 
 describe('buildSectionEnvelope', () => {
-  it('should wrap the section in a version 1 Stellar envelope', () => {
+  it('should wrap the section in a Stellar envelope carrying the data model and application versions', () => {
     const section = { ...createEmptySection(), name: 'S1' };
 
-    expect(buildSectionEnvelope(section)).toEqual({ format: 'stellar-section', version: 1, section });
+    expect(buildSectionEnvelope(section)).toEqual({
+      format: 'stellar-section',
+      version: DATA_MODEL_VERSION,
+      app_version: environment.version,
+      section
+    });
+  });
+
+  it('should never write a version below the data version of a section imported from a newer file', () => {
+    const section = { ...createEmptySection(), data_version: DATA_MODEL_VERSION + 97 };
+
+    expect(buildSectionEnvelope(section).version).toBe(DATA_MODEL_VERSION + 97);
+  });
+
+  it('should write the current data model version for a stored section without data version', () => {
+    const { data_version: _dataVersion, ...section } = createEmptySection();
+
+    expect(buildSectionEnvelope(section as Section).version).toBe(DATA_MODEL_VERSION);
   });
 
   it('should write the dates of the field measures as RFC 9557 strings', () => {

@@ -28,9 +28,12 @@ export function isRawSectionJson(json: unknown): json is Record<string, unknown>
   return typeof json['uuid'] === 'string' || Array.isArray(json['supports']);
 }
 
-/** Returns `true` when `version` is an integer between 1 and `maxVersion`. */
-export function isSupportedEnvelopeVersion(version: unknown, maxVersion: number): boolean {
-  return typeof version === 'number' && Number.isInteger(version) && version >= 1 && version <= maxVersion;
+/**
+ * Returns `true` when `version` is a positive integer. Any such version is importable (older: legacy upgrade, newer:
+ * warning); only a missing or non numeric version makes the envelope malformed.
+ */
+export function isValidEnvelopeVersion(version: unknown): version is number {
+  return typeof version === 'number' && Number.isInteger(version) && version >= 1;
 }
 
 /** Trimmed UUID of a raw section or of an envelope's section, or `null` when absent. */

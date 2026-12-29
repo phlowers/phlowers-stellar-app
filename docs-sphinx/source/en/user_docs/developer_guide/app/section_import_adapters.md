@@ -124,13 +124,16 @@ The section export writes `<section name>.stsec`, a JSON envelope read back by t
 ```json
 {
   "format": "stellar-section",
-  "version": 1,
+  "version": 2,
+  "app_version": "1.2.3",
   "section": { "uuid": "...", "name": "...", "supports": [] },
   "coordinates": { "crs": "WGS84", "x": [], "y": [] }
 }
 ```
 
 - `coordinates` is optional (same meaning as in the payload).
-- A `version` higher than the supported one is rejected with a dedicated error.
-- For backward compatibility, a raw serialized `Section` in a `.json` file is still accepted.
+- `version` is the data model version of the file: `max(DATA_MODEL_VERSION, data_version of the section)`.
+- A `version` higher than the supported one is not an error: the file is imported without migration (unknown fields are kept) and a warning is shown. A missing or non numeric `version` makes the envelope invalid.
+- A `version` 1 file (written before the data model was versioned) is a legacy file: it is upgraded, its geolocation is removed and an info notice is shown.
+- For backward compatibility, a raw serialized `Section` in a `.json` file is still accepted (read as a legacy file).
 - Export is available from the sections table and from the studio top toolbar.
