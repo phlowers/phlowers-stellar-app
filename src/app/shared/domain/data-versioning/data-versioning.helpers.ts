@@ -5,9 +5,20 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { BASELINE_DATA_MODEL_VERSION, DATA_MODEL_VERSION } from './data-versioning.constantes';
+import {
+  BASELINE_DATA_MODEL_VERSION,
+  DATA_MODEL_VERSION,
+  DATA_VERSIONING_I18N_KEYS
+} from './data-versioning.constantes';
 import { DATA_MIGRATIONS } from './data-migrations.constantes';
-import type { DataMigration, DataVersionClass, MigrationResult, RawRecord } from './data-versioning.interfaces';
+import type {
+  DataMigration,
+  DataVersionClass,
+  MigrationResult,
+  RawRecord,
+  VersionedImportResult,
+  VersionedImportSteps
+} from './data-versioning.interfaces';
 
 /** Whether `value` is a plain JSON object (not `null`, not an array). */
 export const isRawRecord = (value: unknown): value is RawRecord =>
@@ -27,6 +38,53 @@ export const isDataVersion = (value: unknown): value is number =>
 export const classifyDataVersion = (version: unknown): DataVersionClass => {
   if (!isDataVersion(version) || version < BASELINE_DATA_MODEL_VERSION) return 'legacy';
   return version > DATA_MODEL_VERSION ? 'newer' : 'supported';
+};
+
+/**
+ * Brings the raw content of an imported file (study or section) to the current data model according to the class of
+ * its version (`classifyDataVersion`):
+ * - legacy (no or invalid version, or below the baseline): `steps.upgradeLegacy`, an info notice, stamped with
+ *   `DATA_MODEL_VERSION`;
+ * - newer: no migration (unknown fields are kept), a warning notice, stamped with the file version;
+ * - supported: `steps.migrate` from the file version, notices of the applied steps, stamped with `DATA_MODEL_VERSION`.
+ *
+ * @param raw - Raw study or section JSON
+ * @param version - Version of the file; `undefined` when the file has no envelope
+ * @param steps - Format-specific legacy upgrade and migration
+ * @returns The migrated data, the data version to stamp on it and the notices to show once the import succeeded
+ */
+export const migrateByVersionClass = (
+  raw: RawRecord,
+  version: number | undefined,
+  steps: VersionedImportSteps
+): VersionedImportResult => {
+  const versionClass = classifyDataVersion(version);
+  if (versionClass === 'legacy' || !isDataVersion(version)) {
+    return {
+      data: steps.upgradeLegacy(raw),
+      dataVersion: DATA_MODEL_VERSION,
+      notices: [{ severity: 'info', key: steps.legacyNoticeKey }]
+    };
+  }
+  if (versionClass === 'newer') {
+    return {
+      data: raw,
+      dataVersion: version,
+      notices: [
+        {
+          severity: 'warning',
+          key: DATA_VERSIONING_I18N_KEYS.newerFileWarning,
+          params: { version, maxVersion: DATA_MODEL_VERSION }
+        }
+      ]
+    };
+  }
+  const { data, noticeKeys } = steps.migrate(raw, version);
+  return {
+    data,
+    dataVersion: DATA_MODEL_VERSION,
+    notices: noticeKeys.map((key) => ({ severity: 'info', key }))
+  };
 };
 
 const stepsAfter = (fromVersion: number, migrations: readonly DataMigration[]): DataMigration[] =>

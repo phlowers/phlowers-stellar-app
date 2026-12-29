@@ -5,13 +5,17 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createEmptySection } from '@shared/domain/helpers/sections.helpers';
 import { createEmptyStudy } from '@shared/domain/helpers/study.helpers';
 import { DATA_MIGRATIONS } from './data-migrations.constantes';
-import { BASELINE_DATA_MODEL_VERSION, DATA_MODEL_VERSION } from './data-versioning.constantes';
+import {
+  BASELINE_DATA_MODEL_VERSION,
+  DATA_MODEL_VERSION,
+  DATA_VERSIONING_I18N_KEYS
+} from './data-versioning.constantes';
 import {
   classifyDataVersion,
   isDataVersion,
@@ -19,6 +23,7 @@ import {
   mapRawCharges,
   mapRawFieldMeasures,
   mapRawSections,
+  migrateByVersionClass,
   migrateSectionData,
   migrateStoredStudy,
   migrateStudyData,
@@ -183,6 +188,61 @@ describe('migrateStudyData', () => {
     const result = migrateStudyData({ uuid: 'st' }, 4, TEST_MIGRATIONS);
 
     expect(result.data).toEqual({ uuid: 'st', trail: ['study-5'] });
+  });
+});
+
+describe('migrateByVersionClass', () => {
+  const steps = {
+    upgradeLegacy: addMarker('legacy'),
+    legacyNoticeKey: 'notice.legacy',
+    migrate: (raw: RawRecord, fromVersion: number) => migrateSectionData(raw, fromVersion, TEST_MIGRATIONS)
+  };
+
+  it.each([undefined, 1, 0, 1.5])(
+    'upgrades a file with version %s as legacy and stamps DATA_MODEL_VERSION',
+    (version) => {
+      const result = migrateByVersionClass({ uuid: 'a' }, version as number | undefined, steps);
+
+      expect(result).toEqual({
+        data: { uuid: 'a', trail: ['legacy'] },
+        dataVersion: DATA_MODEL_VERSION,
+        notices: [{ severity: 'info', key: 'notice.legacy' }]
+      });
+    }
+  );
+
+  it('keeps a newer file untouched, warns and stamps the file version', () => {
+    const raw = { uuid: 'a', futureField: true };
+
+    const result = migrateByVersionClass(raw, DATA_MODEL_VERSION + 3, steps);
+
+    expect(result.data).toBe(raw);
+    expect(result.dataVersion).toBe(DATA_MODEL_VERSION + 3);
+    expect(result.notices).toEqual([
+      {
+        severity: 'warning',
+        key: DATA_VERSIONING_I18N_KEYS.newerFileWarning,
+        params: { version: DATA_MODEL_VERSION + 3, maxVersion: DATA_MODEL_VERSION }
+      }
+    ]);
+  });
+
+  it('migrates a supported file from its version and turns the step notices into info notices', () => {
+    const result = migrateByVersionClass({ uuid: 'a' }, BASELINE_DATA_MODEL_VERSION, steps);
+
+    expect(result.data).toEqual({ uuid: 'a', trail: ['section-3', 'section-4'] });
+    expect(result.dataVersion).toBe(DATA_MODEL_VERSION);
+    expect(result.notices).toEqual([{ severity: 'info', key: 'notice.v3' }]);
+  });
+
+  it('does not run the legacy upgrade nor the migrations on a newer file', () => {
+    const upgradeLegacy = vi.fn((raw: RawRecord) => raw);
+    const migrate = vi.fn(steps.migrate);
+
+    migrateByVersionClass({}, DATA_MODEL_VERSION + 1, { ...steps, upgradeLegacy, migrate });
+
+    expect(upgradeLegacy).not.toHaveBeenCalled();
+    expect(migrate).not.toHaveBeenCalled();
   });
 });
 

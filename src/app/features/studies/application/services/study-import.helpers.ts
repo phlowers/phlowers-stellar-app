@@ -6,20 +6,16 @@
  */
 import { ProtoV4Parameters, ProtoV4Support } from '@shared/domain';
 import {
-  classifyDataVersion,
-  DATA_MODEL_VERSION,
-  DATA_VERSIONING_I18N_KEYS,
   isDataVersion,
   isRawRecord,
+  migrateByVersionClass,
   migrateStudyData,
-  STELLAR_STUDY_FORMAT,
-  type DataVersionClass,
-  type RawRecord
+  STELLAR_STUDY_FORMAT
 } from '@shared/domain/data-versioning';
 import { LEGACY_FILE_NOTICE_KEY, upgradeLegacyStudy } from '@shared/domain/data-versioning/legacy';
 import { normalizeImportedStudy } from '@shared/domain/data-versioning/normalize.helpers';
 import { convertStringToNumber } from '@shared/helpers/convertStringToNumber';
-import type { MigratedStudyFile, StudyImportNotice, UnwrappedStudyFile } from './study-import.interfaces';
+import type { MigratedStudyFile, UnwrappedStudyFile } from './study-import.interfaces';
 
 /**
  * Decodes a base64-encoded ISO 8859-1 string to a UTF-8 string.
@@ -111,42 +107,6 @@ export const unwrapStudyFile = (json: unknown): UnwrappedStudyFile | null => {
   return isRawRecord(study) && isDataVersion(version) ? { study, version, isEnvelope: true } : null;
 };
 
-interface MigratedRawStudy {
-  data: RawRecord;
-  notices: StudyImportNotice[];
-  dataVersion: number;
-}
-
-const migrateRawStudy = (raw: RawRecord, version: unknown, versionClass: DataVersionClass): MigratedRawStudy => {
-  if (versionClass === 'legacy') {
-    // LEGACY-FILES: remove with src/app/shared/domain/data-versioning/legacy
-    return {
-      data: upgradeLegacyStudy(raw),
-      notices: [{ severity: 'info', key: LEGACY_FILE_NOTICE_KEY }],
-      dataVersion: DATA_MODEL_VERSION
-    };
-  }
-  if (versionClass === 'newer') {
-    return {
-      data: raw,
-      notices: [
-        {
-          severity: 'warning',
-          key: DATA_VERSIONING_I18N_KEYS.newerFileWarning,
-          params: { version, maxVersion: DATA_MODEL_VERSION }
-        }
-      ],
-      dataVersion: version as number
-    };
-  }
-  const { data, noticeKeys } = migrateStudyData(raw, version as number);
-  return {
-    data,
-    notices: noticeKeys.map((key): StudyImportNotice => ({ severity: 'info', key })),
-    dataVersion: DATA_MODEL_VERSION
-  };
-};
-
 /**
  * Brings a parsed study file to the current data model.
  *
@@ -161,9 +121,13 @@ const migrateRawStudy = (raw: RawRecord, version: unknown, versionClass: DataVer
  * @param file - The unwrapped file content
  * @returns The study and the notices to show once it has been imported
  */
-export const migrateStudyFile = ({ study: raw, version, isEnvelope }: UnwrappedStudyFile): MigratedStudyFile => {
-  const versionClass = isEnvelope ? classifyDataVersion(version) : 'legacy';
-  const { data, notices, dataVersion } = migrateRawStudy(raw, version, versionClass);
+export const migrateStudyFile = ({ study: raw, version }: UnwrappedStudyFile): MigratedStudyFile => {
+  const { data, notices, dataVersion } = migrateByVersionClass(raw, version, {
+    // LEGACY-FILES: remove with src/app/shared/domain/data-versioning/legacy
+    upgradeLegacy: upgradeLegacyStudy,
+    legacyNoticeKey: LEGACY_FILE_NOTICE_KEY,
+    migrate: migrateStudyData
+  });
   const normalized = normalizeImportedStudy(data);
   return {
     study: {

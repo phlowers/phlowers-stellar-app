@@ -7,11 +7,9 @@
 import { inject, Injectable } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import {
-  classifyDataVersion,
-  DATA_MODEL_VERSION,
-  DATA_VERSIONING_I18N_KEYS,
+  isDataVersion,
+  migrateByVersionClass,
   migrateSectionData,
-  type DataVersionClass,
   type RawRecord
 } from '@shared/domain/data-versioning';
 import { LEGACY_FILE_NOTICE_KEY, upgradeLegacySection } from '@shared/domain/data-versioning/legacy';
@@ -33,7 +31,6 @@ import {
   extractStellarUuid,
   isRawSectionJson,
   isStellarEnvelopeJson,
-  isValidEnvelopeVersion,
   mapRawToSection,
   parseEnvelopeCoordinates
 } from './stellar-json.helpers';
@@ -86,7 +83,7 @@ export class StellarJsonAdapter implements SectionImportAdapter {
       return this.importEnvelope(json);
     }
     if (isRawSectionJson(json)) {
-      return this.readSection(json, undefined, 'legacy');
+      return this.readSection(json, undefined);
     }
     throw this.buildError(STELLAR_JSON_ERROR_CODES.invalidEnvelope, STELLAR_JSON_I18N_KEYS.invalidEnvelope);
   }
@@ -94,16 +91,11 @@ export class StellarJsonAdapter implements SectionImportAdapter {
   private importEnvelope(envelope: Record<string, unknown>): SectionImportPayload {
     const version = envelope['version'];
     const rawSection = envelope['section'];
-    if (
-      !isValidEnvelopeVersion(version) ||
-      typeof rawSection !== 'object' ||
-      rawSection === null ||
-      Array.isArray(rawSection)
-    ) {
+    if (!isDataVersion(version) || typeof rawSection !== 'object' || rawSection === null || Array.isArray(rawSection)) {
       throw this.buildError(STELLAR_JSON_ERROR_CODES.invalidEnvelope, STELLAR_JSON_I18N_KEYS.invalidEnvelope);
     }
 
-    const payload = this.readSection(rawSection as RawRecord, version, classifyDataVersion(version));
+    const payload = this.readSection(rawSection as RawRecord, version);
     const coordinates = parseEnvelopeCoordinates(envelope['coordinates'], payload.section.supports.length);
     if (coordinates === null) {
       throw this.buildError(STELLAR_JSON_ERROR_CODES.invalidEnvelope, STELLAR_JSON_I18N_KEYS.invalidEnvelope);
@@ -112,36 +104,18 @@ export class StellarJsonAdapter implements SectionImportAdapter {
     return coordinates ? { ...payload, coordinates } : payload;
   }
 
-  /** Brings a raw section to the current data model according to the version class of its file. */
-  private readSection(
-    raw: RawRecord,
-    version: number | undefined,
-    versionClass: DataVersionClass
-  ): SectionImportPayload {
-    if (versionClass === 'legacy') {
+  /** Brings a raw section to the current data model according to the version class of its file (`undefined`: raw `.json`). */
+  private readSection(raw: RawRecord, version: number | undefined): SectionImportPayload {
+    const { data, dataVersion, notices } = migrateByVersionClass(raw, version, {
       // LEGACY-FILES: remove with src/app/shared/domain/data-versioning/legacy
-      return this.buildPayload(upgradeLegacySection(raw), DATA_MODEL_VERSION, [
-        this.buildNotice('info', LEGACY_FILE_NOTICE_KEY)
-      ]);
-    }
-    if (versionClass === 'newer') {
-      return this.buildPayload(raw, version as number, [
-        this.buildNotice('warning', DATA_VERSIONING_I18N_KEYS.newerFileWarning, {
-          version,
-          maxVersion: DATA_MODEL_VERSION
-        })
-      ]);
-    }
-    const { data, noticeKeys } = migrateSectionData(raw, version as number);
-    return this.buildPayload(
-      data,
-      DATA_MODEL_VERSION,
-      noticeKeys.map((key) => this.buildNotice('info', key))
-    );
-  }
-
-  private buildPayload(raw: RawRecord, dataVersion: number, notices: SectionImportNotice[]): SectionImportPayload {
-    return { section: { ...mapRawToSection(raw), data_version: dataVersion }, notices };
+      upgradeLegacy: upgradeLegacySection,
+      legacyNoticeKey: LEGACY_FILE_NOTICE_KEY,
+      migrate: migrateSectionData
+    });
+    return {
+      section: { ...mapRawToSection(data), data_version: dataVersion },
+      notices: notices.map(({ severity, key, params }) => this.buildNotice(severity, key, params))
+    };
   }
 
   private buildNotice(

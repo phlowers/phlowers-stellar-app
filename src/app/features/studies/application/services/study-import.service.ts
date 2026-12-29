@@ -12,6 +12,7 @@ import { StudiesService } from '@services/studies/studies.service';
 import { CablesService } from '@shared/catalog/services/cables.service';
 import { NotificationService } from '@services/notification/notification.service';
 import { LoggerService } from '@core/services/logger/logger.service';
+import type { VersionedImportNotice } from '@shared/domain/data-versioning';
 import { ImportAdapter, UUIDCollisionResolver } from '@shared/import/domain/import-contracts';
 import { studyImportErrors, importSuccessDetail } from './study-import.errors';
 import {
@@ -23,7 +24,6 @@ import {
   migrateStudyFile,
   unwrapStudyFile
 } from './study-import.helpers';
-import type { StudyImportNotice } from './study-import.interfaces';
 
 /**
  * Service responsible for all Study import business logic.
@@ -197,7 +197,7 @@ export class StudyImportService implements ImportAdapter<Study> {
     }
   }
 
-  private showImportNotices(notices: StudyImportNotice[]): void {
+  private showImportNotices(notices: VersionedImportNotice[]): void {
     for (const { severity, key, params } of notices) {
       const message = this.translocoService.translate(key, params);
       if (severity === 'warning') {

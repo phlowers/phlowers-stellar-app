@@ -62,7 +62,7 @@ file ──► decode / parse
 
 `N` is `DATA_MODEL_VERSION`.
 
-- **Classification** (`classifyDataVersion`): a version that is not a positive integer, or lower than the baseline, is `legacy`; a version above `DATA_MODEL_VERSION` is `newer`; otherwise it is `supported`.
+- **Classification** (`classifyDataVersion`): a version that is not a positive integer, or lower than the baseline, is `legacy`; a version above `DATA_MODEL_VERSION` is `newer`; otherwise it is `supported`. `migrateByVersionClass` applies the matching branch (legacy upgrade, no migration, or migration steps), stamps the data version and returns the notices; the study import and the section adapter both use it.
 - **Malformed study envelope** (`unwrapStudyFile`): a `.clst` / `.stsd` that claims `"format": "stellar-study"` but has no `study` object, or a `version` that is not a positive integer (`isDataVersion`), is rejected (`fileParseError`) instead of being read as a legacy study: the legacy upgrade would silently remove its geolocation. Only a file **without** envelope is legacy. The `.stsec` adapter applies the same rule (`INVALID_ENVELOPE`).
 - **Migrations** (`migrateStudyData`, `migrateSectionData`): each `DataMigration` of `DATA_MIGRATIONS` with `toVersion` above the file version is applied in order. Study steps (`migrateStudy`) and section steps (`migrateSection`) are separate: a standalone `.stsec` runs the same section steps as a section inside a study.
 - **Deep defaults** (`normalizeImportedStudy`, `normalizeImportedSection`): missing fields get the defaults of `createEmptyStudy` / `createEmptySection`; nested `Charge` and `FieldMeasure` objects are completed too (`createEmptyChargeData`, `FIELD_MEASURE_INPUT_DEFAULTS`).
