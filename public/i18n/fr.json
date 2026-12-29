@@ -215,7 +215,9 @@
     "pascal-unit": "Pa",
     "degree-unit": "°",
     "speed-kmh-unit": "km/h",
-    "speed-ms-unit": "m/s"
+    "speed-ms-unit": "m/s",
+    "newer-file-warning": "Ce fichier a été créé avec une version plus récente de Stellar (version de données {{ version }}, cette application prend en charge jusqu'à la version {{ maxVersion }}). Certaines données peuvent être ignorées ou incorrectes. Mettez l'application à jour pour l'importer complètement.",
+    "legacy-file-notice": "Ce fichier a été créé avec une version plus ancienne de Stellar. Il a été converti ; les données de géolocalisation ont été supprimées et doivent être saisies ou importées de nouveau."
   },
   "auth": {
     "login-page": {

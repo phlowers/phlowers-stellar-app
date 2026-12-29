@@ -215,7 +215,9 @@
     "pascal-unit": "Pa",
     "degree-unit": "°",
     "speed-kmh-unit": "km/h",
-    "speed-ms-unit": "m/s"
+    "speed-ms-unit": "m/s",
+    "newer-file-warning": "This file was created with a newer version of Stellar (data version {{ version }}, this application supports up to {{ maxVersion }}). Some data may be ignored or incorrect. Update the application to import it fully.",
+    "legacy-file-notice": "This file was created with an older version of Stellar. It has been converted; the geolocation data was removed and must be entered or imported again."
   },
   "auth": {
     "login-page": {
