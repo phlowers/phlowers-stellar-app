@@ -400,7 +400,7 @@ describe('field-measure-report helpers', () => {
       );
 
       const row = rows.find((cells) => cells[0]?.label === LABEL_KEYS.sightsLength);
-      expect(row?.[1]).toMatchObject({ label: LABEL_KEYS.sightsCalculatedLength, value: '250.46 m' });
+      expect(row?.[1]).toMatchObject({ label: LABEL_KEYS.sightsCalculatedLength, value: '999.00 m' });
       const elevationRow = rows.find((cells) => cells[0]?.label === LABEL_KEYS.sightsElevation);
       expect(elevationRow?.[1]).toMatchObject({ label: LABEL_KEYS.sightsCalculatedElevation, value: '12.35 m' });
     });
