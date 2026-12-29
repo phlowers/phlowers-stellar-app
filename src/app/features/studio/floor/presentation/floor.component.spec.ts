@@ -206,6 +206,13 @@ describe('FloorComponent', () => {
       expect(button('delete-floor')?.disabled).toBe(false);
       expect(button('calculate-save')?.disabled).toBe(true);
     });
+
+    it('should label the calculate button with the plain "calculate" key (SIG.311)', () => {
+      fixture.detectChanges();
+
+      expect(query('calculate-save')?.textContent).toContain('common.calculate');
+      expect(query('calculate-save')?.textContent).not.toContain('save');
+    });
   });
 
   describe('setFreePositioningMode', () => {
