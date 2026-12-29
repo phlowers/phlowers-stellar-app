@@ -60,7 +60,7 @@ describe('ImportStudyComponent', () => {
         .fn()
         .mockResolvedValue({ uuid: 'test-study-uuid', title: 'Test Study' } as unknown as Study),
       deleteStudy: vi.fn().mockResolvedValue(undefined),
-      createStudy: vi.fn().mockResolvedValue('test-uuid'),
+      importStudy: vi.fn().mockResolvedValue('test-uuid'),
       getStudy: vi.fn().mockResolvedValue({ uuid: 'test-uuid' } as Study)
     } as unknown as vi.Mocked<StudiesService>;
     mockMessageService = {
@@ -1211,13 +1211,13 @@ describe('ImportStudyComponent', () => {
         description: 'Test Description'
       } as Study;
 
-      studiesServiceMock.createStudy = vi.fn().mockResolvedValue('test-uuid');
+      studiesServiceMock.importStudy = vi.fn().mockResolvedValue('test-uuid');
       studiesServiceMock.getStudy = vi.fn().mockResolvedValue(mockCreatedStudy);
 
       mockFile = new File([base64Content], 'test.clst', { type: 'application/json' });
       await component.loadAppFile(mockFile);
 
-      expect(studiesServiceMock.createStudy).toHaveBeenCalled();
+      expect(studiesServiceMock.importStudy).toHaveBeenCalled();
       expect(studiesServiceMock.getStudy).toHaveBeenCalledWith('test-uuid');
       expect(component.newStudies()).toContainEqual(mockCreatedStudy);
     });
@@ -1229,13 +1229,13 @@ describe('ImportStudyComponent', () => {
       };
       const mockCreatedStudy = { uuid: 'test-uuid', title: 'Test Study' } as Study;
 
-      studiesServiceMock.createStudy = vi.fn().mockResolvedValue('test-uuid');
+      studiesServiceMock.importStudy = vi.fn().mockResolvedValue('test-uuid');
       studiesServiceMock.getStudy = vi.fn().mockResolvedValue(mockCreatedStudy);
 
       mockFile = new File([JSON.stringify(mockStudyData, null, 2)], 'test.stsd', { type: '' });
       await component.loadAppFile(mockFile);
 
-      const importedStudy = (studiesServiceMock.createStudy as ReturnType<typeof vi.fn>).mock.calls[0][0] as Study;
+      const importedStudy = (studiesServiceMock.importStudy as ReturnType<typeof vi.fn>).mock.calls[0][0] as Study;
       expect(importedStudy.title).toBe('Test Study');
       expect(importedStudy.sections[0].supports[0].uuid).toBe('support-uuid');
       expect(component.newStudies()).toContainEqual(mockCreatedStudy);
@@ -1245,7 +1245,7 @@ describe('ImportStudyComponent', () => {
       mockFile = new File([btoa(JSON.stringify({ title: 'Test Study' }))], 'test.stsd', { type: '' });
 
       await expect(component.loadAppFile(mockFile)).rejects.toThrow('fileParseError');
-      expect(studiesServiceMock.createStudy).not.toHaveBeenCalled();
+      expect(studiesServiceMock.importStudy).not.toHaveBeenCalled();
     });
 
     it('should accept .stsd files and detect UUID collisions from plain JSON', async () => {
@@ -1274,13 +1274,13 @@ describe('ImportStudyComponent', () => {
         ]
       };
 
-      studiesServiceMock.createStudy = vi.fn().mockResolvedValue('test-uuid');
+      studiesServiceMock.importStudy = vi.fn().mockResolvedValue('test-uuid');
       studiesServiceMock.getStudy = vi.fn().mockResolvedValue({ uuid: 'test-uuid' } as Study);
 
       mockFile = new File([btoa(JSON.stringify(mockStudyData))], 'test.clst', { type: 'application/json' });
       await component.loadAppFile(mockFile);
 
-      const importedStudy = (studiesServiceMock.createStudy as ReturnType<typeof vi.fn>).mock.calls[0][0] as Study;
+      const importedStudy = (studiesServiceMock.importStudy as ReturnType<typeof vi.fn>).mock.calls[0][0] as Study;
       const importedMeasure = importedStudy.sections[0].field_measures[0];
       expect(importedMeasure.date).toBeInstanceOf(Date);
       expect(importedMeasure.date?.getTime()).toBe(measureDate.getTime());
@@ -1301,13 +1301,13 @@ describe('ImportStudyComponent', () => {
         title: 'Test Study'
       } as Study;
 
-      studiesServiceMock.createStudy = vi.fn().mockResolvedValue('test-uuid');
+      studiesServiceMock.importStudy = vi.fn().mockResolvedValue('test-uuid');
       studiesServiceMock.getStudy = vi.fn().mockResolvedValue(mockCreatedStudy);
 
       mockFile = new File([base64Content], 'test.clst', { type: 'application/json' });
       await component.loadAppFile(mockFile);
 
-      expect(studiesServiceMock.createStudy).toHaveBeenCalled();
+      expect(studiesServiceMock.importStudy).toHaveBeenCalled();
       expect(component.newStudies()).toContainEqual(mockCreatedStudy);
     });
 
@@ -1333,7 +1333,7 @@ describe('ImportStudyComponent', () => {
         life: NOTIFICATION_LIFE
       });
       expect(component.erroredFiles()).toContain(mockFile.name);
-      expect(studiesServiceMock.createStudy).not.toHaveBeenCalled();
+      expect(studiesServiceMock.importStudy).not.toHaveBeenCalled();
       expect(component.loading()).toBe(false);
     });
 
@@ -1345,13 +1345,13 @@ describe('ImportStudyComponent', () => {
 
       const base64Content = btoa(JSON.stringify(mockStudyData));
 
-      studiesServiceMock.createStudy = vi.fn().mockResolvedValue('test-uuid');
+      studiesServiceMock.importStudy = vi.fn().mockResolvedValue('test-uuid');
       studiesServiceMock.getStudy = vi.fn().mockResolvedValue(null);
 
       mockFile = new File([base64Content], 'test.clst', { type: 'application/json' });
       await component.loadAppFile(mockFile);
 
-      expect(studiesServiceMock.createStudy).toHaveBeenCalled();
+      expect(studiesServiceMock.importStudy).toHaveBeenCalled();
       expect(studiesServiceMock.getStudy).toHaveBeenCalledWith('test-uuid');
       expect(component.newStudies()).not.toContainEqual(expect.objectContaining({ uuid: 'test-uuid' }));
     });
@@ -1384,14 +1384,14 @@ describe('ImportStudyComponent', () => {
         description: 'Custom Description'
       } as Study;
 
-      studiesServiceMock.createStudy = vi.fn().mockResolvedValue('test-uuid');
+      studiesServiceMock.importStudy = vi.fn().mockResolvedValue('test-uuid');
       studiesServiceMock.getStudy = vi.fn().mockResolvedValue(mockCreatedStudy);
 
       mockFile = new File([base64Content], 'test.clst', { type: 'application/json' });
       await component.loadAppFile(mockFile);
 
-      expect(studiesServiceMock.createStudy).toHaveBeenCalled();
-      const createStudyCall = studiesServiceMock.createStudy.mock.calls[0][0] as unknown as {
+      expect(studiesServiceMock.importStudy).toHaveBeenCalled();
+      const createStudyCall = studiesServiceMock.importStudy.mock.calls[0][0] as unknown as {
         title: string;
         description: string;
         sections: {
@@ -1408,7 +1408,7 @@ describe('ImportStudyComponent', () => {
       expect(createStudyCall.sections[0].supports[0].number).toBe(5);
     });
 
-    it('should handle error during createStudy', async () => {
+    it('should handle error during importStudy', async () => {
       const mockStudyData = {
         title: 'Test Study',
         description: 'Test Description'
@@ -1424,7 +1424,7 @@ describe('ImportStudyComponent', () => {
       } as unknown as Event;
 
       const mockMessageService = TestBed.inject(MessageService);
-      studiesServiceMock.createStudy = vi.fn().mockRejectedValue(new Error('Database error'));
+      studiesServiceMock.importStudy = vi.fn().mockRejectedValue(new Error('Database error'));
 
       component.loadFiles(mockEvent);
 
@@ -1492,13 +1492,13 @@ describe('ImportStudyComponent', () => {
         saved: true
       } as Study;
 
-      studiesServiceMock.createStudy = vi.fn().mockResolvedValue(newUuid);
+      studiesServiceMock.importStudy = vi.fn().mockResolvedValue(newUuid);
       studiesServiceMock.getStudy = vi.fn().mockResolvedValue(createdStudy);
 
       mockFile = new File([base64Content], 'test.clst', { type: 'application/json' });
       await component.loadAppFile(mockFile);
 
-      expect(studiesServiceMock.createStudy).toHaveBeenCalled();
+      expect(studiesServiceMock.importStudy).toHaveBeenCalled();
       expect(studiesServiceMock.getStudy).toHaveBeenCalledWith(newUuid);
       expect(component.newStudies().length).toBe(1);
       expect(component.newStudies()[0].uuid).toBe(newUuid);
@@ -1536,8 +1536,7 @@ describe('ImportStudyComponent', () => {
         .fn()
         .mockResolvedValueOnce(existingStudy) // For promptIfStudyAlreadyExists
         .mockResolvedValueOnce(createdStudy); // For final getStudy
-      studiesServiceMock.deleteStudy = vi.fn().mockResolvedValue(undefined);
-      studiesServiceMock.createStudy = vi.fn().mockResolvedValue(newUuid);
+      studiesServiceMock.importStudy = vi.fn().mockResolvedValue(newUuid);
 
       // Mock confirmation service to accept
       mockConfirmationService.confirm = vi
@@ -1552,8 +1551,10 @@ describe('ImportStudyComponent', () => {
       await component.loadAppFile(mockFile);
 
       expect(studiesServiceMock.getStudy).toHaveBeenCalledWith(existingUuid);
-      expect(studiesServiceMock.deleteStudy).toHaveBeenCalledWith(existingUuid);
-      expect(studiesServiceMock.createStudy).toHaveBeenCalled();
+      expect(studiesServiceMock.deleteStudy).not.toHaveBeenCalled();
+      expect(studiesServiceMock.importStudy).toHaveBeenCalledWith(expect.objectContaining({ uuid: existingUuid }), {
+        replace: true
+      });
       expect(component.newStudies().length).toBe(1);
     });
 
@@ -1571,7 +1572,7 @@ describe('ImportStudyComponent', () => {
       } as unknown as Study;
 
       studiesServiceMock.getStudy = vi.fn().mockResolvedValue(existingStudy);
-      studiesServiceMock.createStudy = vi.fn();
+      studiesServiceMock.importStudy = vi.fn();
 
       // Mock confirmation service to reject
       mockConfirmationService.confirm = vi
@@ -1586,7 +1587,7 @@ describe('ImportStudyComponent', () => {
       await component.loadAppFile(mockFile);
 
       expect(studiesServiceMock.getStudy).toHaveBeenCalledWith(existingUuid);
-      expect(studiesServiceMock.createStudy).not.toHaveBeenCalled();
+      expect(studiesServiceMock.importStudy).not.toHaveBeenCalled();
       expect(component.newStudies().length).toBe(0);
     });
 
@@ -1608,13 +1609,13 @@ describe('ImportStudyComponent', () => {
         saved: true
       } as unknown as Study;
 
-      studiesServiceMock.createStudy = vi.fn().mockResolvedValue(newUuid);
+      studiesServiceMock.importStudy = vi.fn().mockResolvedValue(newUuid);
       studiesServiceMock.getStudy = vi.fn().mockResolvedValue(createdStudy);
 
       mockFile = new File([base64Content], 'test.clst', { type: 'application/json' });
       await component.loadAppFile(mockFile);
 
-      expect(studiesServiceMock.createStudy).toHaveBeenCalled();
+      expect(studiesServiceMock.importStudy).toHaveBeenCalled();
       expect(component.newStudies().length).toBe(1);
     });
 
@@ -1623,7 +1624,7 @@ describe('ImportStudyComponent', () => {
 
       mockFile = new File([invalidBase64], 'test.clst', { type: 'application/json' });
       await expect(component.loadAppFile(mockFile)).rejects.toMatchObject({ message: 'fileParseError' });
-      expect(studiesServiceMock.createStudy).not.toHaveBeenCalled();
+      expect(studiesServiceMock.importStudy).not.toHaveBeenCalled();
       expect(component.newStudies().length).toBe(0);
     });
 
@@ -1632,7 +1633,7 @@ describe('ImportStudyComponent', () => {
 
       mockFile = new File([invalidBase64], 'test.clst', { type: 'application/json' });
       await expect(component.loadAppFile(mockFile)).rejects.toMatchObject({ message: 'fileDecodeError' });
-      expect(studiesServiceMock.createStudy).not.toHaveBeenCalled();
+      expect(studiesServiceMock.importStudy).not.toHaveBeenCalled();
     });
 
     it('should handle missing study after creation', async () => {
@@ -1640,13 +1641,13 @@ describe('ImportStudyComponent', () => {
       const base64Content = encodeStudyToBase64(studyData);
       const newUuid = 'new-study-uuid';
 
-      studiesServiceMock.createStudy = vi.fn().mockResolvedValue(newUuid);
+      studiesServiceMock.importStudy = vi.fn().mockResolvedValue(newUuid);
       studiesServiceMock.getStudy = vi.fn().mockResolvedValue(null);
 
       mockFile = new File([base64Content], 'test.clst', { type: 'application/json' });
       await component.loadAppFile(mockFile);
 
-      expect(studiesServiceMock.createStudy).toHaveBeenCalled();
+      expect(studiesServiceMock.importStudy).toHaveBeenCalled();
       expect(studiesServiceMock.getStudy).toHaveBeenCalledWith(newUuid);
       expect(component.newStudies().length).toBe(0);
     });
@@ -1661,7 +1662,7 @@ describe('ImportStudyComponent', () => {
     it('should throw fileParseError when decoded content is not valid JSON', async () => {
       mockFile = new File([btoa('this is not json')], 'test.clst', { type: 'application/json' });
       await expect(component.loadAppFile(mockFile)).rejects.toMatchObject({ message: 'fileParseError' });
-      expect(studiesServiceMock.createStudy).not.toHaveBeenCalled();
+      expect(studiesServiceMock.importStudy).not.toHaveBeenCalled();
     });
 
     it('should properly merge sections and supports with empty defaults', async () => {
@@ -1701,14 +1702,14 @@ describe('ImportStudyComponent', () => {
         saved: true
       } as unknown as Study;
 
-      studiesServiceMock.createStudy = vi.fn().mockResolvedValue(newUuid);
+      studiesServiceMock.importStudy = vi.fn().mockResolvedValue(newUuid);
       studiesServiceMock.getStudy = vi.fn().mockResolvedValue(createdStudy);
 
       mockFile = new File([base64Content], 'test.clst', { type: 'application/json' });
       await component.loadAppFile(mockFile);
 
-      expect(studiesServiceMock.createStudy).toHaveBeenCalled();
-      const createStudyCall = studiesServiceMock.createStudy.mock.calls[0][0] as Record<string, unknown> & {
+      expect(studiesServiceMock.importStudy).toHaveBeenCalled();
+      const createStudyCall = studiesServiceMock.importStudy.mock.calls[0][0] as Record<string, unknown> & {
         sections: { supports: unknown[] }[];
       };
       expect(createStudyCall.sections).toBeDefined();

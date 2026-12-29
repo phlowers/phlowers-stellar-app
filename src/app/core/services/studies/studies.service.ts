@@ -7,7 +7,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { LoggerService } from '@core/services/logger/logger.service';
-import { ProtoV4Parameters, ProtoV4Support, Support, InitialCondition } from '@shared/domain';
+import { ProtoV4Parameters, ProtoV4Support, Study, Support, InitialCondition } from '@shared/domain';
 import { StudyEntity } from '@infrastructure/database';
 import { v4 as uuidv4 } from 'uuid';
 import { StorageService } from '@services/storage/storage.service';
@@ -83,6 +83,22 @@ export class StudiesService {
     return user?.email ?? '';
   }
 
+  /** Shared by `createStudy` and `importStudy`: the entity written for a study that is new to this device. */
+  private buildNewStudyEntity<T extends Pick<StudyEntity, 'author_email'>>(
+    study: T,
+    uuid: string,
+    userEmail: string
+  ): T & Pick<StudyEntity, 'uuid' | 'created_at_offline' | 'updated_at_offline' | 'saved'> {
+    return {
+      ...study,
+      author_email: study.author_email || userEmail,
+      uuid,
+      created_at_offline: nowRfc9557(),
+      updated_at_offline: nowRfc9557(),
+      saved: false
+    };
+  }
+
   /**
    * Create a new study
    * @param study The study to create
@@ -93,14 +109,30 @@ export class StudiesService {
   ): Promise<string> {
     const uuid = newUuid || uuidv4();
     const userEmail = await this.getUserEmail();
-    await this.db?.studies.add({
-      ...study,
-      author_email: study.author_email || userEmail,
-      uuid,
-      created_at_offline: nowRfc9557(),
-      updated_at_offline: nowRfc9557(),
-      saved: false
-    });
+    await this.db?.studies.add(this.buildNewStudyEntity(study, uuid, userEmail));
+    await this.refreshStudies();
+    return uuid;
+  }
+
+  /**
+   * Persist an imported study (`.clst` / `.stsd`) with a single Dexie write, so a failed replacement can never leave
+   * the user without the study it was meant to replace.
+   * The entity is built like in `createStudy` (author fallback, fresh offline timestamps, `saved: false`) and every
+   * other field, `data_version` included, is kept as imported.
+   * @param study The imported study; a blank `uuid` gets a new one
+   * @param options.replace `true` overwrites the stored study sharing the same uuid (one `put`), `false` inserts a
+   *   new one (one `add`, rejected by Dexie if the uuid already exists)
+   * @returns The uuid of the persisted study
+   */
+  async importStudy(study: Study, options: { replace: boolean }): Promise<string> {
+    const uuid = study.uuid?.trim() || uuidv4();
+    const userEmail = await this.getUserEmail();
+    const entity = this.buildNewStudyEntity(study, uuid, userEmail);
+    if (options.replace) {
+      await this.db?.studies.put(entity);
+    } else {
+      await this.db?.studies.add(entity);
+    }
     await this.refreshStudies();
     return uuid;
   }

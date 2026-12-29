@@ -209,49 +209,26 @@ export class StudyImportService implements ImportAdapter<Study> {
 
   /**
    * Handles UUID collision detection and persistence for a CLST-imported study.
+   * Replacing an existing study is a single write (`StudiesService.importStudy` with `replace: true`): on failure
+   * the stored study is untouched, so nothing has to be restored.
    *
    * @returns The created `Study`, or `null` if the user rejected the collision prompt.
    */
   private async persistAppStudy(study: Study, collisionResolver: UUIDCollisionResolver): Promise<Study | null> {
-    const hasValidUuid = study.uuid && study.uuid.trim() !== '';
-
-    if (hasValidUuid) {
-      const existingStudy = await this.studiesService.getStudy(study.uuid);
-      if (existingStudy) {
-        const shouldReplace = await collisionResolver(study.uuid, existingStudy.title);
-        if (!shouldReplace) {
-          return null;
-        }
-        await this.studiesService.deleteStudy(study.uuid);
-        try {
-          const uuid = await this.studiesService.createStudy(study, study.uuid);
-          const createdStudy = await this.studiesService.getStudy(uuid);
-          if (!createdStudy) {
-            await this.studiesService.createStudy(existingStudy, existingStudy.uuid).catch((restoreError: unknown) => {
-              this.logger.error('Failed to restore study after failed replacement', restoreError);
-            });
-            return null;
-          }
-          this.notificationService.success(this.translocoService.translate(importSuccessDetail));
-          return createdStudy;
-        } catch (error: unknown) {
-          await this.studiesService.createStudy(existingStudy, existingStudy.uuid).catch((restoreError: unknown) => {
-            this.logger.error('Failed to restore study after failed replacement', restoreError);
-          });
-          throw error;
-        }
-      }
+    const uuid = study.uuid?.trim() ?? '';
+    const existingStudy = uuid ? await this.studiesService.getStudy(uuid) : undefined;
+    if (existingStudy && !(await collisionResolver(uuid, existingStudy.title))) {
+      return null;
     }
 
-    const uuid = await this.studiesService.createStudy(study, hasValidUuid ? study.uuid : undefined);
-    const createdStudy = await this.studiesService.getStudy(uuid);
-
-    if (!createdStudy) {
+    const importedUuid = await this.studiesService.importStudy(study, { replace: !!existingStudy });
+    const importedStudy = await this.studiesService.getStudy(importedUuid);
+    if (!importedStudy) {
       return null;
     }
 
     this.notificationService.success(this.translocoService.translate(importSuccessDetail));
-    return createdStudy;
+    return importedStudy;
   }
 
   private async processAppFileContent(
