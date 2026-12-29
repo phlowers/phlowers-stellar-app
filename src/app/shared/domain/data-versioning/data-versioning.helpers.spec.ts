@@ -22,6 +22,7 @@ import {
   resolveExportVersion
 } from './data-versioning.helpers';
 import type { DataMigration, RawRecord } from './data-versioning.interfaces';
+import { FIXTURES_BY_VERSION } from './fixtures';
 
 const addMarker =
   (key: string) =>
@@ -71,6 +72,32 @@ describe('DATA_MIGRATIONS', () => {
     );
     expect(DATA_MIGRATIONS.map((migration) => migration.toVersion)).toEqual(expected);
   });
+
+  it('has a fixture for every version from the baseline to DATA_MODEL_VERSION', () => {
+    const expected = Array.from(
+      { length: DATA_MODEL_VERSION - BASELINE_DATA_MODEL_VERSION + 1 },
+      (_, index) => BASELINE_DATA_MODEL_VERSION + index
+    );
+    expect(Object.keys(FIXTURES_BY_VERSION).map(Number)).toEqual(expected);
+  });
+
+  it.each(Object.entries(FIXTURES_BY_VERSION))(
+    'migrates the version %s fixtures to the current model without losing data',
+    (version, { studyFile, sectionFile }) => {
+      const study = studyFile['study'] as RawRecord;
+      const section = sectionFile['section'] as RawRecord;
+
+      const migratedStudy = migrateStudyData(study, Number(version)).data;
+      const migratedSection = migrateSectionData(section, Number(version)).data;
+
+      expect(Number(version)).toBeLessThanOrEqual(DATA_MODEL_VERSION);
+      expect(migratedStudy['uuid']).toBe(study['uuid']);
+      expect((migratedStudy['sections'] as RawRecord[]).map((rawSection) => rawSection['uuid'])).toEqual([
+        section['uuid']
+      ]);
+      expect(migratedSection['uuid']).toBe(section['uuid']);
+    }
+  );
 });
 
 describe('migrateSectionData', () => {

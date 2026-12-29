@@ -1,0 +1,47 @@
+{
+  "uuid": "fixture-section-v2-0000-0000-000000000001",
+  "name": "Fixture section v2",
+  "type": "phase",
+  "cables_amount": 1,
+  "cable_name": "FIXTURE-CABLE",
+  "lit_idr": "FIXTURE-LIT",
+  "link_idr": "FIXTURE-LINK",
+  "cm_designation": "Fixture maintenance center",
+  "start_azimuth": 45,
+  "supports": [
+    {
+      "uuid": "fixture-support-v2-0000-0000-000000000001",
+      "number": "1",
+      "spanLength": 120,
+      "spanAngle": 0,
+      "footLatitude": 100.5,
+      "footLongitude": 200.5,
+      "spanAzimut": 45
+    },
+    {
+      "uuid": "fixture-support-v2-0000-0000-000000000002",
+      "number": "2",
+      "spanLength": null,
+      "spanAngle": null,
+      "footLatitude": 100.6,
+      "footLongitude": 200.6,
+      "spanAzimut": 46
+    }
+  ],
+  "charges": [
+    {
+      "uuid": "fixture-charge-v2-0000-0000-000000000001",
+      "name": "Fixture charge",
+      "data": { "spanLoads": [], "cableModifParams": [], "supportManipParams": [], "spanManipParams": [] }
+    }
+  ],
+  "field_measures": [
+    {
+      "uuid": "fixture-measure-v2-0000-0000-000000000001",
+      "date": "2026-07-14T10:30:00.000+02:00[Europe/Paris]",
+      "time": "2026-07-14T10:30:00.000+02:00[Europe/Paris]",
+      "season": "summer"
+    }
+  ],
+  "data_version": 2
+}
