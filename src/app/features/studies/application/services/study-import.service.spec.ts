@@ -7,6 +7,7 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { Study } from '@shared/domain';
+import { initialFieldMeasureOutputs } from '@shared/domain/helpers/field-measure.constantes';
 import { StudiesService } from '@core/services/studies/studies.service';
 import { NotificationService } from '@core/services/notification/notification.service';
 import { CablesService } from '@shared/catalog/services/cables.service';
@@ -196,6 +197,33 @@ describe('StudyImportService', () => {
       const [measure] = study.sections[0].field_measures;
       expect(measure.date?.toISOString()).toBe('2025-06-01T00:00:00.000Z');
       expect(measure.time?.toISOString()).toBe('2025-06-01T10:00:00.000Z');
+    });
+  });
+
+  describe('deep defaults', () => {
+    it('should complete the nested charges and field measures of an older section', async () => {
+      const section = {
+        ...CURRENT_SECTION,
+        charges: [{ uuid: 'charge-1', name: 'Charge', data: { climate: { windPressure: 480 } } }],
+        field_measures: [{ uuid: 'measure-1', date: '2025-06-01T00:00:00.000Z', season: 'summer' }]
+      };
+
+      const study = await importStudy([section]);
+
+      const [charge] = study.sections[0].charges;
+      expect(charge.data.spanLoads).toEqual([]);
+      expect(charge.data.supportManipParams).toEqual([]);
+      expect(charge.data.climate.windPressure).toBe(480);
+      expect(charge.data.climate.cableTemperature).toBe(15);
+      const [measure] = study.sections[0].field_measures;
+      expect(measure.outputs).toEqual(initialFieldMeasureOutputs);
+      expect(measure.windSpeedUnit).toBe('kmh');
+    });
+
+    it('should trim the uuid of an imported section', async () => {
+      const study = await importStudy([{ ...CURRENT_SECTION, uuid: '  padded-uuid  ' }]);
+
+      expect(study.sections[0].uuid).toBe('padded-uuid');
     });
   });
 });

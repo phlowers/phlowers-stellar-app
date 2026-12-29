@@ -74,9 +74,6 @@ export const SKY_COVER_OPTION_SOURCES: SkyCoverOptionSource[] = [
 /** Min/max bounds for the transit input (in Amperes). */
 export const TRANSIT_BOUNDS = { min: 0, max: 4000 };
 
-/** Min/max bounds and default for the measured solar beam input (in W/m²). Decimals are not allowed. */
-export const MEASURED_SOLAR_FLUX_BOUNDS = { min: 0, max: 2000, default: 0 };
-
 /** Default left support option keys for field measuring. */
 export const LEFT_SUPPORT_OPTION_KEYS: TranslatableSelectOption[] = [
   { labelKey: 'field-measuring.shared.left-support.support-1', value: 'support1' },

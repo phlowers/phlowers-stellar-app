@@ -9,7 +9,7 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { FieldMeasure } from '@features/studio/field-measuring/domain/types';
 import { clearAutoParameter15C } from '@features/studio/field-measuring/presentation/helpers';
 import { Task, TaskInputs } from '@services/worker_python/tasks/types';
-import { TANGENT_AIMING_CALCULATION_TYPE } from '@features/studio/field-measuring/presentation/components/calculus-setting/tangent-aiming-common/tangent-aiming-common.constantes';
+import { TANGENT_AIMING_CALCULATION_TYPE } from '@shared/domain/helpers/field-measure.constantes';
 import {
   createNumberControl,
   syncDisplayedControls,

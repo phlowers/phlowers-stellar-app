@@ -15,7 +15,7 @@ The temperature calculation feature is implemented in:
 
 - `src/app/features/studio/field-measuring/presentation/components/temperature-calculation/temperature-calculation.component.ts`
 - `src/app/features/studio/field-measuring/presentation/components/temperature-calculation/temperature-calculation.component.html`
-- `src/app/features/studio/field-measuring/presentation/constants.ts` (bounds and options)
+- `src/app/features/studio/field-measuring/presentation/constants.ts` (bounds and options; `MEASURED_SOLAR_FLUX_BOUNDS` lives in `src/app/shared/domain/helpers/field-measure.constantes.ts`)
 - `src/app/features/studio/field-measuring/presentation/helpers.ts` (utility functions)
 - `src/app/shared/domain/models/field-measure.model.ts` (FieldMeasure and TemperatureCalculationResult types)
 
@@ -261,7 +261,7 @@ isFormValid = computed(() => {
 **Measured solar flux (W/m²):**  
 - Min: 0 W/m²  
 - Max: 2000 W/m²  
-- Validation constant: `MEASURED_SOLAR_FLUX_BOUNDS = { min: 0, max: 2000 }`
+- Validation constant: `MEASURED_SOLAR_FLUX_BOUNDS = { min: 0, max: 2000 }` (`src/app/shared/domain/helpers/field-measure.constantes.ts`)
 - Error message displayed on field if out of bounds
 
 ### User-Facing Error Messages
