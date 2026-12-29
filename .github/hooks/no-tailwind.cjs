@@ -2,13 +2,18 @@
  * PreToolUse hook: refuses edits that ADD Tailwind utility classes to an HTML template.
  * Rule: .github/copilot-instructions.md ("Styling") and .github/instructions/scss.instructions.md.
  *
- * - Only classes added by the edit are checked: those already present in the replaced text (`old_str`, or the `-` lines
- *   of an `apply_patch`) stay untouched.
+ * - Only classes added by the edit are checked: a class is reported when the edit makes it appear more often than
+ *   before. For an edit on an existing file, "before" and "after" are the whole file with and without the edit, so a
+ *   fragment edit (e.g. `old_str` = `my-block`, `new_str` = `my-block gap-2`) is judged in its real `class="..."`
+ *   attribute. For an `apply_patch` (file content unavailable), the `-` lines are compared with the `+` lines.
+ * - Variants (`md:`, `hover:`, `[&>*]:`) are split outside brackets and parentheses only, so a colon inside an
+ *   arbitrary value (`w-[length:10px]`) or an arbitrary property (`[grid-area:c]`) is handled correctly.
  * - Not blocked: PrimeNG `styleClass`, the typography utilities `text-<xl|l|m|s|xs>-<400|600>` and `heading-*`,
  *   and `sr-only`.
  * - Fail-open: any unexpected error lets the tool call through (a crashing command hook would deny every edit).
  */
 const fs = require('node:fs');
+const path = require('node:path');
 
 const HTML_FILE = /\.html$/i;
 
@@ -43,24 +48,39 @@ const TAILWIND_PATTERNS = [
   /^float-(?:left|right|none|start|end)$/,
   /^clear-(?:left|right|both|none|start|end)$/,
   /^resize(?:-(?:none|x|y))?$/,
-  /^[a-z-]+-\[.+\]$/
+  // Arbitrary value (`w-[10px]`, `bg-[color:var(--x)]`, `w-(length:--x)`) and arbitrary property (`[grid-area:c]`)
+  /^[a-z-]+-(?:\[.+\]|\(.+\))$/,
+  /^\[[a-z-]+:.+\]$/i
 ];
 
 const ALLOWED_TYPOGRAPHY = /^(?:text-(?:xl|l|m|s|xs)-(?:400|600)|heading-[\w-]+)$/;
 
+/** Utility of a class token: what follows the last variant separator (`:`) found outside `[]` and `()`. */
+function stripVariants(token) {
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < token.length; i++) {
+    const char = token[i];
+    if (char === '[' || char === '(') depth++;
+    else if (char === ']' || char === ')') depth = Math.max(0, depth - 1);
+    else if (char === ':' && depth === 0) start = i + 1;
+  }
+  return token.slice(start);
+}
+
 /** True when the class (variants like `md:` or `hover:` allowed) is a Tailwind utility. */
 function isTailwindClass(token) {
-  const base = token.split(':').pop().replace(/^!/, '').replace(/^-/, '');
+  const base = stripVariants(token).replace(/^!/, '').replace(/!$/, '').replace(/^-/, '');
   if (!base || ALLOWED_TYPOGRAPHY.test(base)) return false;
   return TAILWIND_PATTERNS.some((pattern) => pattern.test(base));
 }
 
-/** Classes written in `class="..."`, `[class]="..."` / `[ngClass]="..."` (quoted strings) and `[class.name]`. */
+/** Occurrences of each class written in `class="..."`, `[class]="..."` / `[ngClass]="..."` (quoted strings) and `[class.name]`. */
 function extractClasses(text) {
-  const classes = new Set();
+  const classes = new Map();
   const add = (value) => {
     for (const token of value.replaceAll(/\{\{.*?\}\}/g, ' ').split(/\s+/)) {
-      if (token) classes.add(token);
+      if (token) classes.set(token, (classes.get(token) ?? 0) + 1);
     }
   };
   for (const match of text.matchAll(/(?<![\w-])class\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
@@ -116,25 +136,46 @@ function collectEdits(toolInput) {
   const patch = Object.values(input).find((value) => typeof value === 'string' && value.includes(PATCH_MARKER));
   if (patch) return editsByPatchFile(patch);
 
-  const path = input.path ?? input.filePath ?? input.file_path;
-  if (typeof path !== 'string') return [];
-  let added = '';
-  let removed = '';
+  const filePath = input.path ?? input.filePath ?? input.file_path;
+  if (typeof filePath !== 'string') return [];
+  const removed = [];
+  const added = [];
   for (const [key, value] of Object.entries(input)) {
     if (typeof value !== 'string' || /^(?:path|filePath|file_path)$/.test(key)) continue;
-    if (/^old/i.test(key)) removed += `\n${value}`;
-    else added += `\n${value}`;
+    (/^old/i.test(key) ? removed : added).push(value);
   }
-  return [{ path, added, removed }];
+  return [{ path: filePath, added: added.join('\n'), removed: removed.join('\n'), fromFile: true }];
 }
 
-function findAddedTailwind(edits) {
+/** Current content of the file, or null when it does not exist or cannot be read (creation, unexpected error). */
+function readFileOrNull(filePath, cwd) {
+  try {
+    return fs.readFileSync(path.resolve(cwd, filePath), 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Texts to compare for an edit: `[before, after]`. When the target file is readable, they are the whole file without
+ * and with the edit, so that a class-value fragment is judged in its complete attribute. Otherwise they are the
+ * removed and the written text.
+ */
+function beforeAndAfter({ path: filePath, added, removed, fromFile }, cwd) {
+  const content = fromFile ? readFileOrNull(filePath, cwd) : null;
+  if (content === null) return [removed, added];
+  if (!removed) return [content, added];
+  return content.includes(removed) ? [content, content.replace(removed, () => added)] : [removed, added];
+}
+
+function findAddedTailwind(edits, cwd) {
   const found = [];
-  for (const { path, added, removed } of edits) {
-    if (!HTML_FILE.test(path)) continue;
-    const existing = extractClasses(removed);
-    for (const token of extractClasses(added)) {
-      if (!existing.has(token) && isTailwindClass(token)) found.push({ path, token });
+  for (const edit of edits) {
+    if (!HTML_FILE.test(edit.path)) continue;
+    const [before, after] = beforeAndAfter(edit, cwd);
+    const existing = extractClasses(before);
+    for (const [token, count] of extractClasses(after)) {
+      if (count > (existing.get(token) ?? 0) && isTailwindClass(token)) found.push({ path: edit.path, token });
     }
   }
   return found;
@@ -162,7 +203,7 @@ function deny(found) {
 
 try {
   const event = JSON.parse(fs.readFileSync(0, 'utf8'));
-  const found = findAddedTailwind(collectEdits(event.tool_input ?? event.toolArgs));
+  const found = findAddedTailwind(collectEdits(event.tool_input ?? event.toolArgs), event.cwd ?? process.cwd());
   if (found.length > 0) deny(found);
   else process.stdout.write('{}');
 } catch {
