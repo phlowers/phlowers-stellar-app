@@ -6,12 +6,16 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createEmptySection } from '@shared/domain/helpers/sections.helpers';
 import { createEmptyStudy } from '@shared/domain/helpers/study.helpers';
 import { DATA_MIGRATIONS } from './data-migrations.constantes';
 import { BASELINE_DATA_MODEL_VERSION, DATA_MODEL_VERSION } from './data-versioning.constantes';
 import {
   classifyDataVersion,
+  isDataVersion,
+  isRawRecord,
   mapRawCharges,
   mapRawFieldMeasures,
   mapRawSections,
@@ -64,6 +68,26 @@ describe('classifyDataVersion', () => {
   });
 });
 
+describe('isRawRecord', () => {
+  it('accepts plain objects only', () => {
+    expect(isRawRecord({})).toBe(true);
+    expect(isRawRecord({ uuid: 'a' })).toBe(true);
+    for (const value of [null, undefined, 42, 'section', []]) {
+      expect(isRawRecord(value)).toBe(false);
+    }
+  });
+});
+
+describe('isDataVersion', () => {
+  it('accepts positive integers only', () => {
+    expect(isDataVersion(1)).toBe(true);
+    expect(isDataVersion(DATA_MODEL_VERSION + 1)).toBe(true);
+    for (const value of [0, -1, 1.5, '2', null, undefined, true, Number.NaN]) {
+      expect(isDataVersion(value)).toBe(false);
+    }
+  });
+});
+
 describe('DATA_MIGRATIONS', () => {
   it('covers every version after the baseline up to DATA_MODEL_VERSION exactly once, in order', () => {
     const expected = Array.from(
@@ -79,6 +103,20 @@ describe('DATA_MIGRATIONS', () => {
       (_, index) => BASELINE_DATA_MODEL_VERSION + index
     );
     expect(Object.keys(FIXTURES_BY_VERSION).map(Number)).toEqual(expected);
+  });
+
+  it('is applied to the stored studies by a Dexie upgrade as soon as the data model leaves the baseline', () => {
+    // Stored studies would otherwise be exported with the new version without having been migrated.
+    const dexieVersions = readFileSync(
+      resolve(process.cwd(), 'src/app/infrastructure/database/app-database.versions.ts'),
+      'utf8'
+    );
+
+    if (DATA_MODEL_VERSION > BASELINE_DATA_MODEL_VERSION) {
+      expect(dexieVersions).toContain('migrateStoredStudy');
+    } else {
+      expect(DATA_MIGRATIONS).toEqual([]);
+    }
   });
 
   it.each(Object.entries(FIXTURES_BY_VERSION))(

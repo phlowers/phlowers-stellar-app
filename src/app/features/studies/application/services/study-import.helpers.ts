@@ -9,6 +9,8 @@ import {
   classifyDataVersion,
   DATA_MODEL_VERSION,
   DATA_VERSIONING_I18N_KEYS,
+  isDataVersion,
+  isRawRecord,
   migrateStudyData,
   STELLAR_STUDY_FORMAT,
   type DataVersionClass,
@@ -79,13 +81,6 @@ export const formatProtoV4Parameters = (rawParameters: string[], fileName: strin
 };
 
 /**
- * Returns `true` when a parsed JSON value is an object (not `null`, not an array).
- * @param value - Any value coming from a parsed file
- */
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/**
  * Returns `true` if the filename is a plain-JSON `.stsd` study export.
  * @param fileName - The file name to check
  */
@@ -103,14 +98,17 @@ export const isAppStudyFile = (fileName: string): boolean =>
  *
  * @param json - Parsed content of a `.clst` / `.stsd` file
  * @returns The raw study and the envelope version; a file without envelope (written before study files were
- *   versioned) is returned whole with `isEnvelope: false`. `null` when the JSON is not an object.
+ *   versioned) is returned whole with `isEnvelope: false`. `null` when the JSON is not an object or when it claims
+ *   to be a study envelope but is malformed (no `study` object, or a version that is not a positive integer): such a
+ *   file is rejected instead of being read as a legacy study, which would silently drop its geolocation.
  */
 export const unwrapStudyFile = (json: unknown): UnwrappedStudyFile | null => {
-  if (!isRecord(json)) return null;
-  if (json['format'] === STELLAR_STUDY_FORMAT && isRecord(json['study'])) {
-    return { study: json['study'], version: json['version'], isEnvelope: true };
+  if (!isRawRecord(json)) return null;
+  if (json['format'] !== STELLAR_STUDY_FORMAT) {
+    return { study: json, version: undefined, isEnvelope: false };
   }
-  return { study: json, version: undefined, isEnvelope: false };
+  const { study, version } = json;
+  return isRawRecord(study) && isDataVersion(version) ? { study, version, isEnvelope: true } : null;
 };
 
 interface MigratedRawStudy {

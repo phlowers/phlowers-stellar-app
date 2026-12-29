@@ -63,6 +63,7 @@ fichier ──► décodage / parse
 `N` est `DATA_MODEL_VERSION`.
 
 - **Classification** (`classifyDataVersion`) : une version qui n'est pas un entier positif, ou inférieure à la baseline, est `legacy` ; une version supérieure à `DATA_MODEL_VERSION` est `newer` ; sinon elle est `supported`.
+- **Enveloppe d'étude mal formée** (`unwrapStudyFile`) : un `.clst` / `.stsd` qui déclare `"format": "stellar-study"` mais n'a pas d'objet `study`, ou dont la `version` n'est pas un entier positif (`isDataVersion`), est rejeté (`fileParseError`) au lieu d'être lu comme une étude legacy : la mise à niveau legacy supprimerait silencieusement sa géolocalisation. Seul un fichier **sans** enveloppe est legacy. L'adaptateur `.stsec` applique la même règle (`INVALID_ENVELOPE`).
 - **Migrations** (`migrateStudyData`, `migrateSectionData`) : chaque `DataMigration` de `DATA_MIGRATIONS` dont le `toVersion` dépasse la version du fichier est appliquée dans l'ordre. Les étapes d'étude (`migrateStudy`) et de canton (`migrateSection`) sont séparées : un `.stsec` seul exécute les mêmes étapes de canton qu'un canton dans une étude.
 - **Défauts profonds** (`normalizeImportedStudy`, `normalizeImportedSection`) : les champs manquants reçoivent les défauts de `createEmptyStudy` / `createEmptySection` ; les objets imbriqués `Charge` et `FieldMeasure` sont aussi complétés (`createEmptyChargeData`, `FIELD_MEASURE_INPUT_DEFAULTS`).
 - **Persistance atomique** : `StudiesService.importStudy` écrit l'étude avec un unique `put` (remplacement en cas de collision d'UUID) ou `add` : un échec ne laisse jamais l'utilisateur sans l'étude remplacée.
@@ -92,7 +93,7 @@ Un fichier dont la version dépasse `DATA_MODEL_VERSION` est importé **sans mig
 3. Si oui :
    - incrémenter `DATA_MODEL_VERSION` ;
    - ajouter une `DataMigration` (`toVersion` = la nouvelle version) à `DATA_MIGRATIONS` dans `data-migrations.constantes.ts`. C'est une fonction **pure et idempotente** du JSON brut (`Record<string, unknown>`, jamais le modèle typé) : ne déplacer ou convertir une valeur que si sa clé source est présente (`renameKey`, `mapRawSections`, `mapRawCharges`, `mapRawFieldMeasures` aident) ;
-   - ajouter une fixture pour la nouvelle version dans `src/app/shared/domain/data-versioning/fixtures/` et l'enregistrer dans `FIXTURES_BY_VERSION`, avec la sortie migrée attendue. Un test garde échoue si une migration ou une fixture manque pour une version ;
+   - ajouter une fixture pour la nouvelle version dans `src/app/shared/domain/data-versioning/fixtures/` et l'enregistrer dans `FIXTURES_BY_VERSION`, avec la sortie migrée attendue. Un test garde échoue si une migration ou une fixture manque pour une version, ou si `DATA_MODEL_VERSION` dépasse la baseline alors que `app-database.versions.ts` n'appelle jamais `migrateStoredStudy` ;
    - ajouter `db.version(N).upgrade(tx => … migrateStoredStudy …)` pour migrer les données stockées avec les mêmes étapes. Un bump de version Dexie est irréversible pour les données locales des utilisateurs et nécessite une approbation explicite (voir `dexie.instructions.md`).
 4. Le `noticeKey` optionnel d'une `DataMigration` est affiché à l'utilisateur quand l'étape a été appliquée à un fichier importé.
 

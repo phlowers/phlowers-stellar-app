@@ -11,8 +11,8 @@ import type { RawRecord } from '@shared/domain/data-versioning';
 export interface UnwrappedStudyFile {
   /** Raw study JSON (the envelope `study`, or the whole file when there is no envelope). */
   study: RawRecord;
-  /** Envelope `version` as read from the file (possibly malformed); `undefined` without envelope. */
-  version: unknown;
+  /** Envelope `version` (a positive integer, validated by `unwrapStudyFile`); `undefined` without envelope. */
+  version: number | undefined;
   /** `false` for a file written before the envelope existed. */
   isEnvelope: boolean;
 }
