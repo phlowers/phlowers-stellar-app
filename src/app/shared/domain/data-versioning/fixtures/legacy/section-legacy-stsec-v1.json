@@ -1,0 +1,19 @@
+{
+  "format": "stellar-section",
+  "version": 1,
+  "section": {
+    "uuid": "fixture-section-stsec-v1-0000-0000-000000000001",
+    "name": "Fixture section in a version 1 file",
+    "lit_code": "FIXTURE-LIT",
+    "cm_adr": "Fixture maintenance center",
+    "start_azimuth": 45,
+    "supports": [
+      {
+        "uuid": "fixture-support-stsec-v1-0000-0000-000000000001",
+        "footLatitude": 100.5,
+        "footLongitude": 200.5,
+        "spanAzimut": 45
+      }
+    ]
+  }
+}

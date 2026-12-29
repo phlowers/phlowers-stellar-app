@@ -1,0 +1,15 @@
+{
+  "uuid": "fixture-section-raw-0000-0000-000000000001",
+  "name": "Fixture raw section",
+  "lit_code": "FIXTURE-LIT",
+  "cm_adr": "Fixture maintenance center",
+  "start_azimuth": 45,
+  "supports": [
+    {
+      "uuid": "fixture-support-raw-0000-0000-000000000001",
+      "footLatitude": 100.5,
+      "footLongitude": 200.5,
+      "spanAzimut": 45
+    }
+  ]
+}

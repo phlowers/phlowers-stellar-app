@@ -7,6 +7,8 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { DATA_MODEL_VERSION } from '@shared/domain/data-versioning';
+import { FIXTURES_BY_VERSION } from '@shared/domain/data-versioning/fixtures';
+import { LEGACY_SECTION_FIXTURES } from '@shared/domain/data-versioning/fixtures/legacy';
 import { createEmptySection, createEmptySupport } from '@shared/domain/helpers/sections.helpers';
 import { buildImportSource } from '@shared/import/section-adapter/section-import-adapter';
 import { StellarJsonAdapter } from './stellar-json.adapter';
@@ -193,6 +195,37 @@ describe('StellarJsonAdapter', () => {
         const payload = await adapter.import(sourceOf(envelope));
 
         expect(payload.coordinates).toEqual(coordinates);
+      });
+    });
+
+    describe('synthetic fixtures', () => {
+      it.each(Object.entries(FIXTURES_BY_VERSION))(
+        'should import the version %s fixture to the current model, geolocation included, without notice',
+        async (_version, { sectionFile }) => {
+          const { section, notices } = await adapter.import(sourceOf(sectionFile));
+
+          expect(section).toMatchObject({
+            lit_idr: 'FIXTURE-LIT',
+            start_azimuth: 45,
+            data_version: DATA_MODEL_VERSION
+          });
+          expect(section.supports[0].footLatitude).toBe(100.5);
+          expect(notices).toEqual([]);
+        }
+      );
+
+      it.each([
+        ['a raw section', LEGACY_SECTION_FIXTURES.raw],
+        ['a version 1 .stsec', LEGACY_SECTION_FIXTURES.stsecV1]
+      ])('should convert %s to the final nomenclature without geolocation', async (_label, file) => {
+        const { section, notices } = await adapter.import(sourceOf(file));
+
+        expect(section).toMatchObject({ lit_idr: 'FIXTURE-LIT', data_version: DATA_MODEL_VERSION });
+        expect(section).not.toHaveProperty('lit_code');
+        expect(section).not.toHaveProperty('cm_adr');
+        expect(section.start_azimuth).toBeNull();
+        expect(section.supports[0].footLatitude).toBeNull();
+        expect(notices).toEqual([{ severity: 'info', message: 'common.legacy-file-notice' }]);
       });
     });
 

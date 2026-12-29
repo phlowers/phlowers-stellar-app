@@ -9,6 +9,10 @@ import { TranslocoService } from '@jsverse/transloco';
 import { Study } from '@shared/domain';
 import { DATA_MODEL_VERSION, DATA_VERSIONING_I18N_KEYS, STELLAR_STUDY_FORMAT } from '@shared/domain/data-versioning';
 import { LEGACY_FILE_NOTICE_KEY } from '@shared/domain/data-versioning/legacy';
+import { FIXTURES_BY_VERSION, NEWER_STUDY_FIXTURE } from '@shared/domain/data-versioning/fixtures';
+import { LEGACY_STUDY_FIXTURES } from '@shared/domain/data-versioning/fixtures/legacy';
+import { normalizeImportedStudy } from '@shared/domain/data-versioning/normalize.helpers';
+import { buildStudyEnvelope } from '@core/services/studies/studies.helpers';
 import { initialFieldMeasureOutputs } from '@shared/domain/helpers/field-measure.constantes';
 import { StudiesService } from '@core/services/studies/studies.service';
 import { NotificationService } from '@core/services/notification/notification.service';
@@ -445,6 +449,88 @@ describe('StudyImportService', () => {
       const study = await importStudy([{ ...CURRENT_SECTION, uuid: '  padded-uuid  ' }]);
 
       expect(study.sections[0].uuid).toBe('padded-uuid');
+    });
+  });
+
+  describe('synthetic fixtures', () => {
+    it.each(Object.entries(FIXTURES_BY_VERSION))(
+      'should import the version %s study fixture to the current model without notice',
+      async (_version, { studyFile }) => {
+        const study = await importFile(buildStsdFile(studyFile));
+
+        expect(study.data_version).toBe(DATA_MODEL_VERSION);
+        expect(study.sections[0].data_version).toBe(DATA_MODEL_VERSION);
+        expect(study.sections[0].start_azimuth).toBe(45);
+        expect(notificationService.info).not.toHaveBeenCalled();
+        expect(notificationService.warning).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each([
+      ['pre-V9', LEGACY_STUDY_FIXTURES.preV9],
+      ['V9', LEGACY_STUDY_FIXTURES.v9],
+      ['V10', LEGACY_STUDY_FIXTURES.v10]
+    ])('should convert the %s legacy study fixture to the final nomenclature without geolocation', async (_n, file) => {
+      const study = await importFile(buildStsdFile(file));
+
+      const section = study.sections[0] as unknown as Record<string, unknown>;
+      expect(section['lit_idr']).toBe('FIXTURE-LIT');
+      for (const obsolete of ['lit_code', 'lit_name', 'link_code', 'link_name', 'branch_code', 'cm_adr', 'cm_idr']) {
+        expect(section).not.toHaveProperty(obsolete);
+      }
+      expect(section['start_latitude']).toBeUndefined();
+      expect(study.sections[0].start_azimuth).toBeNull();
+      expect(study.sections[0].supports[0].footLatitude).toBeNull();
+      expect(notificationService.info).toHaveBeenCalledOnce();
+    });
+
+    it('should convert the pre-V9 fixture legacy keys to their final names', async () => {
+      const study = await importFile(buildStsdFile(LEGACY_STUDY_FIXTURES.preV9));
+
+      expect(study.sections[0]).toMatchObject({
+        lit_adr: 'Fixture lit address',
+        link_idr: 'FIXTURE-LINK',
+        cm_designation: 'Fixture maintenance center'
+      });
+    });
+
+    it('should import the newer fixture without migration and warn', async () => {
+      const study = await importFile(buildStsdFile(NEWER_STUDY_FIXTURE));
+
+      expect(study.data_version).toBe(99);
+      expect((study as unknown as Record<string, unknown>)['future_study_field']).toEqual({ kept: true });
+      expect(study.sections[0]).toMatchObject({ lit_code: 'not-renamed', start_azimuth: 10 });
+      expect(notificationService.warning).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('export then import round trip', () => {
+    const source = (): Study => {
+      const fixture = FIXTURES_BY_VERSION[DATA_MODEL_VERSION].studyFile['study'] as Record<string, unknown>;
+      return normalizeImportedStudy(fixture) as unknown as Study;
+    };
+
+    it.each([
+      ['.stsd', (envelope: unknown) => buildStsdFile(envelope)],
+      ['.clst', (envelope: unknown) => buildClstFile(envelope)]
+    ])('should give back an identical study through a %s file', async (_extension, toFile) => {
+      const original = source();
+
+      const reimported = await importFile(toFile(buildStudyEnvelope(original)));
+
+      expect(reimported).toEqual(original);
+      expect(reimported.sections[0].field_measures[0].date).toBeInstanceOf(Date);
+    });
+
+    it('should keep the file version of a study read from a newer file through a re-export', async () => {
+      const original = await importFile(buildStsdFile(NEWER_STUDY_FIXTURE));
+      studiesService.importStudy.mockClear();
+      studiesService.getStudy.mockResolvedValueOnce(null);
+
+      const reimported = await importFile(buildStsdFile(buildStudyEnvelope(original)));
+
+      expect(buildStudyEnvelope(original).version).toBe(99);
+      expect(reimported).toEqual(original);
     });
   });
 });

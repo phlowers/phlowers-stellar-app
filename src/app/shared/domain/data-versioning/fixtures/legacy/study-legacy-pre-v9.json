@@ -1,0 +1,31 @@
+{
+  "uuid": "fixture-study-pre-v9-0000-0000-000000000001",
+  "author_email": "author@example.invalid",
+  "title": "Fixture study before V9",
+  "shareable": false,
+  "created_at_offline": "2025-01-01T10:00:00.000Z",
+  "updated_at_offline": "2025-01-01T10:00:00.000Z",
+  "saved": true,
+  "sections": [
+    {
+      "uuid": "fixture-section-pre-v9-0000-0000-000000000001",
+      "name": "Fixture section before V9",
+      "lit_code": "FIXTURE-LIT",
+      "lit_name": "Fixture lit address",
+      "branch_idr": "FIXTURE-BRANCH",
+      "link_name": "FIXTURE-LINK",
+      "cm_adr": "Fixture maintenance center",
+      "cm_idr": "obsolete",
+      "gmr_idr": "obsolete",
+      "eel_idr": "obsolete",
+      "maintenance_center_names": ["obsolete"],
+      "regional_maintenance_center_names": ["obsolete"],
+      "start_latitude": 100.5,
+      "start_longitude": 200.5,
+      "mean_reprojection_diff_meters": 1.5,
+      "supports": [
+        { "uuid": "fixture-support-pre-v9-0000-0000-000000000001", "footLatitude": 100.5, "footLongitude": 200.5 }
+      ]
+    }
+  ]
+}

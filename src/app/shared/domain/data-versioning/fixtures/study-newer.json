@@ -1,0 +1,26 @@
+{
+  "format": "stellar-study",
+  "version": 99,
+  "app_version": "99.0.0-fixture",
+  "study": {
+    "uuid": "fixture-study-newer-0000-0000-000000000001",
+    "author_email": "author@example.invalid",
+    "title": "Fixture study from a newer application",
+    "shareable": false,
+    "created_at_offline": "2099-01-01T00:00:00.000+01:00[Europe/Paris]",
+    "updated_at_offline": "2099-01-01T00:00:00.000+01:00[Europe/Paris]",
+    "saved": true,
+    "future_study_field": { "kept": true },
+    "sections": [
+      {
+        "uuid": "fixture-section-newer-0000-0000-000000000001",
+        "name": "Fixture newer section",
+        "start_azimuth": 10,
+        "lit_code": "not-renamed",
+        "future_section_field": [1, 2, 3],
+        "supports": [{ "uuid": "fixture-support-newer-0000-0000-000000000001", "number": "1" }]
+      }
+    ],
+    "data_version": 99
+  }
+}
