@@ -4,6 +4,14 @@
 
 ## Pending review
 
+### Unused `isLegacyLocalizationSection`
+
+- **Sources**: `src/app/shared/domain/helpers/geopositioning.helpers.ts` (`isLegacyLocalizationSection`) and its `describe('isLegacyLocalizationSection')` block in `geopositioning.helpers.spec.ts`.
+- **Evidence**: the study import no longer guesses legacy sections from the keys: a file without envelope (or with a version below the baseline) goes through `upgradeLegacyStudy`, which always strips the geolocation; no caller is left (`rg isLegacyLocalizationSection src` finds only the definition and its spec).
+- **Removal impact**: Remove the function and its spec block.
+- **Detected on**: 2026-12-29.
+- **Status**: PENDING REVIEW; deletion requires user validation.
+
 ### Unused `papoto-help.webp` image
 
 - **Sources**: `public/img/papoto-help.webp`.

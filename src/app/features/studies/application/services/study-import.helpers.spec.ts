@@ -1,4 +1,4 @@
-import { isAppStudyFile, isRecord, isStsdFile } from './study-import.helpers';
+import { isAppStudyFile, isRecord, isStsdFile, unwrapStudyFile } from './study-import.helpers';
 
 describe('study-import helpers', () => {
   describe('isRecord', () => {
@@ -38,6 +38,34 @@ describe('study-import helpers', () => {
     it('should return false for non-app study files', () => {
       expect(isAppStudyFile('study.csv')).toBe(false);
       expect(isAppStudyFile('study.json')).toBe(false);
+    });
+  });
+
+  describe('unwrapStudyFile', () => {
+    it('should return the study and the version of an envelope', () => {
+      const study = { uuid: 'a' };
+
+      expect(unwrapStudyFile({ format: 'stellar-study', version: 2, study })).toEqual({
+        study,
+        version: 2,
+        isEnvelope: true
+      });
+    });
+
+    it('should return a file without envelope whole, as a legacy study', () => {
+      const file = { uuid: 'a', sections: [] };
+
+      expect(unwrapStudyFile(file)).toEqual({ study: file, version: undefined, isEnvelope: false });
+    });
+
+    it('should not take an envelope without a study object for an envelope', () => {
+      expect(unwrapStudyFile({ format: 'stellar-study', version: 2, study: [] })?.isEnvelope).toBe(false);
+    });
+
+    it('should return null when the JSON is not an object', () => {
+      expect(unwrapStudyFile(null)).toBeNull();
+      expect(unwrapStudyFile([{ uuid: 'a' }])).toBeNull();
+      expect(unwrapStudyFile('study')).toBeNull();
     });
   });
 });
