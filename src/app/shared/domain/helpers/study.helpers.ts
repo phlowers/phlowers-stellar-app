@@ -5,10 +5,11 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 import { Study } from '@shared/domain';
+import { DATA_MODEL_VERSION } from '@shared/domain/data-versioning';
 
 /**
  * Creates a new empty `Study` object with default values.
- * @returns A blank study with empty fields
+ * @returns A blank study with empty fields, stamped with the current `DATA_MODEL_VERSION`
  */
 export const createEmptyStudy = (): Study => {
   return {
@@ -20,6 +21,7 @@ export const createEmptyStudy = (): Study => {
     created_at_offline: '',
     updated_at_offline: '',
     saved: false,
-    sections: []
+    sections: [],
+    data_version: DATA_MODEL_VERSION
   };
 };
