@@ -13,7 +13,8 @@ import type { DataMigration, DataVersionClass, MigrationResult, RawRecord } from
 export const isRawRecord = (value: unknown): value is RawRecord =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const isDataVersion = (value: unknown): value is number =>
+/** Whether `value` is a usable data model version: a positive integer. */
+export const isDataVersion = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value > 0;
 
 /**

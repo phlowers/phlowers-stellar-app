@@ -120,7 +120,8 @@ export class StudyImportService implements ImportAdapter<Study> {
   /**
    * Reads and imports a `.clst` (base64-encoded JSON) or `.stsd` (plain JSON) study file, an envelope or a legacy
    * bare study. A legacy file is upgraded (geolocation removed) and a file written by a newer version of the
-   * application is imported without migration; both are reported to the user once the import succeeded.
+   * application is imported without migration; both are reported to the user once the import succeeded. An envelope
+   * with no `study` object or a malformed `version` is rejected with `fileParseError` (see `unwrapStudyFile`).
    *
    * @param file - The `.clst` or `.stsd` file to import.
    * @param collisionResolver - Callback to ask the user whether to replace an

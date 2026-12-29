@@ -1709,12 +1709,10 @@ describe('ImportStudyComponent', () => {
       await component.loadAppFile(mockFile);
 
       expect(studiesServiceMock.importStudy).toHaveBeenCalled();
-      const createStudyCall = studiesServiceMock.importStudy.mock.calls[0][0] as Record<string, unknown> & {
-        sections: { supports: unknown[] }[];
-      };
-      expect(createStudyCall.sections).toBeDefined();
-      expect(createStudyCall.sections.length).toBe(1);
-      expect(createStudyCall.sections[0].supports.length).toBe(2);
+      const importedStudy = studiesServiceMock.importStudy.mock.calls[0][0] as Study;
+      expect(importedStudy.sections).toBeDefined();
+      expect(importedStudy.sections.length).toBe(1);
+      expect(importedStudy.sections[0].supports.length).toBe(2);
       expect(component.newStudies().length).toBe(1);
     });
   });

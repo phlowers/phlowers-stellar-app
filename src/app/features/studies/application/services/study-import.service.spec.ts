@@ -256,6 +256,18 @@ describe('StudyImportService', () => {
       await expect(service.loadAppFile(buildStsdFile([1, 2]), collisionResolver)).rejects.toThrow('fileParseError');
       expect(studiesService.importStudy).not.toHaveBeenCalled();
     });
+
+    it.each([
+      ['a missing version', { format: STELLAR_STUDY_FORMAT, study: { uuid: STUDY_UUID, sections: [CURRENT_SECTION] } }],
+      ['a non numeric version', buildEnvelope({ uuid: STUDY_UUID, sections: [CURRENT_SECTION] }, '2' as never)],
+      ['a fractional version', buildEnvelope({ uuid: STUDY_UUID, sections: [CURRENT_SECTION] }, 2.5)],
+      ['no study object', { format: STELLAR_STUDY_FORMAT, version: DATA_MODEL_VERSION, study: [] }]
+    ])('should reject a malformed envelope (%s) instead of reading it as a legacy study', async (_label, file) => {
+      await expect(service.loadAppFile(buildStsdFile(file), collisionResolver)).rejects.toThrow('fileParseError');
+
+      expect(studiesService.importStudy).not.toHaveBeenCalled();
+      expect(notificationService.info).not.toHaveBeenCalled();
+    });
   });
 
   describe('files written by a newer version', () => {
@@ -387,6 +399,7 @@ describe('StudyImportService', () => {
 
       expect(await service.checkCollision(buildStsdFile(buildEnvelope({ uuid: STUDY_UUID })))).toBeNull();
       expect(await service.checkCollision(buildStsdFile([1]))).toBeNull();
+      expect(await service.checkCollision(buildStsdFile({ format: STELLAR_STUDY_FORMAT, study: [] }))).toBeNull();
     });
   });
 
