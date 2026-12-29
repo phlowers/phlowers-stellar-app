@@ -24,17 +24,8 @@ export const THERMAL_LIMIT_LIMITS: NumberLimits = {
 /** Wind speed perpendicular to the cable (m/s): at most 1 decimal. */
 export const WIND_SPEED_LIMITS: NumberLimits = { min: 0, max: 20, decimals: 1 };
 
-/** Winter outdoor temperature (°C): positive, at most 2 decimals, as written in the user story. */
-export const WINTER_TEMPERATURE_LIMITS: NumberLimits = { min: 0, max: 250, decimals: 2 };
-
-/** Intermediate season and summer outdoor temperature (°C): integer. */
-export const SEASON_TEMPERATURE_LIMITS: NumberLimits = { min: -50, max: 99, decimals: 0 };
-
-export const AMBIENT_TEMPERATURE_LIMITS: Readonly<Record<IstSeason, NumberLimits>> = {
-  winter: WINTER_TEMPERATURE_LIMITS,
-  intermediate: SEASON_TEMPERATURE_LIMITS,
-  summer: SEASON_TEMPERATURE_LIMITS
-};
+/** Outdoor temperature (°C) of every season: integer. */
+export const AMBIENT_TEMPERATURE_LIMITS: NumberLimits = { min: -50, max: 99, decimals: 0 };
 
 /** Solar flux (W/m²) of every season: integer. */
 export const SOLAR_FLUX_LIMITS: NumberLimits = { min: 0, max: 1500, decimals: 0 };

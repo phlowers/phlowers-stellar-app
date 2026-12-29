@@ -233,9 +233,9 @@
               type="number"
               pInputText
               formControlName="ambientTemperature"
-              [attr.min]="ambientTemperatureLimits[season.id].min"
-              [attr.max]="ambientTemperatureLimits[season.id].max"
-              [attr.step]="ambientTemperatureLimits[season.id].decimals ? 0.01 : 1"
+              [attr.min]="ambientTemperatureLimits.min"
+              [attr.max]="ambientTemperatureLimits.max"
+              [attr.step]="ambientTemperatureLimits.decimals ? 0.01 : 1"
               required
               [attr.data-testid]="'temperature-' + season.id + '-input'"
               [attr.aria-describedby]="'ist-reduction-temperature-' + season.id + '-help'"

@@ -227,7 +227,7 @@ describe('IstReductionComponent', () => {
       ['measuredTemperatureDelta', [-300, 300, 12.34], [-300.01, 300.01, 1.234]],
       ['thermalLimit', [-50, 100, 1000, 12.34], [1.234]],
       ['windSpeed', [0, 20, 0.6], [-0.1, 20.1, 0.55]],
-      ['winter.ambientTemperature', [0, 250, 10.25], [-1, 250.01, 10.255]],
+      ['winter.ambientTemperature', [-50, 99], [-51, 100, 10.5]],
       ['intermediate.ambientTemperature', [-50, 99], [-51, 100, 20.5]],
       ['summer.ambientTemperature', [-50, 99], [-51, 100, 30.5]],
       ['winter.solarFlux', [0, 1500], [-1, 1501, 400.5]],

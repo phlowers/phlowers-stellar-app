@@ -84,8 +84,7 @@ ces listes.
 | Rapport STH : delta de température | `createNumberControl(-300, 300, 2)` | 2 décimales au plus | aucun |
 | Limite thermique | `createNumberControl` sans borne, 2 décimales | obligatoire | 100 |
 | Vent perpendiculaire au câble | `createNumberControl(0, 20, 1)` | 1 décimale au plus | 0,6 |
-| Température extérieure hiver | `createNumberControl(0, 250, 2)` | 2 décimales au plus | 10 |
-| Température extérieure intersaison / été | `createNumberControl(-50, 99, 0)` | entier | 20 / 30 |
+| Température extérieure (hiver, intersaison, été) | `createNumberControl(-50, 99, 0)` | entier | 10 / 20 / 30 |
 | Flux solaire, par saison | `createNumberControl(0, 1500, 0)` | entier | 400 / 600 / 30 |
 
 Les bornes et valeurs par défaut vivent dans le fichier `.constantes.ts`. L'US ne donne aucune borne

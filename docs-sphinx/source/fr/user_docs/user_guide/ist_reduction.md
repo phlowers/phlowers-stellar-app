@@ -60,7 +60,7 @@ En m/s. Un nombre compris entre **0** et **20**, avec jusqu'à **1 décimale**. 
 
 Une valeur par saison, en °C, avec sa valeur par défaut affichée sous le champ :
 
-- **Hiver** : un nombre compris entre **0** et **250**, avec jusqu'à 2 décimales. **10** par défaut.
+- **Hiver** : un nombre entier compris entre **-50** et **99**. **10** par défaut.
 - **Intersaison** : un nombre entier compris entre **-50** et **99**. **20** par défaut.
 - **Été** : un nombre entier compris entre **-50** et **99**. **30** par défaut.
 

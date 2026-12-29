@@ -27,12 +27,11 @@ import {
 
 /** Sub-form of the outdoor temperature and the solar flux of a season, prefilled with its default values. */
 export function createSeasonForm(season: IstSeason): IstSeasonForm {
-  const temperature = AMBIENT_TEMPERATURE_LIMITS[season];
   return new FormGroup({
     ambientTemperature: createNumberControl(
-      temperature.min,
-      temperature.max,
-      temperature.decimals,
+      AMBIENT_TEMPERATURE_LIMITS.min,
+      AMBIENT_TEMPERATURE_LIMITS.max,
+      AMBIENT_TEMPERATURE_LIMITS.decimals,
       DEFAULT_AMBIENT_TEMPERATURE[season]
     ),
     solarFlux: createNumberControl(

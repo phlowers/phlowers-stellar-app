@@ -82,8 +82,7 @@ deduplicated and sorted by `toUniqueSortedOptions()`. Nothing is selected by def
 | STH report: temperature delta | `createNumberControl(-300, 300, 2)` | at most 2 decimals | none |
 | Thermal limit | `createNumberControl` without bound, 2 decimals | required | 100 |
 | Wind perpendicular to the cable | `createNumberControl(0, 20, 1)` | at most 1 decimal | 0.6 |
-| Winter outdoor temperature | `createNumberControl(0, 250, 2)` | at most 2 decimals | 10 |
-| Intermediate season / summer outdoor temperature | `createNumberControl(-50, 99, 0)` | integer | 20 / 30 |
+| Outdoor temperature (winter, intermediate season, summer) | `createNumberControl(-50, 99, 0)` | integer | 10 / 20 / 30 |
 | Solar flux, per season | `createNumberControl(0, 1500, 0)` | integer | 400 / 600 / 30 |
 
 The limits and defaults live in the `.constantes.ts` file. The user story gives no bound for the

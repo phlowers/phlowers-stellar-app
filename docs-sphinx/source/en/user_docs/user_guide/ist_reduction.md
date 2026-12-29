@@ -60,7 +60,7 @@ In m/s. A number between **0** and **20**, with up to **1 decimal**. **0.6** by 
 
 One value per season, in °C, with its default value displayed under the field:
 
-- **Winter**: a number between **0** and **250**, with up to 2 decimals. **10** by default.
+- **Winter**: a whole number between **-50** and **99**. **10** by default.
 - **Intermediate season**: a whole number between **-50** and **99**. **20** by default.
 - **Summer**: a whole number between **-50** and **99**. **30** by default.
 
