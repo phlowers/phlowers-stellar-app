@@ -1,0 +1,211 @@
+/**
+ * Copyright (c) 2025, RTE (http://www.rte-france.com)
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+import { describe, expect, it } from 'vitest';
+import { createEmptySection } from '@shared/domain/helpers/sections.helpers';
+import { createEmptyStudy } from '@shared/domain/helpers/study.helpers';
+import { DATA_MIGRATIONS } from './data-migrations.constantes';
+import { BASELINE_DATA_MODEL_VERSION, DATA_MODEL_VERSION } from './data-versioning.constantes';
+import {
+  classifyDataVersion,
+  mapRawCharges,
+  mapRawFieldMeasures,
+  mapRawSections,
+  migrateSectionData,
+  migrateStoredStudy,
+  migrateStudyData,
+  renameKey,
+  resolveExportVersion
+} from './data-versioning.helpers';
+import type { DataMigration, RawRecord } from './data-versioning.interfaces';
+
+const addMarker =
+  (key: string) =>
+  (raw: RawRecord): RawRecord => ({
+    ...raw,
+    trail: [...((raw['trail'] as string[] | undefined) ?? []), key]
+  });
+
+const TEST_MIGRATIONS: readonly DataMigration[] = [
+  {
+    toVersion: 3,
+    description: 'to v3',
+    migrateStudy: addMarker('study-3'),
+    migrateSection: addMarker('section-3'),
+    noticeKey: 'notice.v3'
+  },
+  {
+    toVersion: 4,
+    description: 'to v4',
+    migrateSection: addMarker('section-4'),
+    noticeKey: 'notice.v3'
+  },
+  { toVersion: 5, description: 'to v5', migrateStudy: addMarker('study-5') }
+];
+
+describe('classifyDataVersion', () => {
+  it.each([
+    [undefined, 'legacy'],
+    [null, 'legacy'],
+    [0, 'legacy'],
+    [1, 'legacy'],
+    [1.5, 'legacy'],
+    ['2', 'legacy'],
+    [BASELINE_DATA_MODEL_VERSION, 'supported'],
+    [DATA_MODEL_VERSION, 'supported'],
+    [DATA_MODEL_VERSION + 1, 'newer']
+  ])('classifies %o as %s', (version, expected) => {
+    expect(classifyDataVersion(version)).toBe(expected);
+  });
+});
+
+describe('DATA_MIGRATIONS', () => {
+  it('covers every version after the baseline up to DATA_MODEL_VERSION exactly once, in order', () => {
+    const expected = Array.from(
+      { length: DATA_MODEL_VERSION - BASELINE_DATA_MODEL_VERSION },
+      (_, index) => BASELINE_DATA_MODEL_VERSION + 1 + index
+    );
+    expect(DATA_MIGRATIONS.map((migration) => migration.toVersion)).toEqual(expected);
+  });
+});
+
+describe('migrateSectionData', () => {
+  it('applies only the steps above fromVersion, in order, and dedups notice keys', () => {
+    const result = migrateSectionData({ uuid: 's' }, 2, TEST_MIGRATIONS);
+
+    expect(result.data).toEqual({ uuid: 's', trail: ['section-3', 'section-4'] });
+    expect(result.noticeKeys).toEqual(['notice.v3']);
+  });
+
+  it('skips the steps already covered by fromVersion', () => {
+    const result = migrateSectionData({ uuid: 's' }, 3, TEST_MIGRATIONS);
+
+    expect(result.data).toEqual({ uuid: 's', trail: ['section-4'] });
+  });
+
+  it('does not mutate its input', () => {
+    const raw = { uuid: 's' };
+    migrateSectionData(raw, 2, TEST_MIGRATIONS);
+    expect(raw).toEqual({ uuid: 's' });
+  });
+
+  it('is a no-op with the default (empty) migration list at the current version', () => {
+    const raw = { uuid: 's' };
+    expect(migrateSectionData(raw, DATA_MODEL_VERSION)).toEqual({ data: raw, noticeKeys: [] });
+  });
+});
+
+describe('migrateStudyData', () => {
+  it('runs migrateStudy then migrateSection on every section, step by step', () => {
+    const result = migrateStudyData({ uuid: 'st', sections: [{ uuid: 'a' }, { uuid: 'b' }] }, 2, TEST_MIGRATIONS);
+
+    expect(result.data).toEqual({
+      uuid: 'st',
+      trail: ['study-3', 'study-5'],
+      sections: [
+        { uuid: 'a', trail: ['section-3', 'section-4'] },
+        { uuid: 'b', trail: ['section-3', 'section-4'] }
+      ]
+    });
+    expect(result.noticeKeys).toEqual(['notice.v3']);
+  });
+
+  it('leaves a study without sections array untouched by section steps', () => {
+    const result = migrateStudyData({ uuid: 'st' }, 4, TEST_MIGRATIONS);
+
+    expect(result.data).toEqual({ uuid: 'st', trail: ['study-5'] });
+  });
+});
+
+describe('migrateStoredStudy', () => {
+  it('stamps data_version on the study and its sections when none was stored', () => {
+    const result = migrateStoredStudy({ uuid: 'st', sections: [{ uuid: 'a' }] });
+
+    expect(result).toEqual({
+      uuid: 'st',
+      data_version: DATA_MODEL_VERSION,
+      sections: [{ uuid: 'a', data_version: DATA_MODEL_VERSION }]
+    });
+  });
+
+  it('is a no-op on a study stamped with a more recent version', () => {
+    const raw = { uuid: 'st', data_version: DATA_MODEL_VERSION + 1, sections: [{ uuid: 'a' }] };
+
+    expect(migrateStoredStudy(raw)).toBe(raw);
+  });
+});
+
+describe('resolveExportVersion', () => {
+  it('never goes below DATA_MODEL_VERSION', () => {
+    expect(resolveExportVersion()).toBe(DATA_MODEL_VERSION);
+    expect(resolveExportVersion(undefined, 1)).toBe(DATA_MODEL_VERSION);
+  });
+
+  it('keeps the highest stored data_version', () => {
+    expect(resolveExportVersion(DATA_MODEL_VERSION + 3, undefined, DATA_MODEL_VERSION + 1)).toBe(
+      DATA_MODEL_VERSION + 3
+    );
+  });
+});
+
+describe('renameKey', () => {
+  it('moves the value to the new key without mutating the input', () => {
+    const raw = { old: 'x', other: 1 };
+
+    expect(renameKey(raw, 'old', 'new')).toEqual({ new: 'x', other: 1 });
+    expect(raw).toEqual({ old: 'x', other: 1 });
+  });
+
+  it('is a no-op when the source key is absent', () => {
+    const raw = { new: 'x' };
+    expect(renameKey(raw, 'old', 'new')).toBe(raw);
+  });
+
+  it('never overwrites an existing target and drops the obsolete source', () => {
+    expect(renameKey({ old: 'stale', new: 'kept' }, 'old', 'new')).toEqual({ new: 'kept' });
+  });
+
+  it('is idempotent', () => {
+    const once = renameKey({ old: 'x' }, 'old', 'new');
+    expect(renameKey(once, 'old', 'new')).toEqual(once);
+  });
+});
+
+describe('raw traversal helpers', () => {
+  const upper = (raw: RawRecord): RawRecord => ({ ...raw, seen: true });
+
+  it.each([
+    ['mapRawSections', 'sections', mapRawSections],
+    ['mapRawCharges', 'charges', mapRawCharges],
+    ['mapRawFieldMeasures', 'field_measures', mapRawFieldMeasures]
+  ])('%s maps objects only and keeps other items', (_name, key, helper) => {
+    const result = helper({ [key]: [{ id: 1 }, null, 'text', [1]] }, upper);
+
+    expect(result[key]).toEqual([{ id: 1, seen: true }, null, 'text', [1]]);
+  });
+
+  it.each([
+    ['mapRawSections', mapRawSections],
+    ['mapRawCharges', mapRawCharges],
+    ['mapRawFieldMeasures', mapRawFieldMeasures]
+  ])('%s returns the input when the array is missing or invalid', (_name, helper) => {
+    const raw = { sections: 'nope', charges: {}, field_measures: null };
+
+    expect(helper(raw, upper)).toBe(raw);
+    expect(helper({}, upper)).toEqual({});
+  });
+});
+
+describe('new records', () => {
+  it('createEmptyStudy carries DATA_MODEL_VERSION', () => {
+    expect(createEmptyStudy().data_version).toBe(DATA_MODEL_VERSION);
+  });
+
+  it('createEmptySection carries DATA_MODEL_VERSION', () => {
+    expect(createEmptySection().data_version).toBe(DATA_MODEL_VERSION);
+  });
+});

@@ -185,4 +185,6 @@ export interface Section {
    * Distance (m) between each imported support GPS position and the position rebuilt from the section geometry (span lengths and angles), recorded at import; `null` when not computed.
    */
   position_error_meters: (number | null)[] | null;
+  /** Data model version of this record, kept to avoid downgrading the version on re-export. Missing = baseline. */
+  data_version?: number;
 }

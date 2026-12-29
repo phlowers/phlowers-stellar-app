@@ -8,6 +8,7 @@
 import { InitialCondition, Section, Support } from '@shared/domain';
 import { v4 as uuidv4 } from 'uuid';
 import { nowRfc9557 } from '@shared/helpers/date-time.helpers';
+import { DATA_MODEL_VERSION } from '@shared/domain/data-versioning';
 
 /**
  * Helper functions for creating section and support objects.
@@ -90,7 +91,8 @@ const createFirstAndLastSupport = (): Support[] => {
 /**
  * Creates an empty section with default values.
  *
- * @returns A new Section object with a generated UUID, empty supports, and default values
+ * @returns A new Section object with a generated UUID, empty supports, default values and the current
+ * `DATA_MODEL_VERSION` as `data_version`
  *
  * @example
  * ```typescript
@@ -154,6 +156,7 @@ export const createEmptySection = (): Section => {
     cable_support_manipulations: [],
     selected_cable_support_manipulation_uuid: null,
     start_azimuth: null,
-    position_error_meters: null
+    position_error_meters: null,
+    data_version: DATA_MODEL_VERSION
   };
 };
