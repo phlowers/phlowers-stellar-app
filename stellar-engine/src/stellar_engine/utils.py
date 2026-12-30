@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 STELLAR_SECTION_FORMAT = "stellar-section"
-STELLAR_SECTION_VERSION = 1
+STELLAR_SECTION_VERSION = 2
 SECTION_CRS_VALUES = ("LAMBERT93", "WGS84")
 
 # Support defaults of the TypeScript ``createEmptySupport``.
@@ -46,16 +46,52 @@ EMPTY_SUPPORT: dict[str, Any] = {
 # Section defaults of the TypeScript ``createEmptySection`` (without the
 # generated fields: uuid, supports, dates).
 EMPTY_SECTION: dict[str, Any] = {
+    "uuid": "",
     "name": "",
     "type": "phase",
     "electric_phase_number": 0,
     "cables_amount": 1,
+    "cable_name": None,
+    "regional_team_id": None,
+    "maintenance_team_id": None,
+    "maintenance_center_id": None,
+    "supports": [],
     "obstacles": [],
     "floors": [],
+    "internal_id": "",
+    "short_name": "",
+    "created_at": None,
+    "updated_at": None,
+    "internal_catalog_id": "",
+    "cable_short_name": "",
+    "optical_fibers_amount": 0,
+    "spans_amount": 0,
+    "begin_span_name": "",
+    "last_span_name": "",
+    "first_support_number": 0,
+    "last_support_number": 0,
+    "first_attachment_set": "",
+    "last_attachment_set": "",
+    "link_idr": None,
+    "link_adr": None,
+    "lit_idr": None,
+    "lit_adr": None,
+    "branch_adr": None,
+    "branch_idr": None,
+    "voltage_idr": None,
+    "voltage_adr": None,
+    "cm_designation": None,
+    "gmr_designation": None,
+    "eel_designation": None,
+    "comment": None,
+    "supports_comment": None,
     "initial_conditions": [],
+    "selected_initial_condition_uuid": None,
     "charges": [],
     "selected_charge_uuid": None,
     "field_measures": [],
+    "selected_field_measure_uuid": None,
+    "vtl_and_guying": None,
     "cable_modifications": [],
     "selected_cable_modification_uuid": None,
     "cable_span_manipulations": [],
@@ -63,6 +99,8 @@ EMPTY_SECTION: dict[str, Any] = {
     "cable_support_manipulations": [],
     "selected_cable_support_manipulation_uuid": None,
     "start_azimuth": None,
+    "position_error_meters": None,
+    "data_version": STELLAR_SECTION_VERSION,
 }
 
 
@@ -173,16 +211,32 @@ def _map_raw_section(raw: dict[str, Any]) -> dict[str, Any]:
         "uuid": section_uuid,
         "supports": _map_raw_supports(raw.get("supports")),
         "field_measures": _map_raw_plain_objects(raw.get("field_measures")),
+        "obstacles": _map_raw_plain_objects(raw.get("obstacles")),
+        "floors": _map_raw_plain_objects(raw.get("floors")),
+        "initial_conditions": _map_raw_plain_objects(
+            raw.get("initial_conditions")
+        ),
+        "charges": _map_raw_plain_objects(raw.get("charges")),
+        "cable_modifications": _map_raw_plain_objects(
+            raw.get("cable_modifications")
+        ),
+        "cable_span_manipulations": _map_raw_plain_objects(
+            raw.get("cable_span_manipulations")
+        ),
+        "cable_support_manipulations": _map_raw_plain_objects(
+            raw.get("cable_support_manipulations")
+        ),
+        "data_version": STELLAR_SECTION_VERSION,
     }
 
 
 def import_stsec(source: str | Path | dict[str, Any]) -> StsecImport:
-    """Read a Stellar section file (``.stsec``, or a raw section ``.json``).
+    """Read a version 2 Stellar section file (``.stsec``).
 
-    Python counterpart of the TypeScript ``StellarJsonAdapter``: a versioned
-    envelope ``{format, version, section, coordinates?}`` or, for backward
-    compatibility, a raw serialized section. The section is merged onto the
-    defaults of an empty section and its supports onto the defaults of an
+    Python counterpart of the TypeScript ``StellarJsonAdapter``: it accepts
+    only the latest versioned envelope
+    ``{format, version, section, coordinates?}``. The section is merged onto
+    the defaults of an empty section and its supports onto the defaults of an
     empty support.
 
     Args:
@@ -203,36 +257,28 @@ def import_stsec(source: str | Path | dict[str, Any]) -> StsecImport:
     if not _is_plain_object(json_content):
         raise StsecImportError("The file is not a JSON object.")
 
-    if json_content.get("format") == STELLAR_SECTION_FORMAT:
-        version = json_content.get("version")
-        if (
-            isinstance(version, bool)
-            or not isinstance(version, int)
-            or not 1 <= version <= STELLAR_SECTION_VERSION
-        ):
-            raise StsecImportError(
-                f"Unsupported version {version!r} "
-                f"(maximum: {STELLAR_SECTION_VERSION})."
-            )
-        raw_section = json_content.get("section")
-        if not _is_plain_object(raw_section):
-            raise StsecImportError("The envelope has no section object.")
-        section = _map_raw_section(raw_section)
-        coordinates = _parse_envelope_coordinates(
-            json_content.get("coordinates"), len(section["supports"])
-        )
-        return StsecImport(section=section, coordinates=coordinates)
-
-    if (
-        "cantons" in json_content
-        or "format" in json_content
-        or not (
-            isinstance(json_content.get("uuid"), str)
-            or isinstance(json_content.get("supports"), list)
-        )
-    ):
+    if json_content.get("format") != STELLAR_SECTION_FORMAT:
         raise StsecImportError("The file is not a Stellar section.")
-    return StsecImport(section=_map_raw_section(json_content))
+
+    version = json_content.get("version")
+    if (
+        isinstance(version, bool)
+        or not isinstance(version, int)
+        or version != STELLAR_SECTION_VERSION
+    ):
+        raise StsecImportError(
+            f"Unsupported version {version!r}; "
+            f"expected: {STELLAR_SECTION_VERSION}."
+        )
+
+    raw_section = json_content.get("section")
+    if not _is_plain_object(raw_section):
+        raise StsecImportError("The envelope has no section object.")
+    section = _map_raw_section(raw_section)
+    coordinates = _parse_envelope_coordinates(
+        json_content.get("coordinates"), len(section["supports"])
+    )
+    return StsecImport(section=section, coordinates=coordinates)
 
 
 def stsec_to_study_inputs(

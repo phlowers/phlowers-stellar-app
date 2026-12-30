@@ -110,16 +110,21 @@ def test_import_stsec_keeps_only_plain_object_field_measures():
 
 
 def test_import_stsec_generates_missing_section_uuid():
-    section = import_stsec({"supports": []}).section
+    section = import_stsec(envelope({"supports": []})).section
 
     assert section["uuid"]
+    assert section["data_version"] == STELLAR_SECTION_VERSION
 
 
-def test_import_stsec_raw_section_without_envelope():
-    section_import = import_stsec({"uuid": "raw", "supports": [{}]})
+def test_import_stsec_rejects_raw_section_without_envelope():
+    with pytest.raises(StsecImportError):
+        import_stsec({"uuid": "raw", "supports": [{}]})
 
-    assert section_import.section["uuid"] == "raw"
-    assert section_import.coordinates is None
+
+@pytest.mark.parametrize("version", [1, 3, STELLAR_SECTION_VERSION + 1])
+def test_import_stsec_rejects_not_latest_version(version):
+    with pytest.raises(StsecImportError):
+        import_stsec({**envelope(), "version": version})
 
 
 def test_import_stsec_coordinates():
