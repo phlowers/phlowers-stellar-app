@@ -4,6 +4,14 @@
 
 ## Pending review
 
+### Placeholder `FieldMeasuringComponent.onImportStationData`
+
+- **Sources**: `src/app/features/studio/field-measuring/presentation/components/field-measuring/field-measuring.component.ts` (`onImportStationData`) and its spec `field-measuring.component.spec.ts` (`describe('onImportStationData')`).
+- **Evidence**: the method only logs "Import station data" (TODO). The import is now done by `StationImportButtonComponent` (US.MES.IMP), embedded in PAPOTO and PEP; `rg "onImportStationData" src` finds no template or caller.
+- **Removal impact**: Remove the method and its spec; no template, doc or i18n reference remains.
+- **Detected on**: 2026-12-30.
+- **Status**: PENDING REVIEW; deletion requires user validation.
+
 ### Unused `papoto-help.webp` image
 
 - **Sources**: `public/img/papoto-help.webp`.

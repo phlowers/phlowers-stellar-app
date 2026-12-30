@@ -26,6 +26,7 @@ import { NotificationService } from '@services/notification/notification.service
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 import { GeopositioningService } from '@services/geopositioning/geopositioning.service';
 import { LoggerService } from '@core/services/logger/logger.service';
+import { StationImportService } from '@features/studio/field-measuring/presentation/services/station-import/station-import.service';
 
 @Component({
   selector: 'app-header',
@@ -69,6 +70,8 @@ export class HeaderComponent {
   private readonly previousSpan = signal<number[] | null>(null);
   /** Measure and span/reference support the localization was last resolved for. */
   private localizationSource: { uuid: string; key: string } | null = null;
+  /** Longitude/latitude/azimuth seen on the previous run of the localization effect. */
+  private observedCoordinates: { uuid: string; values: (number | null)[] } | null = null;
 
   private readonly spanService = inject(PlotSpanService);
   private readonly plotOptionsService = inject(PlotOptionsService);
@@ -76,6 +79,7 @@ export class HeaderComponent {
   private readonly translocoService = inject(TranslocoService);
   private readonly workerPythonService = inject(WorkerPythonService);
   private readonly geopositioning = inject(GeopositioningService);
+  private readonly stationImport = inject(StationImportService);
   private readonly workerReady = toSignal(this.workerPythonService.ready$, { initialValue: false });
   private readonly logger = inject(LoggerService);
 
@@ -127,15 +131,34 @@ export class HeaderComponent {
     // Fill longitude/latitude/azimuth from the study when the span or reference support changes
     effect(() => {
       const { uuid, span, leftSupport, longitude, latitude, azimuth } = this.measureData();
+      // Updated on every run so the comparison below only sees changes made with the support change itself
+      const previousCoordinates = this.observedCoordinates;
+      this.observedCoordinates = { uuid, values: [longitude, latitude, azimuth] };
+      // Read on every run so that an import is only taken into account by the update that carries it
+      const importedCoordinates = this.stationImport.consumeCoordinatesSupplied(uuid);
       if (span?.length !== 2 || !this.workerReady()) {
         return;
       }
       const key = JSON.stringify([span, leftSupport]);
       const previous = this.localizationSource;
+      // Coordinates supplied by an import, or changed since the previous run, are deliberate: they must not be
+      // overwritten by the study localization, even when they equal the current ones (imported with a new support).
+      const coordinatesSupplied =
+        previous?.uuid === uuid &&
+        (importedCoordinates ||
+          (previousCoordinates?.uuid === uuid && !isEqual(previousCoordinates.values, [longitude, latitude, azimuth])));
       if (previous?.uuid === uuid && previous.key === key) {
+        // A localization still being resolved would overwrite them when it completes: make it stale
+        if (coordinatesSupplied) {
+          this.localizationSource = { uuid, key };
+        }
         return;
       }
       this.localizationSource = { uuid, key };
+      // Supplied coordinates are kept: only a support change alone refills them
+      if (coordinatesSupplied) {
+        return;
+      }
       // Keep the values of a loaded measure that already has a localization
       if (previous?.uuid !== uuid && [longitude, latitude, azimuth].some((value) => value !== null)) {
         return;

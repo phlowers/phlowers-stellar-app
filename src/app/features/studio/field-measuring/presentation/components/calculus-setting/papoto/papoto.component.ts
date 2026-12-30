@@ -16,9 +16,11 @@ import { PlotService } from '@services/plot/plot.service';
 import { PlotSpanService } from '@services/plot/plot-span.service';
 import { formatSupportNumber } from '@shared/helpers/formatSupportNumber';
 import { truncateNumberToOneDecimal } from '@shared/helpers/truncateDecimals';
-import { isPapotoDataValid } from '@features/studio/field-measuring/presentation/helpers';
+import { buildPapotoTaskInputs, isPapotoDataValid } from '@features/studio/field-measuring/presentation/helpers';
+import { getCalculationContextKey } from '@features/studio/field-measuring/presentation/components/calculus-setting/tangent-aiming-common/tangent-aiming-common.helpers';
 import { TranslocoModule } from '@jsverse/transloco';
 import { LocalizedNumberPipe } from '@shared/pipes/localized-number.pipe';
+import { StationImportButtonComponent } from '@features/studio/field-measuring/presentation/components/station-import-button/station-import-button.component';
 
 @Component({
   selector: 'app-papoto',
@@ -34,7 +36,8 @@ import { LocalizedNumberPipe } from '@shared/pipes/localized-number.pipe';
     CommonModule,
     TooltipModule,
     TranslocoModule,
-    LocalizedNumberPipe
+    LocalizedNumberPipe,
+    StationImportButtonComponent
   ],
   templateUrl: './papoto.component.html',
   styleUrl: './papoto.component.scss',
@@ -111,8 +114,10 @@ export class PapotoComponent {
     this.papotoHelpDialog.set(true);
   }
 
+  /** Calculates PAPOTO. A result only belongs to the measure, span, left support and inputs it was computed from. */
   async calculatePapoto() {
     const data = this.measureData();
+    const contextKey = this.getContextKey(data);
     this.papotoError.set(false);
     this.measureData.update((d) => ({
       ...d,
@@ -120,20 +125,12 @@ export class PapotoComponent {
     }));
     this.isCalculating.set(true);
     try {
-      const { result, error } = await this.workerPythonService.runTask(Task.calculatePapoto, {
-        spanLength: data.spanLength || 0,
-        measuredElevationDifference: data.measuredElevationDifference || 0,
-        HL: data.HL || 0,
-        H1: data.H1 || 0,
-        H2: data.H2 || 0,
-        H3: data.H3 || 0,
-        HR: data.HR || 0,
-        VL: data.VL || 0,
-        V1: data.V1 || 0,
-        V2: data.V2 || 0,
-        V3: data.V3 || 0,
-        VR: data.VR || 0
-      });
+      const { result, error } = await this.workerPythonService.runTask(
+        Task.calculatePapoto,
+        buildPapotoTaskInputs(data)
+      );
+      // An import or an edit made meanwhile replaced the inputs: this outcome is stale
+      if (this.getContextKey(this.measureData()) !== contextKey) return;
       if (error) {
         this.papotoError.set(true);
       }
@@ -144,5 +141,10 @@ export class PapotoComponent {
     } finally {
       this.isCalculating.set(false);
     }
+  }
+
+  /** Identity of a calculation request: measure, span, left support and PAPOTO inputs. */
+  private getContextKey(data: FieldMeasure): string {
+    return getCalculationContextKey(data, JSON.stringify([data.leftSupport, buildPapotoTaskInputs(data)]));
   }
 }

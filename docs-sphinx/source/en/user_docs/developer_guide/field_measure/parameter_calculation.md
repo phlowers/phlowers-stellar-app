@@ -163,11 +163,44 @@ When PEP is inactive, `CALCULUS_MODE_RESETTERS.pep` restores `PEP_INPUT_DEFAULTS
 
 The PDF report (`buildPepRows`) and the JSON export (`buildPepMethodExport`) read `outputs.pep` and, through `getPepCalculatedDistances`, the engine distances of the left support span (report: calculated distances next to the measured ones, criterion labelled "Criterion 0.5%"). Their buttons follow the rule shared with PAPOTO and tangent aiming (RG.MES.EXP-BTN.1, RG.MES.RAP-BTN.1): `canReportOrExport` is true when the global form, the displayed tab (`isParameterCalculationValid`, which uses `isPepDataValid` for PEP) are valid and the measure is saved. A calculated result is not required: without it, the export omits `calculatedParameter` and the report shows `-`.
 
+## Station Data Import
+
+The **Import the station's data** button (`StationImportButtonComponent`, `presentation/components/station-import-button/`) is shared by the PAPOTO and PEP forms. It is always enabled: a click only opens the native file picker (no `accept` filter, the content alone decides whether the file is compliant) and never changes the measure. The chosen file feeds **both** the PAPOTO and the PEP fields, whichever button was used; `calculationMethod` is not changed.
+
+The import is split into pure helpers (`presentation/station-import.helpers.ts`, whitelist `STATION_FIELD_SPECS` in `station-import.constantes.ts`):
+
+1. `parseStationFile(text)` validates the file and returns a flat payload named after the `FieldMeasure` fields, or a rejection reason (`invalid-json`, `invalid-root`, `invalid-structure`, `invalid-value`).
+2. `applyStationImport(measure, payload, supports)` returns the updated measure.
+
+Mapping (station file → form):
+
+| Station file field | Form field |
+|---|---|
+| `site_and_orientation.latitude_deg`, `longitude_deg`, `azimuth_deg` | Latitude, Longitude, Azimuth (header). The azimuth is normalized to ]-180, 180]. |
+| `climate_data.measurement_date` | Date and Time (RFC 9557 date-time, the same instant feeds both fields) |
+| `climate_data.ambient_temperature_degC`, `wind_speed_m_per_s`, `wind_angle_deg` | Ambient temperature, Wind speed (stored in m/s), Wind direction (closest of the 16 compass points) |
+| `climate_data.mean_solar_flux_W_per_m2` | Measured diffuse + direct solar flux (Temperature tab) |
+| `calibration.reference_side` (`Gauche` / `Droite` or `Left` / `Right`, case-insensitive) | PAPOTO left support: the first (`Left`) or second (`Right`) support of the measure span. PEP left support: always the first support of the measure span, as it defines the PEP span, which must stay the measured one. Ignored when no span is selected. |
+| `calibration.span_between_attachment_points_m`, `elevation_difference_between_attachment_points_m` | PAPOTO span length and elevation difference |
+| `papoto.{horizontal,vertical}_angle_{left,right,point1,point2,point3}_deg` | HL, VL, HR, VR, H1, V1, H2, V2, H3, V3, converted from degrees to gradians |
+| `pep.horizontal_length_left_to_right_m`, `measured_height_difference_m`, `sight_{1,2,3}_{x,y}_m` | PEP length and height difference between left and right sights, X/Y of sights 1 to 3 |
+
+Rules:
+
+- Every other field of the file is n/a and ignored (flux min/max, other `calibration.*`, results, `equipment.*`, `verifications.*`, `papoto.horizontal_length_left_to_right_m`, `pep.results_attachment_points_*`).
+- The file must follow the structure of the interface contract: the `site_and_orientation`, `climate_data`, `calibration`, `pep` and `papoto` sections are objects, each holding all its mapped keys (a `null` value is allowed). Otherwise the file is rejected (`invalid-structure`).
+- A mapped field `null` leaves the form field unchanged. A field with a wrong type or out of the range of the form field it feeds (latitude outside ±90, longitude outside ±180, ambient temperature outside [-50, 99], wind speed outside [0, 50], wind angle outside [0, 360], solar flux outside [0, 2000], negative PAPOTO span length, PEP fields outside the `PEP_FIELD_RULES` bounds, unreadable date, unknown `reference_side`), an unreadable JSON or a non-object root rejects the **whole** file: nothing is injected. Decimals are not limited, except for the PEP fields, which are rounded to the decimals of their form field (`PEP_FIELD_RULES`, 2 decimals) so that the imported form stays valid; the bounds are checked on the file value, before rounding.
+- Mapped fields overwrite the values already entered. The now stale `outputs.papoto`, `outputs.pep` and `outputs.cableTemperature` and the automatic 15°C result are cleared. When nothing is injected (every value `null`), the measure is unchanged.
+- On rejection, the component reports the technical detail to `LoggerService` and shows `field-measuring.notifications.station-import-error` through `NotificationService`; the measure is untouched.
+- The header keeps the imported longitude / latitude / azimuth, even when they equal the current ones, when the left support changes in the same update (`StationImportService`, see *Terrain Data Tab*).
+- When several files are chosen one after the other, only the last selection counts: the outcome of an earlier file still being read is ignored. Likewise `PapotoComponent.calculatePapoto()` drops its outcome when the measure, the left support or an input changed during the calculation (as `PepComponent.calculate()`).
+
 ## Tests
 
 **Angular component tests:**
 - `src/app/features/studio/field-measuring/presentation/components/calculus-setting/papoto/papoto.component.spec.ts`
 - `src/app/features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.component.spec.ts` and `pep.helpers.spec.ts` (PEP rules above)
+- `src/app/features/studio/field-measuring/presentation/station-import.helpers.spec.ts` and `components/station-import-button/station-import-button.component.spec.ts` (station file parsing, mapping and import button)
 - `src/app/features/studio/field-measuring/presentation/components/calculus-setting/parameter-help/` specs (diagram per method and language, draggable option)
 - `src/app/features/studio/field-measuring/presentation/calculus-mode-reset.helpers.spec.ts`, `helpers.spec.ts`, `field-measure-export.helpers.spec.ts` and `services/field-measure-report/field-measure-report.helpers.spec.ts` (PEP reset, active output, export and report)
 
@@ -177,7 +210,6 @@ The PDF report (`buildPepRows`) and the JSON export (`buildPepMethodExport`) rea
 ## Design Notes
 
 - The **help button** opens `ParameterHelpDialogComponent` (`presentation/components/calculus-setting/parameter-help/`), shared by the five methods: PAPOTO, the three tangent aiming variants (through `TangentAimingHeaderComponent`, which receives the variant as `calculationMethod`) and PEP. The dialog shows the single diagram matching the method (`PARAMETER_HELP_KEY_BY_METHOD`) and the active Transloco language (`getParameterHelpImage`: `public/img/parameter-help-<key>-<fr|en>.svg`, French for `fr`, English for any other language). The diagram fills the dialog, which is draggable only when its `draggable` input is set (PAPOTO). The header shows the diagram title (`getParameterHelpTitleKey`: `field-measuring.parameter-help.titles.<key>`); the same title is the `pTooltip` of each help button (PAPOTO, PEP, `TangentAimingHeaderComponent`). Texts and aria labels live under `field-measuring.parameter-help.*`.
-- The "Import station's datas" button is currently disabled (placeholder for future import functionality).
 - A secondary info message ("All fields are mandatory for calculus setting") is displayed to guide users.
 - Two additional read-only fields show **calculated values** (from terrain analysis):
   - Calculated span length (from plot service)

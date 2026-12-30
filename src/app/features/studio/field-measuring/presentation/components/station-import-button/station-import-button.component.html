@@ -1,0 +1,15 @@
+<button app-btn btnStyle="outlined" (click)="stationFile.click()" data-testid="station-import-btn">
+  {{ 'field-measuring.shared.import-station-data' | transloco }}
+</button>
+<label [for]="inputId" hidden>{{ 'field-measuring.shared.import-station-data' | transloco }}</label>
+<input
+  #stationFile
+  [id]="inputId"
+  type="file"
+  [attr.aria-label]="'field-measuring.shared.import-station-data' | transloco"
+  hidden
+  tabindex="-1"
+  (click)="clearFileInput($event)"
+  (change)="onFileSelected($event)"
+  data-testid="station-import-input"
+/>

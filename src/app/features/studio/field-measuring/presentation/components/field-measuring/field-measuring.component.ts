@@ -18,7 +18,7 @@ import { TabList, TabsModule } from 'primeng/tabs';
 import { HeaderComponent } from '../header/header.component';
 import { FieldMeasure, FieldMeasureTab } from '@features/studio/field-measuring/domain/types';
 import { ToolbarDialogService } from '@features/studio/toolbar/presentation/services/toolbar-dialog.service';
-import { SelectOption, TRANSIT_BOUNDS } from '../../constants';
+import { AMBIENT_TEMPERATURE_BOUNDS, SelectOption, TRANSIT_BOUNDS, WIND_SPEED_BOUNDS } from '../../constants';
 import { FieldDatasComponent } from '../field-datas/field-datas.component';
 import { CalculusSettingComponent } from '../calculus-setting/calculus-setting.component';
 import { PlotService } from '@services/plot/plot.service';
@@ -230,11 +230,11 @@ export class FieldMeasuringComponent implements OnDestroy {
     const measureData = this.measureData();
     return !!(
       isNumber(measureData.windSpeed) &&
-      measureData.windSpeed >= 0 &&
-      measureData.windSpeed <= 50 &&
+      measureData.windSpeed >= WIND_SPEED_BOUNDS.min &&
+      measureData.windSpeed <= WIND_SPEED_BOUNDS.max &&
       isNumber(measureData.ambientTemperature) &&
-      measureData.ambientTemperature >= -50 &&
-      measureData.ambientTemperature <= 99 &&
+      measureData.ambientTemperature >= AMBIENT_TEMPERATURE_BOUNDS.min &&
+      measureData.ambientTemperature <= AMBIENT_TEMPERATURE_BOUNDS.max &&
       measureData.windDirection &&
       measureData.skyCover &&
       (!isNumber(measureData.transit) ||

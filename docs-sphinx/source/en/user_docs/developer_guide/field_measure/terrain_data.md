@@ -67,7 +67,7 @@ Additional fields exist for other tabs (parameter calculation, temperature, para
 - Span dropdown: auto-populated from section's supports; auto-selects first span on dialog open (if none selected).
 - When span changes: altitude is recalculated as the average of the two support attachment heights.
 - Longitude/Latitude/Altitude/Azimuth: number inputs with mandatory badges and range validation.
-- On span or reference-support change, the component also attempts to auto-fill longitude/latitude/azimuth from the study localization for that span.
+- On span or reference-support change, the component also attempts to auto-fill longitude/latitude/azimuth from the study localization for that span. A support change that arrives together with a change of longitude, latitude or azimuth, or with an import supplying coordinates (even equal to the current ones, flagged through `StationImportService`), keeps those values instead of refilling them. Coordinates changed while a localization is still being resolved make that localization stale, so it never overwrites them. The reference support is resolved by its stored label first (the value of the PAPOTO selector), then by support index (`getSpanLocalization`).
 
 **Automatic localization resolution:**
 - The logic lives in `HeaderComponent.fillLocalization()` and uses `GeopositioningService.resolveLocalization()`: the stored foot GPS / `spanAzimut` of the supports, or an on-the-fly `Task.computeLocalization` (from the first support foot GPS, `start_azimuth` and each support's `spanLength` / `spanAngle`) when they are not stored.

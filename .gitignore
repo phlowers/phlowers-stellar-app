@@ -59,6 +59,7 @@ copilot-skills.md
 .agents/skills/caveman-help/
 .agents/skills/caveman-review/
 .agents/skills/caveman-stats/
+.github/skills/angular-*/
 
 
 *.ipynb
@@ -92,6 +93,7 @@ test-results/
 dev-mock/oidc-claims.json
 plan.md
 .ideas/*
+.github/skills/fix-pr-feedback/
 docs-sphinx/source/_build/*
 
 # SBOM output

@@ -163,11 +163,44 @@ Quand PEP est inactive, `CALCULUS_MODE_RESETTERS.pep` restaure `PEP_INPUT_DEFAUL
 
 Le rapport PDF (`buildPepRows`) et l'export JSON (`buildPepMethodExport`) lisent `outputs.pep` et, via `getPepCalculatedDistances`, les distances du moteur pour la portée du support gauche (rapport : distances calculées à côté des mesurées, critère libellé « Critère 0,5% »). Leurs boutons suivent la règle commune à PAPOTO et aux visées tangentes (RG.MES.EXP-BTN.1, RG.MES.RAP-BTN.1) : `canReportOrExport` est vrai quand le formulaire global et l'onglet affiché (`isParameterCalculationValid`, qui utilise `isPepDataValid` pour PEP) sont valides et que la mesure est enregistrée. Un résultat calculé n'est pas exigé : sans lui, l'export omet `calculatedParameter` et le rapport affiche `-`.
 
+## Import des données de la station
+
+Le bouton **Importer les données de la station** (`StationImportButtonComponent`, `presentation/components/station-import-button/`) est partagé par les formulaires PAPOTO et PEP. Il est toujours actif : un clic ouvre seulement le sélecteur de fichier natif (pas de filtre `accept`, seul le contenu décide de la conformité du fichier) et ne modifie jamais la mesure. Le fichier choisi alimente **à la fois** les champs PAPOTO et PEP, quel que soit le bouton utilisé ; `calculationMethod` n'est pas modifié.
+
+L'import est découpé en helpers purs (`presentation/station-import.helpers.ts`, liste blanche `STATION_FIELD_SPECS` dans `station-import.constantes.ts`) :
+
+1. `parseStationFile(text)` valide le fichier et retourne un payload plat aux noms des champs de `FieldMeasure`, ou une raison de rejet (`invalid-json`, `invalid-root`, `invalid-structure`, `invalid-value`).
+2. `applyStationImport(measure, payload, supports)` retourne la mesure mise à jour.
+
+Mappage (fichier de la station → formulaire) :
+
+| Champ du fichier de la station | Champ du formulaire |
+|---|---|
+| `site_and_orientation.latitude_deg`, `longitude_deg`, `azimuth_deg` | Latitude, Longitude, Azimut (en-tête). L'azimut est normalisé dans ]-180, 180]. |
+| `climate_data.measurement_date` | Date et Heure (date-heure RFC 9557, le même instant alimente les deux champs) |
+| `climate_data.ambient_temperature_degC`, `wind_speed_m_per_s`, `wind_angle_deg` | Température ambiante, Vitesse du vent (stockée en m/s), Direction du vent (le plus proche des 16 points cardinaux) |
+| `climate_data.mean_solar_flux_W_per_m2` | Flux solaire diffus + direct mesuré (onglet Température) |
+| `calibration.reference_side` (`Gauche` / `Droite` ou `Left` / `Right`, sans tenir compte de la casse) | Support de gauche PAPOTO : premier (`Gauche`) ou second (`Droite`) support de la portée de la mesure. Support de gauche PEP : toujours le premier support de la portée de la mesure, car il définit la portée PEP, qui doit rester la portée mesurée. Ignoré sans portée sélectionnée. |
+| `calibration.span_between_attachment_points_m`, `elevation_difference_between_attachment_points_m` | Longueur de portée et dénivelé PAPOTO |
+| `papoto.{horizontal,vertical}_angle_{left,right,point1,point2,point3}_deg` | HG, VG, HD, VD, H1, V1, H2, V2, H3, V3, convertis de degrés en grades |
+| `pep.horizontal_length_left_to_right_m`, `measured_height_difference_m`, `sight_{1,2,3}_{x,y}_m` | Longueur et dénivelé G–D PEP, X/Y des visées 1 à 3 |
+
+Règles :
+
+- Tout autre champ du fichier est n/a et ignoré (flux min/max, autres `calibration.*`, résultats, `equipment.*`, `verifications.*`, `papoto.horizontal_length_left_to_right_m`, `pep.results_attachment_points_*`).
+- Le fichier doit suivre la structure du contrat d'interface : les sections `site_and_orientation`, `climate_data`, `calibration`, `pep` et `papoto` sont des objets contenant chacune toutes leurs clés mappées (valeur `null` acceptée). Sinon, le fichier est rejeté (`invalid-structure`).
+- Un champ mappé `null` laisse le champ du formulaire inchangé. Un champ de mauvais type ou hors de la plage du champ du formulaire qu'il alimente (latitude hors ±90, longitude hors ±180, température ambiante hors [-50, 99], vitesse du vent hors [0, 50], angle du vent hors [0, 360], flux solaire hors [0, 2000], longueur de portée PAPOTO négative, champs PEP hors des bornes de `PEP_FIELD_RULES`, date illisible, `reference_side` inconnu), un JSON illisible ou une racine non objet rejette le fichier **entier** : rien n'est injecté. Les décimales ne sont pas limitées, sauf pour les champs PEP, arrondis aux décimales de leur champ de formulaire (`PEP_FIELD_RULES`, 2 décimales) pour que le formulaire importé reste valide ; les bornes sont vérifiées sur la valeur du fichier, avant arrondi.
+- Les champs mappés écrasent les valeurs déjà saisies. Les `outputs.papoto`, `outputs.pep` et `outputs.cableTemperature` devenus périmés et le résultat 15°C automatique sont effacés. Si rien n'est injecté (toutes les valeurs à `null`), la mesure reste inchangée.
+- En cas de rejet, le composant envoie le détail technique à `LoggerService` et affiche `field-measuring.notifications.station-import-error` via `NotificationService` ; la mesure reste intacte.
+- L'en-tête conserve la longitude / latitude / azimut importés, même égaux aux valeurs actuelles, quand le support de gauche change dans la même mise à jour (`StationImportService`, voir *Onglet Données terrain*).
+- Quand plusieurs fichiers sont choisis successivement, seule la dernière sélection compte : le résultat d'un fichier antérieur encore en lecture est ignoré. De même, `PapotoComponent.calculatePapoto()` abandonne son résultat si la mesure, le support de gauche ou une entrée a changé pendant le calcul (comme `PepComponent.calculate()`).
+
 ## Tests
 
 **Tests du composant Angular :**
 - `src/app/features/studio/field-measuring/presentation/components/calculus-setting/papoto/papoto.component.spec.ts`
 - `src/app/features/studio/field-measuring/presentation/components/calculus-setting/pep/pep.component.spec.ts` et `pep.helpers.spec.ts` (règles PEP ci-dessus)
+- `src/app/features/studio/field-measuring/presentation/station-import.helpers.spec.ts` et `components/station-import-button/station-import-button.component.spec.ts` (lecture du fichier de la station, mappage et bouton d'import)
 - Specs de `src/app/features/studio/field-measuring/presentation/components/calculus-setting/parameter-help/` (diagramme par méthode et par langue, option draggable)
 - `src/app/features/studio/field-measuring/presentation/calculus-mode-reset.helpers.spec.ts`, `helpers.spec.ts`, `field-measure-export.helpers.spec.ts` et `services/field-measure-report/field-measure-report.helpers.spec.ts` (réinitialisation PEP, sortie active, export et rapport)
 
@@ -177,7 +210,6 @@ Le rapport PDF (`buildPepRows`) et l'export JSON (`buildPepMethodExport`) lisent
 ## Notes de conception
 
 - Le **bouton d'aide** ouvre `ParameterHelpDialogComponent` (`presentation/components/calculus-setting/parameter-help/`), partagé par les cinq méthodes : PAPOTO, les trois variantes de visées tangentes (via `TangentAimingHeaderComponent`, qui reçoit la variante en `calculationMethod`) et PEP. La boîte de dialogue affiche l'unique diagramme correspondant à la méthode (`PARAMETER_HELP_KEY_BY_METHOD`) et à la langue Transloco active (`getParameterHelpImage` : `public/img/parameter-help-<clé>-<fr|en>.svg`, français pour `fr`, anglais pour toute autre langue). Le diagramme occupe toute la boîte, qui n'est déplaçable que si son entrée `draggable` est renseignée (PAPOTO). L'entête affiche le titre du diagramme (`getParameterHelpTitleKey` : `field-measuring.parameter-help.titles.<clé>`) ; ce même titre est le `pTooltip` de chaque bouton d'aide (PAPOTO, PEP, `TangentAimingHeaderComponent`). Les textes et libellés aria sont sous `field-measuring.parameter-help.*`.
-- Le bouton « Import station's datas » est actuellement désactivé (espace réservé pour une future importation).
 - Un message d'information secondaire (« Tous les champs sont obligatoires pour le réglage du calcul ») est affiché pour guider les utilisateurs.
 - Deux champs supplémentaires en lecture seule affichent **des valeurs calculées** (à partir de l'analyse du terrain) :
   - Longueur calculée de la portée (depuis le service de traçage)

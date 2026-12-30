@@ -7,7 +7,10 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { PapotoComponent } from './papoto.component';
 import { createTestMeasureData } from '@features/studio/field-measuring/presentation/helpers';
-import { LEFT_SUPPORT_OPTIONS_MOCK } from '@features/studio/field-measuring/presentation/mock-data';
+import {
+  buildStationFileMock,
+  LEFT_SUPPORT_OPTIONS_MOCK
+} from '@features/studio/field-measuring/presentation/mock-data';
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 import { Task, TaskError, TaskOutputs, GetSectionOutput } from '@services/worker_python/tasks/types';
 import { PythonDiagnostic } from '@services/worker_python/tasks/python-diagnostic.interfaces';
@@ -203,6 +206,60 @@ describe('Papoto component', () => {
 
       await expect(component.calculatePapoto()).rejects.toThrow('unexpected');
       expect(component.isCalculating()).toBe(false);
+    });
+  });
+
+  describe('stale calculation after the inputs were replaced', () => {
+    const papotoResult = {
+      parameter: 9,
+      parameter_1_2: 9,
+      parameter_2_3: 9,
+      parameter_1_3: 9,
+      checkValidity: true,
+      uncertainty: 1
+    };
+
+    /** Starts a calculation completed by the test, once the inputs were replaced meanwhile. */
+    const startPendingCalculation = (outcome: { result: unknown; error: TaskError | null }) => {
+      let resolveTask!: (value: unknown) => void;
+      workerPythonServiceMock.runTask.mockReturnValueOnce(new Promise((res) => (resolveTask = res)) as never);
+      component.updateField('leftSupport', '12');
+      component.updateField('spanLength', 100);
+      const calculation = component.calculatePapoto();
+      return {
+        calculation,
+        complete: () => resolveTask({ ...outcome, diagnostics: [] })
+      };
+    };
+
+    it('should not restore the result of the old inputs when an import replaced them', async () => {
+      const { calculation, complete } = startPendingCalculation({ result: papotoResult, error: null });
+
+      componentRef.setInput('measureData', { ...component.measureData(), spanLength: 250 });
+      complete();
+      await calculation;
+
+      expect(component.measureData().outputs.papoto).toBeNull();
+      expect(component.isCalculating()).toBe(false);
+    });
+
+    it('should not raise the error of a calculation made stale', async () => {
+      const { calculation, complete } = startPendingCalculation({ result: null, error: {} as TaskError });
+
+      componentRef.setInput('measureData', { ...component.measureData(), leftSupport: '13' });
+      complete();
+      await calculation;
+
+      expect(component.papotoError()).toBe(false);
+    });
+
+    it('should store the result when the inputs did not change meanwhile', async () => {
+      const { calculation, complete } = startPendingCalculation({ result: papotoResult, error: null });
+
+      complete();
+      await calculation;
+
+      expect(component.measureData().outputs.papoto).toEqual(papotoResult);
     });
   });
 
@@ -471,10 +528,28 @@ describe('Papoto component', () => {
       expect(el?.tagName).toBe('BUTTON');
     });
 
-    it('should render import-station-data-btn', () => {
-      const el = getByTestId('import-station-data-btn');
+    it('should render an enabled station import button', () => {
+      const el = getByTestId('station-import-btn') as HTMLButtonElement | null;
       expect(el).toBeTruthy();
       expect(el?.tagName).toBe('BUTTON');
+      expect(el?.disabled).toBe(false);
+    });
+
+    it('should import a station file into the PAPOTO measure data', async () => {
+      const input = getByTestId('station-import-input') as HTMLInputElement;
+      const content = JSON.stringify(
+        buildStationFileMock({
+          site_and_orientation: { latitude_deg: 45.5 },
+          papoto: { horizontal_angle_left_deg: 90 }
+        })
+      );
+      Object.defineProperty(input, 'files', { value: [{ text: () => Promise.resolve(content) }], configurable: true });
+
+      input.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+
+      expect(component.measureData().latitude).toBe(45.5);
+      expect(component.measureData().HL).toBe(100);
     });
 
     it('should render left-support-select', () => {
