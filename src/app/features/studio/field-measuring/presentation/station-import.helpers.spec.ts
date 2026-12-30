@@ -17,7 +17,7 @@ const buildCompleteFile = (): Record<string, unknown> => ({
     max_solar_flux_W_per_m2: 2
   },
   calibration: {
-    reference_side: 'Gauche',
+    reference_side: 'Left',
     span_between_attachment_points_m: 350.5,
     elevation_difference_between_attachment_points_m: -4.2,
     other_calibration_value: 99
@@ -120,8 +120,30 @@ describe('parseStationFile', () => {
       expect(keys).toHaveLength(29);
     });
 
-    it('should map "Droite" to the right support', () => {
-      const payload = expectPayload(parse({ calibration: { reference_side: 'Droite' } }));
+    it('should accept the reference JSON export (reference_side "Left", null fields ignored)', () => {
+      const payload = expectPayload(
+        parse({
+          selected_method: 'PEP',
+          site_and_orientation: { latitude_deg: null },
+          climate_data: { measurement_date: '2026-03-19T15:18:00+01:00', mean_solar_flux_W_per_m2: 0 },
+          calibration: {
+            reference_side: 'Left',
+            span_between_attachment_points_m: 0,
+            elevation_difference_between_attachment_points_m: 0
+          },
+          pep: { sight_1_x_m: null },
+          papoto: { horizontal_angle_left_deg: null }
+        })
+      );
+
+      expect(payload.referenceSide).toBe('left');
+      expect(payload.date?.getTime()).toBe(Date.parse('2026-03-19T15:18:00+01:00'));
+      expect(payload.latitude).toBeUndefined();
+      expect(payload.xSight1).toBeUndefined();
+    });
+
+    it('should map "Right" to the right support', () => {
+      const payload = expectPayload(parse({ calibration: { reference_side: 'Right' } }));
 
       expect(payload.referenceSide).toBe('right');
     });
@@ -202,7 +224,9 @@ describe('parseStationFile', () => {
       ['papoto', 'horizontal_angle_left_deg', 'a'],
       ['pep', 'sight_2_y_m', true],
       ['calibration', 'reference_side', 'Centre'],
-      ['calibration', 'reference_side', 'gauche'],
+      ['calibration', 'reference_side', 'left'],
+      ['calibration', 'reference_side', 'Gauche'],
+      ['calibration', 'reference_side', 'Droite'],
       ['calibration', 'reference_side', 1]
     ])('should reject %s.%s = %j', (section, key, value) => {
       const result = parse({ [section]: { [key]: value } });
@@ -274,6 +298,7 @@ describe('applyStationImport', () => {
       ySight3: 32
     });
     expect(result.date?.getTime()).toBe(Date.UTC(2026, 2, 4, 9, 15));
+    expect(result.time?.getTime()).toBe(Date.UTC(2026, 2, 4, 9, 15));
   });
 
   it('should convert the PAPOTO angles from degrees to gradians', () => {
@@ -309,12 +334,20 @@ describe('applyStationImport', () => {
     });
   });
 
-  it('should not touch the time nor the calculation method', () => {
-    const measure = buildMeasure({ time: new Date(2026, 0, 1, 8, 30), calculationMethod: 'pep' });
+  it('should keep the time and the date when the payload has no date', () => {
+    const measure = buildMeasure({ time: new Date(2026, 0, 1, 8, 30), date: new Date(2026, 0, 1, 8, 30) });
+
+    const result = applyStationImport(measure, { ambientTemperature: 3 }, supports);
+
+    expect(result.time).toBe(measure.time);
+    expect(result.date).toBe(measure.date);
+  });
+
+  it('should not touch the calculation method', () => {
+    const measure = buildMeasure({ calculationMethod: 'pep' });
 
     const result = applyStationImport(measure, completePayload(), supports);
 
-    expect(result.time).toBe(measure.time);
     expect(result.calculationMethod).toBe('pep');
   });
 

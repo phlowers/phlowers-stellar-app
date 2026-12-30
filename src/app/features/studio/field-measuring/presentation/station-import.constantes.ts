@@ -7,10 +7,10 @@ import {
   StationReferenceSide
 } from './station-import.interfaces';
 
-/** `calibration.reference_side` values (French labels of the station file) and the support they designate. */
+/** `calibration.reference_side` values (English only, as in the station file) and the support they designate. */
 export const STATION_REFERENCE_SIDES: Readonly<Record<string, StationReferenceSide>> = {
-  Gauche: 'left',
-  Droite: 'right'
+  Left: 'left',
+  Right: 'right'
 };
 
 const NUMBER: StationFieldKind = { type: 'number' };

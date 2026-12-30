@@ -82,7 +82,8 @@ export const windAngleToCardinal = (angleDeg: number): string => {
 /**
  * Applies the payload of a station file onto a field measure. Pure: returns a new measure.
  *
- * A field absent from the payload keeps its current value. The wind speed is stored in m/s (the unit of the file),
+ * A field absent from the payload keeps its current value. `measurement_date` (RFC 9557 date-time) feeds both the
+ * date and the time of the measure. The wind speed is stored in m/s (the unit of the file),
  * PAPOTO angles are converted from degrees to gradians, and `reference_side` selects the PAPOTO left support among
  * the two supports of the measure span (ignored when no span is selected). The PEP left support is left untouched:
  * it defines the PEP span, which must stay the measured one. The PAPOTO and PEP results, now stale, are cleared,
@@ -105,7 +106,11 @@ export const applyStationImport = (
     const angle = payload[field];
     if (angle !== undefined) updates[field] = degreesToGradians(angle);
   }
-  if (payload.date !== undefined) updates.date = payload.date;
+  // `date` and `time` hold the same instant, as when a measure is created
+  if (payload.date !== undefined) {
+    updates.date = payload.date;
+    updates.time = payload.date;
+  }
   if (payload.windSpeed !== undefined) {
     updates.windSpeed = payload.windSpeed;
     updates.windSpeedUnit = 'ms';

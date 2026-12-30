@@ -177,10 +177,10 @@ Mapping (station file → form):
 | Station file field | Form field |
 |---|---|
 | `site_and_orientation.latitude_deg`, `longitude_deg`, `azimuth_deg` | Latitude, Longitude, Azimuth (header). The azimuth is normalized to ]-180, 180]. |
-| `climate_data.measurement_date` | Date (the time is not touched) |
+| `climate_data.measurement_date` | Date and Time (RFC 9557 date-time, the same instant feeds both fields) |
 | `climate_data.ambient_temperature_degC`, `wind_speed_m_per_s`, `wind_angle_deg` | Ambient temperature, Wind speed (stored in m/s), Wind direction (closest of the 16 compass points) |
 | `climate_data.mean_solar_flux_W_per_m2` | Measured diffuse + direct solar flux (Temperature tab) |
-| `calibration.reference_side` (`Gauche` / `Droite`) | PAPOTO left support: the first (`Gauche`) or second (`Droite`) support of the measure span. Ignored when no span is selected. The PEP left support is never modified, as it defines the PEP span. |
+| `calibration.reference_side` (`Left` / `Right`, English only) | PAPOTO left support: the first (`Left`) or second (`Right`) support of the measure span. Ignored when no span is selected. The PEP left support is never modified, as it defines the PEP span. |
 | `calibration.span_between_attachment_points_m`, `elevation_difference_between_attachment_points_m` | PAPOTO span length and elevation difference |
 | `papoto.{horizontal,vertical}_angle_{left,right,point1,point2,point3}_deg` | HL, VL, HR, VR, H1, V1, H2, V2, H3, V3, converted from degrees to gradians |
 | `pep.horizontal_length_left_to_right_m`, `measured_height_difference_m`, `sight_{1,2,3}_{x,y}_m` | PEP length and height difference between left and right sights, X/Y of sights 1 to 3 |

@@ -177,10 +177,10 @@ Mappage (fichier de la station → formulaire) :
 | Champ du fichier de la station | Champ du formulaire |
 |---|---|
 | `site_and_orientation.latitude_deg`, `longitude_deg`, `azimuth_deg` | Latitude, Longitude, Azimut (en-tête). L'azimut est normalisé dans ]-180, 180]. |
-| `climate_data.measurement_date` | Date (l'heure n'est pas modifiée) |
+| `climate_data.measurement_date` | Date et Heure (date-heure RFC 9557, le même instant alimente les deux champs) |
 | `climate_data.ambient_temperature_degC`, `wind_speed_m_per_s`, `wind_angle_deg` | Température ambiante, Vitesse du vent (stockée en m/s), Direction du vent (le plus proche des 16 points cardinaux) |
 | `climate_data.mean_solar_flux_W_per_m2` | Flux solaire diffus + direct mesuré (onglet Température) |
-| `calibration.reference_side` (`Gauche` / `Droite`) | Support de gauche PAPOTO : premier (`Gauche`) ou second (`Droite`) support de la portée de la mesure. Ignoré sans portée sélectionnée. Le support de gauche PEP n'est jamais modifié, car il définit la portée PEP. |
+| `calibration.reference_side` (`Left` / `Right`, en anglais uniquement) | Support de gauche PAPOTO : premier (`Left`) ou second (`Right`) support de la portée de la mesure. Ignoré sans portée sélectionnée. Le support de gauche PEP n'est jamais modifié, car il définit la portée PEP. |
 | `calibration.span_between_attachment_points_m`, `elevation_difference_between_attachment_points_m` | Longueur de portée et dénivelé PAPOTO |
 | `papoto.{horizontal,vertical}_angle_{left,right,point1,point2,point3}_deg` | HG, VG, HD, VD, H1, V1, H2, V2, H3, V3, convertis de degrés en grades |
 | `pep.horizontal_length_left_to_right_m`, `measured_height_difference_m`, `sight_{1,2,3}_{x,y}_m` | Longueur et dénivelé G–D PEP, X/Y des visées 1 à 3 |
