@@ -68,7 +68,7 @@ export interface CreatePlotParams {
   selectedFloorPointIndex?: number | null;
   /** Domain support models for altitude lookups. */
   supports?: Support[];
-  /** Computed aspect ratio from Python's getAspectRatio. Used for 3D scene aspectratio/aspectmode. */
+  /** Aspect ratio from Python's getAspectRatio, rescaled by `normalizeAspectRatio`. Used for 3D scene aspectratio/aspectmode. */
   aspectRatio?: AspectRatio;
   /** User-controlled scaling factors. Used for 2D scaleratio computation. */
   scalingFactors?: ScalingFactors;
@@ -138,6 +138,16 @@ const normalCamera = () => ({
   }
 });
 
+/**
+ * Camera the studio opens with (profile view), flipped when the plot axis is inverted.
+ * Also the one the modebar "reset view" button goes back to: Plotly's own default camera is an unrelated diagonal view.
+ */
+const defaultCamera = (invert: boolean): Partial<Camera> => {
+  const base = normalCamera();
+  const y = Math.abs(base.eye.y);
+  return { ...base, eye: { ...base.eye, y: invert ? y : y * -1 } };
+};
+
 const createScene = (
   plotParams: CreatePlotParams,
   distanceAnnotations: Partial<Plotly.Annotations>[]
@@ -149,15 +159,7 @@ const createScene = (
   // from resetting to a stale or default camera value.
   let sceneCamera: Partial<Camera>;
   if (plotParams.camera === null) {
-    const base = normalCamera();
-    const y = Math.abs(base.eye?.y || 0);
-    sceneCamera = {
-      ...base,
-      eye: {
-        ...base.eye,
-        y: plotParams.invert ? y : y * -1
-      }
-    };
+    sceneCamera = defaultCamera(plotParams.invert);
   } else {
     sceneCamera = plotParams.camera;
   }
@@ -208,14 +210,15 @@ const BUTTON_TITLE_TRANSLATIONS = [
   { key: 'shared.studio.orbital-rotation', fallback: 'Orbital rotation' },
   { key: 'shared.studio.turntable-rotation', fallback: 'Turntable rotation' },
   { key: 'shared.studio.zoom', fallback: 'Zoom' },
-  { key: 'shared.studio.pan', fallback: 'Pan' }
+  { key: 'shared.studio.pan', fallback: 'Pan' },
+  { key: 'shared.studio.reset-view', fallback: 'Reset view' }
 ] as const;
 
 const translateButtonTitles = (translocoService?: TranslocoService): string[] =>
   BUTTON_TITLE_TRANSLATIONS.map(({ key, fallback }) => (translocoService ? translocoService.translate(key) : fallback));
 
 /**
- * Builds the Plotly config including custom orbit/turntable/zoom/pan modebar buttons.
+ * Builds the Plotly config including custom orbit/turntable/zoom/pan/reset view modebar buttons.
  * Defined as a function so that `Plotly.Icons` is accessed at call-time
  * rather than at module-evaluation time (which breaks test mocks).
  *
@@ -225,13 +228,17 @@ const translateButtonTitles = (translocoService?: TranslocoService): string[] =>
  * The custom replacements use `setDragmodeDirect()` to bypass `relayout` and preserve
  * the camera. Tests in `createPlot.spec.ts` guard against this regression.
  *
+ * Likewise the native `resetCameraDefault3d` / `resetCameraLastSave3d` stay removed: the first one goes to Plotly's
+ * own diagonal camera, the second one to the first camera of the plot (a bad restored one included). The custom
+ * reset view button replaces them with the studio's own default view.
+ *
  * @param titles - Pre-translated button titles (see `translateButtonTitles`), in
- *   orbit/turntable/zoom/pan order. Translation happens once in `getConfig` so this
+ *   orbit/turntable/zoom/pan/reset view order. Translation happens once in `getConfig` so this
  *   is only invoked — and new button/closure objects only allocated — when the
  *   titles actually change (bug #1032).
  */
 const buildConfig = (titles: string[]) => {
-  const [orbitTitle, turntableTitle, zoomTitle, panTitle] = titles;
+  const [orbitTitle, turntableTitle, zoomTitle, panTitle, resetViewTitle] = titles;
   /**
    * Switches the 3D scene dragmode by directly setting the internal
    * orbit-camera-controller mode. This bypasses Plotly.relayout and its
@@ -306,6 +313,32 @@ const buildConfig = (titles: string[]) => {
     }
   };
 
+  /**
+   * Back to the studio's default view: the opening camera in 3D, the full extent of the axes in 2D.
+   * Goes through `Plotly.relayout` on purpose (it is a camera/zoom change the user asks for): the resulting
+   * `plotly_relayout` event makes the plot component refresh the camera / zoom signals, hence the persisted view.
+   */
+  const resetViewButton: ModeBarButton = {
+    name: 'customResetView',
+    title: resetViewTitle,
+    icon: Plotly.Icons['home'] as Icon,
+    click: (gd) => {
+      const { _fullLayout: fullLayout, layout } = gd as unknown as {
+        _fullLayout?: { scene?: unknown };
+        layout?: { meta?: { invert?: boolean } };
+      };
+      const invert = layout?.meta?.invert ?? false;
+      if (fullLayout?.scene) {
+        void Plotly.relayout(gd, { 'scene.camera': defaultCamera(invert) } as Record<string, unknown>);
+      } else {
+        void Plotly.relayout(gd, {
+          'xaxis.autorange': invert ? 'reversed' : true,
+          'yaxis.autorange': true
+        } as Record<string, unknown>);
+      }
+    }
+  };
+
   return {
     displayModeBar: true,
     displaylogo: false,
@@ -327,7 +360,7 @@ const buildConfig = (titles: string[]) => {
       'zoom3d',
       'pan3d'
     ] as ModeBarDefaultButtons[],
-    modeBarButtonsToAdd: [orbitButton, turntableButton, zoom3dButton, pan3dButton]
+    modeBarButtonsToAdd: [orbitButton, turntableButton, zoom3dButton, pan3dButton, resetViewButton]
   };
 };
 
@@ -351,10 +384,10 @@ const getConfig = (translocoService?: TranslocoService) => {
   return cachedConfig.config;
 };
 
-const layout3d = (
-  plotParams: CreatePlotParams,
-  distanceAnnotations: Partial<Plotly.Annotations>[]
-): Partial<Layout> => ({
+/** Plotly layout plus its free-form `meta` (missing from the typings), which carries what the modebar buttons need. */
+type StudioLayout = Partial<Layout> & { meta?: { invert: boolean } };
+
+const layout3d = (plotParams: CreatePlotParams, distanceAnnotations: Partial<Plotly.Annotations>[]): StudioLayout => ({
   ...getPlotlyBaseLayout(),
   // When pendingRestore is true (first render after a back-navigation with a saved camera),
   // use a different uirevision value so Plotly detects a change and resets to the layout
@@ -362,6 +395,7 @@ const layout3d = (
   // On the very next render pendingRestore is false, uirevision returns to 'stable', and
   // getLiveCamera() supplies the correctly-set saved camera, so Plotly preserves it.
   uirevision: plotParams.pendingRestore ? 'restore' : 'stable',
+  meta: { invert: plotParams.invert },
   margin: {
     l: 0,
     r: 0,
@@ -371,10 +405,7 @@ const layout3d = (
   scene: createScene(plotParams, distanceAnnotations)
 });
 
-const layout2d = (
-  plotParams: CreatePlotParams,
-  distanceAnnotations: Partial<Plotly.Annotations>[]
-): Partial<Layout> => {
+const layout2d = (plotParams: CreatePlotParams, distanceAnnotations: Partial<Plotly.Annotations>[]): StudioLayout => {
   // Apply the user's scaling factors to constrain the Y axis relative to X.
   // Profile view (x,z plane): scaleratio = z_scale / x_scale
   // Face view (y,z plane):    scaleratio = z_scale / y_scale
@@ -397,6 +428,7 @@ const layout2d = (
     // On subsequent Plotly.react() calls (e.g. after a selection change in the cards),
     // the same uirevision tells Plotly to preserve the interactive viewport.
     uirevision: 'stable',
+    meta: { invert: plotParams.invert },
     plot_bgcolor: plotParams.selectedDisplayOptions?.transparentBackground
       ? PlotlyDrawings.plot.backgroundTransparent
       : PlotlyDrawings.plot.background,

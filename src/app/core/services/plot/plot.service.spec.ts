@@ -1401,6 +1401,28 @@ describe('PlotService', () => {
       expect(service.litData()).toEqual(mockGetSectionOutput);
     });
 
+    it('should store the engine aspect ratio rescaled to the "Auto" box size', async () => {
+      // Engine output for the "Reduced in x" preset: longest side normalised to 1, then multiplied by the factors
+      plotOptionsService.setScalingFactors({ x: 0.2, y: 1, z: 1, aspectMode: 'manual' });
+      mockWorkerPythonService.runTask.mockImplementation((task: unknown) => {
+        if (task === Task.refreshProjection) {
+          return Promise.resolve({
+            result: { sectionOutput: mockGetSectionWithBaseOutput, obstacles: [], distances: [] },
+            error: null
+          });
+        }
+        return Promise.resolve({ result: { x: 0.2, y: 0.023, z: 0.0385 }, error: null });
+      });
+
+      await service.refreshProjection();
+
+      const { x, y, z } = plotOptionsService.aspectRatio();
+      // Volume = product of the scaling factors, proportions unchanged
+      expect(x * y * z).toBeCloseTo(0.2, 10);
+      expect(y / x).toBeCloseTo(0.023 / 0.2, 10);
+      expect(z / x).toBeCloseTo(0.0385 / 0.2, 10);
+    });
+
     it('should set loading to false after completion', async () => {
       await service.refreshProjection();
 

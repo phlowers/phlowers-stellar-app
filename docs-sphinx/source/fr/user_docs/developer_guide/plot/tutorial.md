@@ -78,6 +78,34 @@ interface PlotOptions {
 - Crée le tracé dans un élément `<div id="plotly-output">`
 - Préserve la position de la caméra en mode 3D
 
+### Vue du studio conservée entre deux visites
+
+`StudioPageComponent` enregistre la vue de la section (caméra 3D, plages d'axes 2D, facteurs d'échelle, résolution,
+supports visibles) dans le `localStorage` (`StudioViewPersistenceService`) à chaque changement de l'un de ces signaux
+(un `effect()`), puis une dernière fois, également dans `section.studio_view_state`, à la sortie du studio. Il la
+restaure à la réouverture de la section. L'`aspectRatio` 3D n'est pas enregistré : il est recalculé à partir des
+facteurs d'échelle après chaque calcul (`PlotService.updateAspectRatio`). Le moteur normalise les étendues des
+données pour que le plus grand côté vaille 1, ce qui rend la boîte des presets de la « Vue » bien plus
+petite que celle d'« Auto » (`aspectmode: 'data'` de Plotly, volume unité) à distance de caméra égale :
+`normalizeAspectRatio` la redimensionne pour que « Uniforme » équivaille à « Auto », « Réduite en x » à « Auto » avec
+x/5 et « Réduite en z » à « Auto » avec z/2.
+
+Le zoom à la molette en 3D déplace la caméra WebGL sans que le signal de caméra ne suive, et le routeur détache la page
+du DOM avant `ngOnDestroy`. `SectionPlotComponent.ngOnDestroy` lit donc la caméra et le zoom en direct sur son propre
+élément de tracé (`PlotOptionsService.refreshCamera(plotElement)`, `refreshZoom2d(plotElement)`), et non dans le
+document. Sans élément de tracé, ces deux méthodes ne modifient pas les signaux, et `refreshCamera` conserve aussi la caméra
+quand le tracé n'en a pas à lire (tracé 2D) : l'absence de tracé n'efface jamais la vue enregistrée.
+
+### Bouton « Réinitialiser la vue »
+
+La barre d'outils Plotly contient un bouton personnalisé « Réinitialiser la vue » (`customResetView`, `createPlot.ts`).
+En 3D, il remet la caméra à celle avec laquelle le studio s'ouvre (vue de profil, inversée quand l'axe du tracé est
+inversé) ; en 2D, il remet les deux axes à leur étendue complète. Il remplace les boutons natifs `resetCameraDefault3d`
+et `resetCameraLastSave3d`, qui restent retirés : le premier mène à la caméra diagonale propre à Plotly, le second à la
+première caméra du tracé, y compris une caméra restaurée mal réglée. Le bouton passe par `Plotly.relayout` : le
+gestionnaire `plotly_relayout` existant rafraîchit donc les signaux de caméra / zoom et la nouvelle vue est
+enregistrée. Le sens de l'axe dont il a besoin est lu dans `layout.meta.invert`, renseigné par `createPlot`.
+
 ## Tâches courantes
 
 ### Recalculer avec des paramètres climatiques différents

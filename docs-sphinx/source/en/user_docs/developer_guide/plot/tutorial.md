@@ -78,6 +78,32 @@ interface PlotOptions {
 - Creates the plot in a `<div id="plotly-output">` element
 - Preserves camera position in 3D mode
 
+### Studio view kept between visits
+
+`StudioPageComponent` saves the view of the section (3D camera, 2D axis ranges, scaling factors, resolution, visible
+supports) in `localStorage` (`StudioViewPersistenceService`) each time one of these signals changes (an `effect()`), and
+a last time, also in `section.studio_view_state`, when the studio is left. It restores it when the section is opened
+again. The 3D `aspectRatio` is not saved: it is computed again from the scaling factors after each calculation (`PlotService.updateAspectRatio`).
+The engine normalises the data extents so that the longest side is 1, which makes the box of the "View" presets much
+smaller than the "Auto" one (Plotly `aspectmode: 'data'`, unit volume) for the same camera distance:
+`normalizeAspectRatio` rescales it so that "Uniform" matches "Auto", "Reduced in x" is "Auto" with x/5 and "Reduced
+in z" is "Auto" with z/2.
+
+Wheel zoom in 3D moves the WebGL camera without the camera signal catching up, and the router detaches the page from
+the DOM before `ngOnDestroy`. `SectionPlotComponent.ngOnDestroy` therefore reads the live camera and zoom from its own
+plot element (`PlotOptionsService.refreshCamera(plotElement)`, `refreshZoom2d(plotElement)`), not from the document.
+Without a plot element, both methods leave the signals untouched, and `refreshCamera` also keeps the camera when the
+plot has none to read (a 2D plot), so a missing plot never erases the saved view.
+
+### Reset view button
+
+The Plotly modebar has a custom "Reset view" button (`customResetView`, `createPlot.ts`). In 3D it puts the camera back
+to the one the studio opens with (profile view, flipped when the plot axis is inverted); in 2D it puts both axes back to
+their full extent. It replaces the native `resetCameraDefault3d` / `resetCameraLastSave3d`, which stay removed: the first
+goes to Plotly's own diagonal camera, the second to the first camera of the plot, a bad restored one included. The
+button goes through `Plotly.relayout`, so the existing `plotly_relayout` handler refreshes the camera / zoom signals and
+the new view is persisted. The axis direction it needs is read from `layout.meta.invert`, set by `createPlot`.
+
 ## Common Tasks
 
 ### Recalculate with Different Climate Parameters

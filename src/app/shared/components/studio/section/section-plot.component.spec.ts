@@ -275,8 +275,8 @@ describe('SectionPlotComponent', () => {
     isFreePositioningMode: isFreePositioningModeSignal,
     scalingFactors: signal({ x: 1, y: 1, z: 1, aspectMode: 'data' }),
     aspectRatio: signal({ x: 1, y: 1, z: 1 }),
-    refreshCamera: noopMock,
-    refreshZoom2d: noopMock,
+    refreshCamera: vi.fn(),
+    refreshZoom2d: vi.fn(),
     pendingCameraRestore: pendingCameraRestoreSignal,
     pendingZoom2dRestore: pendingZoom2dRestoreSignal
   };
@@ -1614,6 +1614,19 @@ describe('SectionPlotComponent', () => {
   });
 
   describe('Lifecycle cleanup', () => {
+    it('should read the live camera and zoom from its own plot element, still reachable once the router detached the page', () => {
+      const plotElement = fixture.nativeElement.querySelector('#plotly-output');
+      fixture.nativeElement.remove();
+      plotOptionsServiceMock.refreshCamera.mockClear();
+      plotOptionsServiceMock.refreshZoom2d.mockClear();
+
+      component.ngOnDestroy();
+
+      expect(plotElement).not.toBeNull();
+      expect(plotOptionsServiceMock.refreshCamera).toHaveBeenCalledWith(plotElement);
+      expect(plotOptionsServiceMock.refreshZoom2d).toHaveBeenCalledWith(plotElement);
+    });
+
     it('should purge plot on component destroy', () => {
       fixture.destroy();
 

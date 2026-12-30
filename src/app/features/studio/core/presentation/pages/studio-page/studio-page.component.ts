@@ -404,8 +404,9 @@ export class StudioPageComponent implements OnInit, OnDestroy {
   }
 
   private buildViewState(): StudioViewState {
-    // Use the camera signal only — it is kept synchronous with every plotly_relayout
-    // event via refreshCamera(), so DOM access (getCamera()) is not needed.
+    // Use the camera signal only, no DOM access: it follows the plotly_relayout events carrying a camera, and
+    // SectionPlotComponent.ngOnDestroy refreshes it from the live plot just before this component is destroyed
+    // (wheel zoom moves the WebGL camera without emitting a relayout in time).
     const rawCam = this.plotOptionsService.camera();
     const camera: StudioViewCamera | null = rawCam
       ? {
