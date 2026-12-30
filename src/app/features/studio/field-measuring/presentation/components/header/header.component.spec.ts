@@ -13,7 +13,7 @@ import { NotificationService } from '@services/notification/notification.service
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 import { Task } from '@services/worker_python/tasks/types';
 import { LoggerService } from '@core/services/logger/logger.service';
-
+import { StationImportService } from '@features/studio/field-measuring/presentation/services/station-import/station-import.service';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 @Component({
   selector: 'app-icon',
@@ -762,8 +762,22 @@ describe('HeaderComponent', () => {
       expect(notificationServiceMock.info).not.toHaveBeenCalled();
     });
 
-    it('should prefer the stored support index over a matching display label', async () => {
+    it('should prefer the stored support label over a matching index of the other support', async () => {
       await setup(localizedSection, { span: [0, 1], leftSupport: '1' });
+
+      expect(localizationCalls()).toEqual([
+        { field: 'longitude', value: 1.1 },
+        { field: 'latitude', value: 10.1 },
+        { field: 'azimuth', value: -160 }
+      ]);
+    });
+
+    it('should fall back to a stored support index when no support of the span has this label', async () => {
+      const unnumbered = {
+        ...localizedSection,
+        supports: localizedSection.supports.map((support) => ({ ...support, number: 'X' }))
+      } as unknown as Section;
+      await setup(unnumbered, { span: [0, 1], leftSupport: '1' });
 
       expect(localizationCalls()).toEqual([
         { field: 'longitude', value: 2.2 },
@@ -825,7 +839,67 @@ describe('HeaderComponent', () => {
       fixture.detectChanges();
       await flush();
 
+      expect(localizationCalls()).toContainEqual({ field: 'longitude', value: 1.1 });
+    });
+
+    it('should keep supplied coordinates equal to the current ones when an import changes the reference support', async () => {
+      await setup(localizedSection, { span: [0, 1], leftSupport: null, longitude: 5, latitude: 6, azimuth: 7 });
+      fieldChangeSpy.mockClear();
+      workerPythonServiceMock.runTask.mockClear();
+
+      TestBed.inject(StationImportService).markCoordinatesSupplied(mockMeasureData.uuid);
+      fixture.componentRef.setInput('measureData', {
+        ...mockMeasureData,
+        span: [0, 1],
+        leftSupport: '2',
+        longitude: 5,
+        latitude: 6,
+        azimuth: 7
+      });
+      fixture.detectChanges();
+      await flush();
+
+      expect(workerPythonServiceMock.runTask).not.toHaveBeenCalled();
+      expect(localizationCalls()).toEqual([]);
+    });
+
+    it('should refill localization when the reference support changes without any import, whatever the coordinates', async () => {
+      await setup(localizedSection, { span: [0, 1], leftSupport: null, longitude: 5, latitude: 6, azimuth: 7 });
+      fieldChangeSpy.mockClear();
+
+      fixture.componentRef.setInput('measureData', {
+        ...mockMeasureData,
+        span: [0, 1],
+        leftSupport: '2',
+        longitude: 5,
+        latitude: 6,
+        azimuth: 7
+      });
+      fixture.detectChanges();
+      await flush();
+
       expect(localizationCalls()).toContainEqual({ field: 'longitude', value: 2.2 });
+    });
+
+    it('should drop a localization still being resolved when coordinates change with the same support', async () => {
+      let resolveTask!: (value: unknown) => void;
+      workerPythonServiceMock.runTask.mockReturnValue(new Promise((resolve) => (resolveTask = resolve)) as never);
+      await setup(localizedSection, { span: [0, 1], leftSupport: null });
+
+      fixture.componentRef.setInput('measureData', {
+        ...mockMeasureData,
+        span: [0, 1],
+        leftSupport: null,
+        longitude: 5,
+        latitude: 6,
+        azimuth: 7
+      });
+      fixture.detectChanges();
+      await flush();
+      resolveTask({ result: computedLocalization, error: null, diagnostics: [] });
+      await flush();
+
+      expect(localizationCalls()).toEqual([]);
     });
 
     it('should not overwrite the localization of a loaded measure', async () => {

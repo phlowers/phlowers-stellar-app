@@ -57,9 +57,12 @@ export type StationImportErrorReason = 'invalid-json' | 'invalid-root' | 'invali
 export type StationParseResult =
   { ok: true; payload: StationImportPayload } | { ok: false; reason: StationImportErrorReason; detail?: string };
 
-/** How the value of a station file field is validated and converted. */
+/**
+ * How the value of a station file field is validated and converted. A number is checked against `min` / `max` on the
+ * file value, then rounded to `decimals` (when set) and `normalize`d.
+ */
 export type StationFieldKind =
-  | { type: 'number'; min?: number; max?: number; normalize?: (value: number) => number }
+  | { type: 'number'; min?: number; max?: number; decimals?: number; normalize?: (value: number) => number }
   | { type: 'date' }
   | { type: 'reference-side' };
 

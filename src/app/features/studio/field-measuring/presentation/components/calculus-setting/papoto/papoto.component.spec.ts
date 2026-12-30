@@ -209,6 +209,60 @@ describe('Papoto component', () => {
     });
   });
 
+  describe('stale calculation after the inputs were replaced', () => {
+    const papotoResult = {
+      parameter: 9,
+      parameter_1_2: 9,
+      parameter_2_3: 9,
+      parameter_1_3: 9,
+      checkValidity: true,
+      uncertainty: 1
+    };
+
+    /** Starts a calculation completed by the test, once the inputs were replaced meanwhile. */
+    const startPendingCalculation = (outcome: { result: unknown; error: TaskError | null }) => {
+      let resolveTask!: (value: unknown) => void;
+      workerPythonServiceMock.runTask.mockReturnValueOnce(new Promise((res) => (resolveTask = res)) as never);
+      component.updateField('leftSupport', '12');
+      component.updateField('spanLength', 100);
+      const calculation = component.calculatePapoto();
+      return {
+        calculation,
+        complete: () => resolveTask({ ...outcome, diagnostics: [] })
+      };
+    };
+
+    it('should not restore the result of the old inputs when an import replaced them', async () => {
+      const { calculation, complete } = startPendingCalculation({ result: papotoResult, error: null });
+
+      componentRef.setInput('measureData', { ...component.measureData(), spanLength: 250 });
+      complete();
+      await calculation;
+
+      expect(component.measureData().outputs.papoto).toBeNull();
+      expect(component.isCalculating()).toBe(false);
+    });
+
+    it('should not raise the error of a calculation made stale', async () => {
+      const { calculation, complete } = startPendingCalculation({ result: null, error: {} as TaskError });
+
+      componentRef.setInput('measureData', { ...component.measureData(), leftSupport: '13' });
+      complete();
+      await calculation;
+
+      expect(component.papotoError()).toBe(false);
+    });
+
+    it('should store the result when the inputs did not change meanwhile', async () => {
+      const { calculation, complete } = startPendingCalculation({ result: papotoResult, error: null });
+
+      complete();
+      await calculation;
+
+      expect(component.measureData().outputs.papoto).toEqual(papotoResult);
+    });
+  });
+
   it('should calculate PAPOTO and show results', async () => {
     const mockResult = {
       parameter: 1.5,

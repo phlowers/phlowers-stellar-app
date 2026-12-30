@@ -2,7 +2,12 @@ import { Support } from '@shared/domain';
 import { FieldMeasure } from '../domain/types';
 import { createTestMeasureData } from './helpers';
 import { buildStationFileMock } from './mock-data';
-import { applyStationImport, parseStationFile, windAngleToCardinal } from './station-import.helpers';
+import {
+  applyStationImport,
+  hasStationCoordinates,
+  parseStationFile,
+  windAngleToCardinal
+} from './station-import.helpers';
 import { StationImportPayload, StationParseResult } from './station-import.interfaces';
 
 /** Fully synthetic station file: every mapped field, plus n/a fields that must be ignored. */
@@ -203,10 +208,21 @@ describe('parseStationFile', () => {
       expect(parseWith({ [section]: { [key]: value } }).ok).toBe(true);
     });
 
-    it('should keep every decimal of a station value', () => {
-      const payload = expectPayload(parseWith({ pep: { sight_1_x_m: 12.34567 } }));
+    it('should round a PEP value to the two decimals of its form field', () => {
+      const payload = expectPayload(parseWith({ pep: { sight_1_x_m: 12.34567, sight_1_y_m: -3.456 } }));
 
-      expect(payload.xSight1).toBe(12.34567);
+      expect(payload.xSight1).toBe(12.35);
+      expect(payload.ySight1).toBe(-3.46);
+    });
+
+    it('should check the PEP bounds on the file value, before rounding', () => {
+      expect(parseWith({ pep: { sight_1_x_m: 5000.004 } }).ok).toBe(false);
+    });
+
+    it('should keep every decimal of a value of another field', () => {
+      const payload = expectPayload(parseWith({ calibration: { span_between_attachment_points_m: 12.34567 } }));
+
+      expect(payload.spanLength).toBe(12.34567);
     });
   });
 
@@ -322,6 +338,16 @@ describe('parseStationFile', () => {
 
       expect(parse(file)).toMatchObject({ ok: false, reason: 'invalid-value', detail: 'pep.sight_3_x_m' });
     });
+  });
+});
+
+describe('hasStationCoordinates', () => {
+  it.each(['longitude', 'latitude', 'azimuth'] as const)('should detect a payload supplying the %s', (field) => {
+    expect(hasStationCoordinates({ [field]: 0 })).toBe(true);
+  });
+
+  it('should be false for a payload without coordinates', () => {
+    expect(hasStationCoordinates({ ambientTemperature: 3, spanLength: 10 })).toBe(false);
   });
 });
 
@@ -469,17 +495,22 @@ describe('applyStationImport', () => {
     };
     const pep = { parameter: 2, parameter_1: 2, parameter_2: 2, parameter_3: 2, checkValidity: true, uncertainty: 2 };
     const parameter15C = { parameter15CMinusUncertainty: 1, parameter15C: 2, parameter15CPlusUncertainty: 3 };
+    const cableTemperature = {
+      cableTemperature: 20,
+      cableTemperatureUncertainty: 1
+    } as FieldMeasure['outputs']['cableTemperature'];
 
-    it('should clear the PAPOTO, PEP and automatic 15°C results', () => {
+    it('should clear the PAPOTO, PEP, cable temperature and automatic 15°C results', () => {
       const measure = buildMeasure({
         updateMode15C: 'auto',
-        outputs: { ...createTestMeasureData().outputs, papoto, pep, parameter15C }
+        outputs: { ...createTestMeasureData().outputs, papoto, pep, cableTemperature, parameter15C }
       });
 
       const result = applyStationImport(measure, { ambientTemperature: 3 }, supports);
 
       expect(result.outputs.papoto).toBeNull();
       expect(result.outputs.pep).toBeNull();
+      expect(result.outputs.cableTemperature).toBeNull();
       expect(result.outputs.parameter15C).toBeNull();
     });
 
@@ -496,7 +527,9 @@ describe('applyStationImport', () => {
     });
 
     it('should return the measure as is, results included, when nothing is injected', () => {
-      const measure = buildMeasure({ outputs: { ...createTestMeasureData().outputs, papoto, pep, parameter15C } });
+      const measure = buildMeasure({
+        outputs: { ...createTestMeasureData().outputs, papoto, pep, cableTemperature, parameter15C }
+      });
 
       const result = applyStationImport(measure, {}, supports);
 

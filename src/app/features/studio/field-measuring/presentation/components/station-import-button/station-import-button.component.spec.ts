@@ -6,6 +6,7 @@ import { NotificationService } from '@core/services/notification/notification.se
 import { PlotSpanService } from '@services/plot/plot-span.service';
 import { createTestMeasureData } from '@features/studio/field-measuring/presentation/helpers';
 import { buildStationFileMock } from '@features/studio/field-measuring/presentation/mock-data';
+import { StationImportService } from '@features/studio/field-measuring/presentation/services/station-import/station-import.service';
 import { StationImportButtonComponent } from './station-import-button.component';
 
 const ERROR_MESSAGE = 'Measurement file to import is not compliant.';
@@ -143,5 +144,83 @@ describe('StationImportButtonComponent', () => {
 
     expect(notification.error).not.toHaveBeenCalled();
     expect(component.measureData()).toBe(before);
+  });
+
+  it('should label the hidden file input with the button text', () => {
+    const label = fixture.nativeElement.querySelector('label') as HTMLLabelElement;
+
+    expect(getInput().id).not.toBe('');
+    expect(label.htmlFor).toBe(getInput().id);
+    expect(label.textContent?.trim()).toBe("Import the station's data");
+    expect(getInput().getAttribute('aria-label')).toBe("Import the station's data");
+  });
+
+  describe('overlapping selections', () => {
+    /** A file whose content is delivered later, to complete reads in the order of the test. */
+    const deferredFile = () => {
+      let resolve!: (text: string) => void;
+      let reject!: (reason: unknown) => void;
+      const text = new Promise<string>((res, rej) => {
+        resolve = res;
+        reject = rej;
+      });
+      return { file: { text: () => text } as Pick<File, 'text'>, resolve, reject };
+    };
+
+    const startSelection = (file: Pick<File, 'text'>) => {
+      Object.defineProperty(getInput(), 'files', { value: [file], configurable: true });
+      getInput().dispatchEvent(new Event('change'));
+    };
+
+    const fileWithTemperature = (temperature: number) =>
+      JSON.stringify(buildStationFileMock({ climate_data: { ambient_temperature_degC: temperature } }));
+
+    it('should keep the latest selection when an older read completes after it', async () => {
+      const older = deferredFile();
+      const newer = deferredFile();
+      startSelection(older.file);
+      startSelection(newer.file);
+
+      newer.resolve(fileWithTemperature(5));
+      await fixture.whenStable();
+      older.resolve(fileWithTemperature(30));
+      await fixture.whenStable();
+
+      expect(component.measureData().ambientTemperature).toBe(5);
+    });
+
+    it('should not report the failure of an older read once a newer selection exists', async () => {
+      const older = deferredFile();
+      const newer = deferredFile();
+      startSelection(older.file);
+      startSelection(newer.file);
+
+      newer.resolve(fileWithTemperature(5));
+      await fixture.whenStable();
+      older.reject(new Error('read failure'));
+      await fixture.whenStable();
+
+      expect(component.measureData().ambientTemperature).toBe(5);
+      expect(notification.error).not.toHaveBeenCalled();
+      expect(logger.error).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('coordinates hand-over to the header', () => {
+    it('should mark the coordinates as supplied when the file carries some', async () => {
+      const markSpy = vi.spyOn(TestBed.inject(StationImportService), 'markCoordinatesSupplied');
+
+      await selectContent(VALID_FILE);
+
+      expect(markSpy).toHaveBeenCalledExactlyOnceWith(component.measureData().uuid);
+    });
+
+    it('should not mark anything when the file carries no coordinates', async () => {
+      const markSpy = vi.spyOn(TestBed.inject(StationImportService), 'markCoordinatesSupplied');
+
+      await selectContent(JSON.stringify(buildStationFileMock({ climate_data: { ambient_temperature_degC: 12.5 } })));
+
+      expect(markSpy).not.toHaveBeenCalled();
+    });
   });
 });

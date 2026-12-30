@@ -29,7 +29,8 @@ const NUMBER: StationFieldKind = { type: 'number' };
 
 /**
  * Bounds accepted in a station file: the same ranges as the form fields they feed, so that an imported value is
- * never out of range in the form. Decimals are not limited: the station value is kept as is.
+ * never out of range in the form. Decimals are not limited, except for the PEP inputs, which are rounded to the
+ * decimals of their form field (see `pepNumber`).
  */
 export const STATION_FIELD_BOUNDS = {
   latitude: { min: -90, max: 90 },
@@ -41,11 +42,12 @@ export const STATION_FIELD_BOUNDS = {
   spanLength: { min: 0 }
 } as const;
 
-/** Number kind bounded like the PEP form input it feeds (decimals are not limited). */
+/** Number kind bounded and rounded like the PEP form input it feeds, so that an imported value is always valid there. */
 const pepNumber = (field: PepNumericField): StationFieldKind => ({
   type: 'number',
   min: PEP_FIELD_RULES[field].min,
-  max: PEP_FIELD_RULES[field].max
+  max: PEP_FIELD_RULES[field].max,
+  decimals: PEP_FIELD_RULES[field].decimals
 });
 
 const SITE = 'site_and_orientation';

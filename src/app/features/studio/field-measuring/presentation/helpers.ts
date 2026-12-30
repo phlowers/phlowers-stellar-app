@@ -8,6 +8,7 @@ import { formatGenerationDate } from '@shared/helpers/filename.helpers';
 import { formatSupportNumber } from '@shared/helpers/formatSupportNumber';
 import { TranslocoService } from '@jsverse/transloco';
 import { isNumber } from 'lodash';
+import { Task, TaskInputs } from '@services/worker_python/tasks/types';
 import { isDaylightSavingTime } from '@shared/domain/helpers/field-measure.helpers';
 import {
   SelectOption,
@@ -105,11 +106,13 @@ export const readNumber = (measureData: FieldMeasure, key: keyof FieldMeasure): 
 
 /**
  * Picks the localization of the reference support of a span from the computed section localization.
- * Uses the span's left support when no support of the span matches `referenceSupport`.
+ * `referenceSupport` is the support label stored by the PAPOTO selector (and by a station import), tried first
+ * because a label such as `'1'` must not be read as the index of the other support of the span; a stored support
+ * index is the fallback. Uses the span's left support when no support of the span matches.
  * @param localization - The resolved section localization (one entry per support)
  * @param section - The current section, used to resolve support labels
  * @param span - The `[leftIndex, rightIndex]` support indices of the span (or `null`)
- * @param referenceSupport - The stored support index, or a legacy support label (or `null`)
+ * @param referenceSupport - The stored support label, or a support index (or `null`)
  * @returns The support localization, or `null` when it is not available
  */
 export const getSpanLocalization = (
@@ -123,8 +126,8 @@ export const getSpanLocalization = (
   }
   const supports = section?.supports ?? [];
   const referenceIndex =
-    span.find((index) => String(index) === referenceSupport) ??
     span.find((index) => formatSupportLabel(supports, index) === referenceSupport) ??
+    span.find((index) => String(index) === referenceSupport) ??
     span[0];
   const longitude = localization.longitude[referenceIndex];
   const latitude = localization.latitude[referenceIndex];
@@ -377,6 +380,26 @@ export const isPapotoDataValid = (data: FieldMeasure): boolean =>
     data.V3 != null &&
     data.VR != null
   );
+
+/**
+ * Inputs sent to the engine to calculate PAPOTO: the measured span and the angles, an empty input counting as 0.
+ * @param data - The field measure
+ * @returns The inputs of the `calculatePapoto` task
+ */
+export const buildPapotoTaskInputs = (data: FieldMeasure): TaskInputs[Task.calculatePapoto] => ({
+  spanLength: data.spanLength || 0,
+  measuredElevationDifference: data.measuredElevationDifference || 0,
+  HL: data.HL || 0,
+  H1: data.H1 || 0,
+  H2: data.H2 || 0,
+  H3: data.H3 || 0,
+  HR: data.HR || 0,
+  VL: data.VL || 0,
+  V1: data.V1 || 0,
+  V2: data.V2 || 0,
+  V3: data.V3 || 0,
+  VR: data.VR || 0
+});
 
 /**
  * Whether the "Temperature calculation" inputs are filled and within their bounds.

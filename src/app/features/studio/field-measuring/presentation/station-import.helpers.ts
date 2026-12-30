@@ -1,4 +1,4 @@
-import { isPlainObject } from 'lodash';
+import { isPlainObject, round } from 'lodash';
 import { Support } from '@shared/domain';
 import { degreesToGradians } from '@shared/domain/helpers/geopositioning.helpers';
 import { parseRfc9557 } from '@shared/helpers/date-time.helpers';
@@ -13,25 +13,43 @@ import {
   STATION_REFERENCE_SIDES,
   WIND_SECTOR_WIDTH_DEG
 } from './station-import.constantes';
-import { StationFieldSpec, StationImportPayload, StationParseResult } from './station-import.interfaces';
+import {
+  StationFieldKind,
+  StationFieldSpec,
+  StationImportPayload,
+  StationParseResult,
+  StationReferenceSide
+} from './station-import.interfaces';
+
+/** Whether a number lies within the optional `min` / `max` bounds of its kind. */
+const isWithinBounds = (value: number, { min, max }: { min?: number; max?: number }): boolean =>
+  (min === undefined || value >= min) && (max === undefined || value <= max);
+
+/**
+ * Reads a number field: finite and within the bounds of its form field. The bounds are checked on the file value,
+ * which is then rounded to the decimals of the form field, if any, and normalized.
+ */
+const readNumberField = (kind: Extract<StationFieldKind, { type: 'number' }>, value: unknown): number | undefined => {
+  if (typeof value !== 'number' || !Number.isFinite(value) || !isWithinBounds(value, kind)) return undefined;
+  const rounded = kind.decimals === undefined ? value : round(value, kind.decimals);
+  return kind.normalize ? kind.normalize(rounded) : rounded;
+};
+
+/** Reads `calibration.reference_side`, case-insensitively. */
+const readReferenceSide = (value: unknown): StationReferenceSide | undefined => {
+  const side = typeof value === 'string' ? value.trim().toLowerCase() : undefined;
+  return side !== undefined && Object.hasOwn(STATION_REFERENCE_SIDES, side) ? STATION_REFERENCE_SIDES[side] : undefined;
+};
 
 /** Result of reading one field: the converted value, or `undefined` when the value is invalid. */
 const readFieldValue = ({ kind }: StationFieldSpec, value: unknown): unknown => {
   switch (kind.type) {
-    case 'number': {
-      if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
-      if ((kind.min !== undefined && value < kind.min) || (kind.max !== undefined && value > kind.max))
-        return undefined;
-      return kind.normalize ? kind.normalize(value) : value;
-    }
+    case 'number':
+      return readNumberField(kind, value);
     case 'date':
       return typeof value === 'string' ? (parseRfc9557(value) ?? undefined) : undefined;
-    case 'reference-side': {
-      const side = typeof value === 'string' ? value.trim().toLowerCase() : undefined;
-      return side !== undefined && Object.hasOwn(STATION_REFERENCE_SIDES, side)
-        ? STATION_REFERENCE_SIDES[side]
-        : undefined;
-    }
+    case 'reference-side':
+      return readReferenceSide(value);
   }
 };
 
@@ -75,6 +93,14 @@ export const parseStationFile = (text: string): StationParseResult => {
 };
 
 /**
+ * Whether a payload supplies the localization (longitude, latitude or azimuth) of the measure.
+ * @param payload - The validated payload (see `parseStationFile`)
+ * @returns `true` when at least one of the three coordinates is present
+ */
+export const hasStationCoordinates = (payload: StationImportPayload): boolean =>
+  payload.longitude !== undefined || payload.latitude !== undefined || payload.azimuth !== undefined;
+
+/**
  * Compass point of the wind direction select closest to a wind angle (16 sectors of 22.5°, `North` at 0°).
  * Same order as `DIRECTION_MAP` of the engine temperature tools.
  * @param angleDeg - The wind angle in degrees, `0` being north
@@ -95,7 +121,8 @@ export const windAngleToCardinal = (angleDeg: number): string => {
  * the two supports of the measure span. It also sets the PEP left support to the first support of the measure span,
  * whatever the side: the PEP left support defines the PEP span, which must stay the measured one. Both are ignored
  * when no span is selected. When something is injected, the PAPOTO and PEP results, now stale, are cleared, as well
- * as the automatic 15°C result derived from them; otherwise the measure is returned as is.
+ * as the cable temperature result and the automatic 15°C result derived from them; otherwise the measure is returned
+ * as is.
  * @param measure - The current field measure
  * @param payload - The validated payload (see `parseStationFile`)
  * @param supports - The supports of the section, used to label the PAPOTO left support
@@ -133,6 +160,6 @@ export const applyStationImport = (
   return clearAutoParameter15C({
     ...measure,
     ...updates,
-    outputs: { ...measure.outputs, papoto: null, pep: null }
+    outputs: { ...measure.outputs, papoto: null, pep: null, cableTemperature: null }
   });
 };
