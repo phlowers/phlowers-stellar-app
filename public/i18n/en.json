@@ -786,6 +786,7 @@
     "shared": {
       "dialog-title": "Ground measurements",
       "measure-name-unique-error": "Ground measurement name must be unique.",
+      "import-station-data": "Import the station's data",
       "wind-speed-label": "Wind speed",
       "wind-direction-label": "Wind direction",
       "sky-cover-label": "Sky cover",
@@ -824,6 +825,9 @@
         "support-2": "Support 2",
         "support-3": "Support 3"
       }
+    },
+    "notifications": {
+      "station-import-error": "Measurement file to import is not compliant."
     },
     "tabs": {
       "terrain-data": "Ground data",
@@ -868,7 +872,6 @@
       }
     },
     "papoto": {
-      "import-station-data": "Import device's data",
       "mandatory-msg": "All fields are mandatory for calculus setting",
       "measured-vertical-distance-label": "Measured vert. dist. between cable attach.",
       "hl-label": "HL",

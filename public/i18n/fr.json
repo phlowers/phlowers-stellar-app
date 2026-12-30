@@ -786,6 +786,7 @@
     "shared": {
       "dialog-title": "Mesures de terrain",
       "measure-name-unique-error": "Le nom de la mesure de terrain doit être unique.",
+      "import-station-data": "Importer les données de la station",
       "wind-speed-label": "Vitesse du vent",
       "wind-direction-label": "Direction du vent",
       "sky-cover-label": "Nébulosité",
@@ -824,6 +825,9 @@
         "support-2": "Support 2",
         "support-3": "Support 3"
       }
+    },
+    "notifications": {
+      "station-import-error": "Fichier de mesures à importer non conforme."
     },
     "tabs": {
       "terrain-data": "Données terrain",
@@ -868,7 +872,6 @@
       }
     },
     "papoto": {
-      "import-station-data": "Importer les données de l'appareil",
       "mandatory-msg": "Toutes les données sont obligatoires pour le calcul du paramètre.",
       "measured-vertical-distance-label": "Dist. verticale entre accr. câble mesurée",
       "hl-label": "HG",
