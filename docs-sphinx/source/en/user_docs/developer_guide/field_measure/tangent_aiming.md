@@ -38,7 +38,7 @@ Only the active calculation method is persisted when a measure is saved; the inp
 
 ## Calculation
 
-`TangentAimingFormBase.calculate()` always runs `Task.calculateTangentAiming` with the inputs returned by the variant's `config.toTaskInputs`. The worker dispatches it to `calculate_tangent_aiming` (`stellar-engine/src/stellar_engine/tools/tangent_aiming.py`), which relies on `mechaphlowers.TangentialSightingParameterMeasure` and returns `parameter`, `uncertainty`, `criterion` (percent) and `checkValidity`.
+`TangentAimingFormBase.calculate()` always runs `Task.calculateTangentAiming` with the inputs returned by the variant's `config.toTaskInputs`. The worker dispatches it to `calculate_tangent_aiming` (`stellar-engine/src/stellar_engine/tools/tangent_aiming.py`), which relies on `mechaphlowers.TangentialSightingParameterMeasure` (calculation type `parametre`: entered tangent angle → parameter) or on `mechaphlowers.compute_tangent_angle__scalar` (calculation type `tangente`: entered parameter → expected tangent angle). It returns `parameter`, `uncertainty`, `criterion` (percent) and `checkValidity`, plus `tangentAngle` (grads) in the `tangente` type, in which `parameter` is the entered value and `uncertainty` / `checkValidity` are those of the measure the computed tangent angle would give. `TangentAimingResultsComponent` displays `tangentAngle` when present.
 
 All three variants share the same engine call (angles in grads, lengths in meters). The device position is encoded in the mapping from form fields to task inputs:
 
@@ -54,10 +54,10 @@ All three variants share the same engine call (angles in grads, lengths in meter
 A negative `distance` places the device on the outer side of the left support (Exterior).
 
 ```{note}
-Both calculation types run `Task.calculateTangentAiming`. The task inputs carry the selected `calculationType` and the entered value of that type only: `parameter` replaces `angleToCableTangent` when the type is `parametre` (`toCalculationTypeTaskInputs`).
+Both calculation types run `Task.calculateTangentAiming`. The calculation type names the **result**: with `parametre` (default, `TANGENT_AIMING_CALCULATION_TYPE`) the tangent angle is entered and the parameter is computed; with `tangente` the parameter is entered, replaces `angleToCableTangent`, and the tangent angle is computed. The task inputs carry the selected `calculationType` and the entered value of that type only (`toCalculationTypeTaskInputs`). The persisted `calculationType` values keep their names: measures saved before the type named the result are not migrated and read with the new meaning.
 ```
 
-The **Calculate** button (`canCalculate()`) is enabled when the form is valid (`isFormValid`), no calculation is running and the calculation type is `tangente` (`TANGENT_AIMING_CALCULATION_TYPE`). A failure sets `hasError()` and shows the variant `calculationFailedKey` message.
+The **Calculate** button (`canCalculate()`) is enabled when the form is valid (`isFormValid`) and no calculation is running, whatever the calculation type (`parametre` by default, `TANGENT_AIMING_CALCULATION_TYPE`). A failure sets `hasError()` and shows the variant `calculationFailedKey` message.
 
 ## Report and export
 
@@ -74,10 +74,10 @@ JSON export (`presentation/field-measure-export.helpers.ts`):
 | `leftSupportMeasures.horizontalDistance` | `null` | `…HAccDistance` |
 | `leftSupportMeasures.verticalAngle` | `null` (no left angle in the form) | `…VerticalAccAngleLeft` |
 | `rightSupportMeasures.verticalAngle` | `cableVerticalAccAngle` | `…VerticalAccAngleRight` |
-| `calculationType` | `type` (the translated label of the form selector option, "Parameter" / "Tangent") and `value` (the entered parameter or tangent angle) | same |
+| `calculationType` | `code` (`parameterResult` / `tangentResult`, the stable type, from `TANGENT_AIMING_CALCULATION_TYPE_EXPORT_CODES`), `type` (the translated label of the form selector option, "Parameter" / "Tangent"), `value` (the entered tangent angle or parameter) and `unit` (`gr` for `parametre`, `m` for `tangente`) | same |
 | `calculatedParameter` | from `outputs.tangentAimingSupport` | from `outputs.tangentAimingInterior` / `…Exterior` |
 
-`calculatedParameter` is `{ parameter: { value, unit: "m", uncertainty }, criterion: { threshold: 1, unit: "%", status } }` (`TANGENT_AIMING_VALIDITY_CRITERION_PERCENT`, `status` = `checkValidity`), and `undefined` until the variant is calculated. `parameterCalculation.leftSupport` is the support number displayed by the variant's left support selector.
+`calculatedParameter` is `{ parameter: { value, unit: "m", uncertainty }, criterion: { threshold: 1, unit: "%", status } }` (`TANGENT_AIMING_VALIDITY_CRITERION_PERCENT`, `status` = `checkValidity`), and `undefined` until the variant is calculated. With the `tangente` calculation type, `calculatedParameter.parameter` is the entered parameter (its uncertainty and criterion are those of the implied sight) and the computed angle is exported as `calculatedTangentAngle: { value, unit: "gr" }`, absent for `parametre`. `parameterCalculation.leftSupport` is the support number displayed by the variant's left support selector.
 
 ## Validation and invalidation
 

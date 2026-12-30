@@ -36,7 +36,8 @@ import {
   TANGENTIAL_SIGHTS_SUB_METHOD_NAME_EXPORT_VALUES,
   UPDATE_MODE_15C_EXPORT_KEYS,
   WIND_SPEED_UNIT_EXPORT_KEYS,
-  GRADE_EXPORT_UNIT
+  GRADE_EXPORT_UNIT,
+  TANGENT_AIMING_CALCULATION_TYPE_EXPORT_CODES
 } from './constants';
 import {
   GeneralExport,
@@ -285,7 +286,8 @@ const buildTangentialSightsMethodExport = (
   const config = TANGENT_AIMING_REPORT_CONFIGS[method];
   const calculationType = (measureData[config.calculationType] ??
     TANGENT_AIMING_CALCULATION_TYPE) as FieldMeasure['calculationType'];
-  const isTangentAngle = calculationType === 'tangente';
+  // The tangent angle is the entered value when the parameter is the result
+  const isTangentAngle = calculationType === 'parametre';
   const isSupport = method === 'tangente-aiming';
   const distance = createValueUnit(readNumber(measureData, config.distance), 'm');
   const result = measureData.outputs[config.output];
@@ -308,8 +310,10 @@ const buildTangentialSightsMethodExport = (
       verticalAngle: createValueUnit(readNumber(measureData, config.verticalAngleRight), GRADE_EXPORT_UNIT)
     },
     calculationType: {
+      code: TANGENT_AIMING_CALCULATION_TYPE_EXPORT_CODES[calculationType],
       type: translocoService.translate(TANGENT_AIMING_CALCULATION_TYPE_LABEL_KEYS[calculationType]),
-      value: readNumber(measureData, isTangentAngle ? config.tangentAngle : config.parameter)
+      value: readNumber(measureData, isTangentAngle ? config.tangentAngle : config.parameter),
+      unit: isTangentAngle ? GRADE_EXPORT_UNIT : 'm'
     },
     calculatedParameter: result
       ? {
@@ -320,7 +324,10 @@ const buildTangentialSightsMethodExport = (
             status: result.checkValidity
           }
         }
-      : undefined
+      : undefined,
+    ...(result?.tangentAngle !== undefined && {
+      calculatedTangentAngle: createValueUnit(result.tangentAngle, GRADE_EXPORT_UNIT)
+    })
   };
 };
 

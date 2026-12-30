@@ -97,8 +97,8 @@ export const TANGENT_AIMING_INTERIOR_TYPE_FIELD: Record<
   TangentAimingInteriorCalculationType,
   TangentAimingInteriorNumericField
 > = {
-  parametre: 'parameter',
-  tangente: 'tangentAngle'
+  parametre: 'tangentAngle',
+  tangente: 'parameter'
 };
 
 /** `FieldMeasure` field persisting each input of the form. */

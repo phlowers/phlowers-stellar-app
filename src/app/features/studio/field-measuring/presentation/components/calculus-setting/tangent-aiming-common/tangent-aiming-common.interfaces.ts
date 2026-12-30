@@ -12,7 +12,7 @@ import { Task, TaskInputs } from '@services/worker_python/tasks/types';
 /** Kind of numeric input shared by the tangent aiming forms, each kind having its own rule. */
 export type TangentAimingRuleField = 'spanLength' | 'hAccDistance' | 'verticalAccAngle' | 'parameter' | 'tangentAngle';
 
-/** Calculation type of the tangent aiming forms offering a parameter / tangent switch. */
+/** Calculation type of the tangent aiming forms, named after the result: `parametre` (tangent angle entered) or `tangente` (parameter entered). */
 export type TangentAimingCalculationType = FieldMeasure['calculationType'];
 
 /** Validation bounds and default of a numeric field. */

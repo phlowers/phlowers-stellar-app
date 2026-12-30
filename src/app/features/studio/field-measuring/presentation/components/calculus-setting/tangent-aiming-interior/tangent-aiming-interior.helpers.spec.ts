@@ -30,24 +30,24 @@ describe('tangent-aiming-interior helpers', () => {
     expect(TANGENT_AIMING_FIELD_RULES.hAccDistance.max).toBe(1000);
   });
 
-  it('should display the parameter field for the parametre type', () => {
-    const fields = getDisplayedInputFields('parametre');
+  it('should display the parameter field for the tangente type', () => {
+    const fields = getDisplayedInputFields('tangente');
     expect(fields).toContain('parameter');
     expect(fields).not.toContain('tangentAngle');
   });
 
-  it('should display the tangent angle field for the tangente type', () => {
-    const fields = getDisplayedInputFields('tangente');
+  it('should display the tangent angle field for the parametre type', () => {
+    const fields = getDisplayedInputFields('parametre');
     expect(fields).toContain('tangentAngle');
     expect(fields).not.toContain('parameter');
   });
 
   it('should disable the hidden control and re-enable it when displayed again', () => {
     const form = createTangentAimingInteriorForm();
-    syncDisplayedControls(form, getDisplayedInputFields('parametre'));
+    syncDisplayedControls(form, getDisplayedInputFields('tangente'));
     expect(form.controls.tangentAngle.disabled).toBe(true);
     expect(form.controls.parameter.enabled).toBe(true);
-    syncDisplayedControls(form, getDisplayedInputFields('tangente'));
+    syncDisplayedControls(form, getDisplayedInputFields('parametre'));
     expect(form.controls.parameter.disabled).toBe(true);
     expect(form.controls.tangentAngle.enabled).toBe(true);
   });
@@ -70,7 +70,7 @@ describe('tangent-aiming-interior helpers', () => {
       verticalAccAngleRight: 6,
       parameter: 1000
     });
-    syncDisplayedControls(form, getDisplayedInputFields('parametre'));
+    syncDisplayedControls(form, getDisplayedInputFields('tangente'));
     expect(form.valid).toBe(true);
   });
 
@@ -89,25 +89,25 @@ describe('tangent-aiming-interior helpers', () => {
         interiorVerticalAccAngleRight: 0,
         interiorParameter: 20,
         interiorTangentAngle: 0,
-        interiorCalculationType: 'tangente'
+        interiorCalculationType: 'parametre'
       });
     });
 
     it('should keep the chosen calculation type', () => {
       const data = {
         ...createTestMeasureData(),
-        interiorCalculationType: 'parametre' as const,
+        interiorCalculationType: 'tangente' as const,
         interiorParameter: 1500
       };
       expect(applyTangentAimingInteriorDefaults(data, '0')).toMatchObject({
-        interiorCalculationType: 'parametre',
+        interiorCalculationType: 'tangente',
         interiorParameter: 1500
       });
     });
 
-    it('should default the calculation type to tangente when missing', () => {
+    it('should default the calculation type to parametre when missing', () => {
       const data = { ...createTestMeasureData(), interiorCalculationType: undefined } as unknown as FieldMeasure;
-      expect(applyTangentAimingInteriorDefaults(data, '0').interiorCalculationType).toBe('tangente');
+      expect(applyTangentAimingInteriorDefaults(data, '0').interiorCalculationType).toBe('parametre');
     });
 
     it('should not override an already chosen left support', () => {
@@ -130,7 +130,7 @@ describe('tangent-aiming-interior helpers', () => {
       expect(isTangentAimingInteriorDataValid({ ...data, interiorTangentAngle: null })).toBe(false);
       expect(isTangentAimingInteriorDataValid({ ...data, interiorTangentAngle: 201 })).toBe(false);
       expect(
-        isTangentAimingInteriorDataValid({ ...data, interiorCalculationType: 'parametre', interiorParameter: 19 })
+        isTangentAimingInteriorDataValid({ ...data, interiorCalculationType: 'tangente', interiorParameter: 19 })
       ).toBe(false);
       expect(isTangentAimingInteriorDataValid({ ...data, interiorHAccDistance: 5000 })).toBe(true);
       expect(isTangentAimingInteriorDataValid({ ...data, interiorHAccDistance: 5001 })).toBe(false);
@@ -140,10 +140,10 @@ describe('tangent-aiming-interior helpers', () => {
       const data = applyTangentAimingInteriorDefaults(createTestMeasureData(), '0');
       expect(isTangentAimingInteriorDataValid({ ...data, interiorParameter: null })).toBe(true);
       expect(
-        isTangentAimingInteriorDataValid({ ...data, interiorCalculationType: 'parametre', interiorTangentAngle: null })
+        isTangentAimingInteriorDataValid({ ...data, interiorCalculationType: 'tangente', interiorTangentAngle: null })
       ).toBe(true);
       expect(
-        isTangentAimingInteriorDataValid({ ...data, interiorCalculationType: 'parametre', interiorParameter: null })
+        isTangentAimingInteriorDataValid({ ...data, interiorCalculationType: 'tangente', interiorParameter: null })
       ).toBe(false);
     });
 
@@ -153,7 +153,7 @@ describe('tangent-aiming-interior helpers', () => {
         interiorParameter: null,
         interiorTangentAngle: 0
       });
-      expect(resetNonDisplayedInteriorFields({ ...data, interiorCalculationType: 'parametre' })).toMatchObject({
+      expect(resetNonDisplayedInteriorFields({ ...data, interiorCalculationType: 'tangente' })).toMatchObject({
         interiorParameter: 20,
         interiorTangentAngle: null
       });
@@ -182,7 +182,7 @@ describe('tangent-aiming-interior helpers', () => {
         hAccDistance: 0,
         verticalAccAngleLeft: 0,
         verticalAccAngleRight: 0,
-        calculationType: 'tangente',
+        calculationType: 'parametre',
         parameter: 20,
         tangentAngle: 0
       });
@@ -198,7 +198,7 @@ describe('tangent-aiming-interior helpers', () => {
         interiorTangentAngle: 101.398
       });
       expect(toTangentAimingInteriorTaskInputs(inputs)).toEqual({
-        calculationType: 'tangente',
+        calculationType: 'parametre',
         angleToCableTangent: 101.398,
         angleToLeftSupport: 93.655,
         angleToRightSupport: 99.293,
@@ -208,22 +208,22 @@ describe('tangent-aiming-interior helpers', () => {
       });
     });
 
-    it('should send the parameter instead of the tangent angle on the parametre type', () => {
+    it('should send the parameter instead of the tangent angle on the tangente type', () => {
       const inputs = toTangentAimingInteriorInputs({
         ...createTestMeasureData(),
-        interiorCalculationType: 'parametre',
+        interiorCalculationType: 'tangente',
         interiorParameter: 1800,
         interiorTangentAngle: null
       });
       const taskInputs = toTangentAimingInteriorTaskInputs(inputs);
-      expect(taskInputs).toMatchObject({ calculationType: 'parametre', parameter: 1800 });
+      expect(taskInputs).toMatchObject({ calculationType: 'tangente', parameter: 1800 });
       expect(taskInputs).not.toHaveProperty('angleToCableTangent');
     });
 
     it('should default the missing task inputs to 0', () => {
       const inputs = toTangentAimingInteriorInputs(createTestMeasureData());
       expect(toTangentAimingInteriorTaskInputs(inputs)).toEqual({
-        calculationType: 'tangente',
+        calculationType: 'parametre',
         angleToCableTangent: 0,
         angleToLeftSupport: 0,
         angleToRightSupport: 0,
@@ -237,7 +237,7 @@ describe('tangent-aiming-interior helpers', () => {
       const data = { ...createTestMeasureData(), interiorParameter: undefined } as unknown as FieldMeasure;
       expect(toTangentAimingInteriorInputs(data).parameter).toBeNull();
       const legacy = { ...createTestMeasureData(), interiorCalculationType: undefined } as unknown as FieldMeasure;
-      expect(toTangentAimingInteriorInputs(legacy).calculationType).toBe('tangente');
+      expect(toTangentAimingInteriorInputs(legacy).calculationType).toBe('parametre');
     });
   });
 });

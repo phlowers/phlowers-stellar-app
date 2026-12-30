@@ -389,7 +389,7 @@ describe('field-measure-export.helpers', () => {
         tangentSpanLength: 102,
         cableHAccDistance: 12.5,
         cableVerticalAccAngle: 95.5,
-        calculationType: 'parametre',
+        calculationType: 'tangente',
         cableParameter: 1800,
         cableTangentAngle: 7,
         outputs: { ...emptyOutputs, tangentAimingSupport: tangentOutput }
@@ -414,7 +414,7 @@ describe('field-measure-export.helpers', () => {
           horizontalDistance: { value: null, unit: 'm' }
         },
         rightSupportMeasures: { verticalAngle: { value: 95.5, unit: 'gr' } },
-        calculationType: { type: 'common.parameter-label', value: 1800 },
+        calculationType: { code: 'tangentResult', type: 'common.calculation-type-tangent', value: 1800, unit: 'm' },
         calculatedParameter: {
           parameter: { value: 600, unit: 'm', uncertainty: 4 },
           criterion: { threshold: 1, unit: '%', status: false }
@@ -435,7 +435,7 @@ describe('field-measure-export.helpers', () => {
         [`${prefix}HAccDistance`]: 20,
         [`${prefix}VerticalAccAngleLeft`]: 90,
         [`${prefix}VerticalAccAngleRight`]: 110,
-        [`${prefix}CalculationType`]: 'tangente',
+        [`${prefix}CalculationType`]: 'parametre',
         [`${prefix}Parameter`]: 1500,
         [`${prefix}TangentAngle`]: 8,
         outputs: { ...emptyOutputs, [outputKey]: tangentOutput }
@@ -457,9 +457,30 @@ describe('field-measure-export.helpers', () => {
           horizontalDistance: { value: 20, unit: 'm' }
         },
         rightSupportMeasures: { verticalAngle: { value: 110, unit: 'gr' } },
-        calculationType: { type: 'common.calculation-type-tangent', value: 8 },
+        calculationType: { code: 'parameterResult', type: 'common.parameter-label', value: 8, unit: 'gr' },
         calculatedParameter: { criterion: { threshold: 1, unit: '%', status: false } }
       });
+    });
+
+    it('should export the computed tangent angle, even 0, only when the result carries it', () => {
+      const build = (output: typeof tangentOutput & { tangentAngle?: number }) =>
+        buildParameterCalculationExport(
+          createTestMeasureData({
+            calculationMethod: 'tangente-aiming',
+            calculationType: 'tangente',
+            outputs: { ...emptyOutputs, tangentAimingSupport: output }
+          }),
+          null,
+          null,
+          mockTranslocoService
+        ).method.tangentialSights;
+
+      expect(build({ ...tangentOutput, tangentAngle: 100.003 })?.calculatedTangentAngle).toEqual({
+        value: 100.003,
+        unit: 'gr'
+      });
+      expect(build({ ...tangentOutput, tangentAngle: 0 })?.calculatedTangentAngle).toEqual({ value: 0, unit: 'gr' });
+      expect(build(tangentOutput)).not.toHaveProperty('calculatedTangentAngle');
     });
 
     it('should treat a measure without calculation type as the default tangent type, like the form', () => {
@@ -471,8 +492,10 @@ describe('field-measure-export.helpers', () => {
       });
       const result = buildParameterCalculationExport(measureData, null, null, mockTranslocoService);
       expect(result.method.tangentialSights?.calculationType).toEqual({
-        type: 'common.calculation-type-tangent',
-        value: 7
+        code: 'parameterResult',
+        type: 'common.parameter-label',
+        value: 7,
+        unit: 'gr'
       });
     });
 
