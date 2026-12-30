@@ -121,8 +121,8 @@ export const getPepSelectedSpan = (
 };
 
 /**
- * Horizontal and vertical distances between the attachments of the span starting at the PEP left support, as
- * calculated by the engine (same outputs as PAPOTO). Shared by the report and the export.
+ * Span length (`span_length`, as displayed by the PEP form) and elevation difference of the span starting at the
+ * PEP left support, as calculated by the engine. Shared by the form, the report and the export.
  * @param litData - The current section output parameters (or `null`)
  * @param pepLeftSupport - The selected support index
  * @param supportCount - Number of supports of the section
@@ -135,7 +135,7 @@ export const getPepCalculatedDistances = (
 ): { horizontal: number | null; vertical: number | null } => {
   const span = getPepSelectedSpan(pepLeftSupport, supportCount);
   return {
-    horizontal: getCalculatedSpanLength(span, litData?.output_parameters.horizontal_distance),
+    horizontal: getCalculatedSpanLength(span, litData?.output_parameters.span_length),
     vertical: getCalculatedSpanLength(span, litData?.output_parameters.elevation)
   };
 };

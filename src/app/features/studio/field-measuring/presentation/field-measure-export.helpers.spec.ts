@@ -564,7 +564,7 @@ describe('field-measure-export.helpers', () => {
           mockTranslocoService
         ).method.pep;
       expect(exportPep('0')).toMatchObject({
-        calculatedHorizontalDistance: { value: 90, unit: 'm' },
+        calculatedHorizontalDistance: { value: 100, unit: 'm' },
         calculatedVerticalDistance: { value: 1, unit: 'm' }
       });
       expect(exportPep('1')).toMatchObject({

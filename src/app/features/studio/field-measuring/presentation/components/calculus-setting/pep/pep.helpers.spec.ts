@@ -135,10 +135,14 @@ describe('getPepSelectedSpan', () => {
 
 describe('getPepCalculatedDistances', () => {
   const litData = {
-    output_parameters: { horizontal_distance: [250.4, 300.1, 0], elevation: [12.3, -4.5, 0] }
+    output_parameters: {
+      span_length: [250.4, 300.1, 0],
+      horizontal_distance: [240, 290, 0],
+      elevation: [12.3, -4.5, 0]
+    }
   } as unknown as GetSectionOutput;
 
-  it('reads the engine distances of the span starting at the left support', () => {
+  it('reads the span length and elevation of the span starting at the left support', () => {
     expect(getPepCalculatedDistances(litData, '1', 3)).toEqual({ horizontal: 300.1, vertical: -4.5 });
   });
 
