@@ -7,7 +7,10 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { PapotoComponent } from './papoto.component';
 import { createTestMeasureData } from '@features/studio/field-measuring/presentation/helpers';
-import { LEFT_SUPPORT_OPTIONS_MOCK } from '@features/studio/field-measuring/presentation/mock-data';
+import {
+  buildStationFileMock,
+  LEFT_SUPPORT_OPTIONS_MOCK
+} from '@features/studio/field-measuring/presentation/mock-data';
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 import { Task, TaskError, TaskOutputs, GetSectionOutput } from '@services/worker_python/tasks/types';
 import { PythonDiagnostic } from '@services/worker_python/tasks/python-diagnostic.interfaces';
@@ -480,10 +483,12 @@ describe('Papoto component', () => {
 
     it('should import a station file into the PAPOTO measure data', async () => {
       const input = getByTestId('station-import-input') as HTMLInputElement;
-      const content = JSON.stringify({
-        site_and_orientation: { latitude_deg: 45.5 },
-        papoto: { horizontal_angle_left_deg: 90 }
-      });
+      const content = JSON.stringify(
+        buildStationFileMock({
+          site_and_orientation: { latitude_deg: 45.5 },
+          papoto: { horizontal_angle_left_deg: 90 }
+        })
+      );
       Object.defineProperty(input, 'files', { value: [{ text: () => Promise.resolve(content) }], configurable: true });
 
       input.dispatchEvent(new Event('change'));

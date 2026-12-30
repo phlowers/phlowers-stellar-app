@@ -169,7 +169,7 @@ The **Import the station's data** button (`StationImportButtonComponent`, `prese
 
 The import is split into pure helpers (`presentation/station-import.helpers.ts`, whitelist `STATION_FIELD_SPECS` in `station-import.constantes.ts`):
 
-1. `parseStationFile(text)` validates the file and returns a flat payload named after the `FieldMeasure` fields, or a rejection reason (`invalid-json`, `invalid-root`, `no-known-section`, `invalid-value`).
+1. `parseStationFile(text)` validates the file and returns a flat payload named after the `FieldMeasure` fields, or a rejection reason (`invalid-json`, `invalid-root`, `invalid-structure`, `invalid-value`).
 2. `applyStationImport(measure, payload, supports)` returns the updated measure.
 
 Mapping (station file → form):
@@ -180,7 +180,7 @@ Mapping (station file → form):
 | `climate_data.measurement_date` | Date and Time (RFC 9557 date-time, the same instant feeds both fields) |
 | `climate_data.ambient_temperature_degC`, `wind_speed_m_per_s`, `wind_angle_deg` | Ambient temperature, Wind speed (stored in m/s), Wind direction (closest of the 16 compass points) |
 | `climate_data.mean_solar_flux_W_per_m2` | Measured diffuse + direct solar flux (Temperature tab) |
-| `calibration.reference_side` (`Left` / `Right`, English only) | PAPOTO left support: the first (`Left`) or second (`Right`) support of the measure span. Ignored when no span is selected. The PEP left support is never modified, as it defines the PEP span. |
+| `calibration.reference_side` (`Gauche` / `Droite` or `Left` / `Right`, case-insensitive) | PAPOTO left support: the first (`Left`) or second (`Right`) support of the measure span. PEP left support: always the first support of the measure span, as it defines the PEP span, which must stay the measured one. Ignored when no span is selected. |
 | `calibration.span_between_attachment_points_m`, `elevation_difference_between_attachment_points_m` | PAPOTO span length and elevation difference |
 | `papoto.{horizontal,vertical}_angle_{left,right,point1,point2,point3}_deg` | HL, VL, HR, VR, H1, V1, H2, V2, H3, V3, converted from degrees to gradians |
 | `pep.horizontal_length_left_to_right_m`, `measured_height_difference_m`, `sight_{1,2,3}_{x,y}_m` | PEP length and height difference between left and right sights, X/Y of sights 1 to 3 |
@@ -188,8 +188,9 @@ Mapping (station file → form):
 Rules:
 
 - Every other field of the file is n/a and ignored (flux min/max, other `calibration.*`, results, `equipment.*`, `verifications.*`, `papoto.horizontal_length_left_to_right_m`, `pep.results_attachment_points_*`).
-- A mapped field absent or `null` leaves the form field unchanged. A present field with a wrong type or out of range (latitude outside ±90, longitude outside ±180, negative wind speed, wind angle outside [0, 360], unreadable date, unknown `reference_side`), an unreadable JSON, a non-object root or a file without any known section rejects the **whole** file: nothing is injected.
-- Mapped fields overwrite the values already entered. The now stale `outputs.papoto` and `outputs.pep` and the automatic 15°C result are cleared.
+- The file must follow the structure of the interface contract: the `site_and_orientation`, `climate_data`, `calibration`, `pep` and `papoto` sections are objects, each holding all its mapped keys (a `null` value is allowed). Otherwise the file is rejected (`invalid-structure`).
+- A mapped field `null` leaves the form field unchanged. A field with a wrong type or out of the range of the form field it feeds (latitude outside ±90, longitude outside ±180, ambient temperature outside [-50, 99], wind speed outside [0, 50], wind angle outside [0, 360], solar flux outside [0, 2000], negative PAPOTO span length, PEP fields outside the `PEP_FIELD_RULES` bounds, unreadable date, unknown `reference_side`), an unreadable JSON or a non-object root rejects the **whole** file: nothing is injected. Decimals are not limited: the station value is kept as is.
+- Mapped fields overwrite the values already entered. The now stale `outputs.papoto` and `outputs.pep` and the automatic 15°C result are cleared. When nothing is injected (every value `null`), the measure is unchanged.
 - On rejection, the component reports the technical detail to `LoggerService` and shows `field-measuring.notifications.station-import-error` through `NotificationService`; the measure is untouched.
 - The header keeps the imported longitude / latitude / azimuth when the left support changes in the same update (see *Terrain Data Tab*).
 

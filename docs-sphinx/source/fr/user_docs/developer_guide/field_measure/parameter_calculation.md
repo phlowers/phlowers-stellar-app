@@ -169,7 +169,7 @@ Le bouton **Importer les données de la station** (`StationImportButtonComponent
 
 L'import est découpé en helpers purs (`presentation/station-import.helpers.ts`, liste blanche `STATION_FIELD_SPECS` dans `station-import.constantes.ts`) :
 
-1. `parseStationFile(text)` valide le fichier et retourne un payload plat aux noms des champs de `FieldMeasure`, ou une raison de rejet (`invalid-json`, `invalid-root`, `no-known-section`, `invalid-value`).
+1. `parseStationFile(text)` valide le fichier et retourne un payload plat aux noms des champs de `FieldMeasure`, ou une raison de rejet (`invalid-json`, `invalid-root`, `invalid-structure`, `invalid-value`).
 2. `applyStationImport(measure, payload, supports)` retourne la mesure mise à jour.
 
 Mappage (fichier de la station → formulaire) :
@@ -180,7 +180,7 @@ Mappage (fichier de la station → formulaire) :
 | `climate_data.measurement_date` | Date et Heure (date-heure RFC 9557, le même instant alimente les deux champs) |
 | `climate_data.ambient_temperature_degC`, `wind_speed_m_per_s`, `wind_angle_deg` | Température ambiante, Vitesse du vent (stockée en m/s), Direction du vent (le plus proche des 16 points cardinaux) |
 | `climate_data.mean_solar_flux_W_per_m2` | Flux solaire diffus + direct mesuré (onglet Température) |
-| `calibration.reference_side` (`Left` / `Right`, en anglais uniquement) | Support de gauche PAPOTO : premier (`Left`) ou second (`Right`) support de la portée de la mesure. Ignoré sans portée sélectionnée. Le support de gauche PEP n'est jamais modifié, car il définit la portée PEP. |
+| `calibration.reference_side` (`Gauche` / `Droite` ou `Left` / `Right`, sans tenir compte de la casse) | Support de gauche PAPOTO : premier (`Gauche`) ou second (`Droite`) support de la portée de la mesure. Support de gauche PEP : toujours le premier support de la portée de la mesure, car il définit la portée PEP, qui doit rester la portée mesurée. Ignoré sans portée sélectionnée. |
 | `calibration.span_between_attachment_points_m`, `elevation_difference_between_attachment_points_m` | Longueur de portée et dénivelé PAPOTO |
 | `papoto.{horizontal,vertical}_angle_{left,right,point1,point2,point3}_deg` | HG, VG, HD, VD, H1, V1, H2, V2, H3, V3, convertis de degrés en grades |
 | `pep.horizontal_length_left_to_right_m`, `measured_height_difference_m`, `sight_{1,2,3}_{x,y}_m` | Longueur et dénivelé G–D PEP, X/Y des visées 1 à 3 |
@@ -188,8 +188,9 @@ Mappage (fichier de la station → formulaire) :
 Règles :
 
 - Tout autre champ du fichier est n/a et ignoré (flux min/max, autres `calibration.*`, résultats, `equipment.*`, `verifications.*`, `papoto.horizontal_length_left_to_right_m`, `pep.results_attachment_points_*`).
-- Un champ mappé absent ou `null` laisse le champ du formulaire inchangé. Un champ présent de mauvais type ou hors plage (latitude hors ±90, longitude hors ±180, vitesse du vent négative, angle du vent hors [0, 360], date illisible, `reference_side` inconnu), un JSON illisible, une racine non objet ou un fichier sans aucune section connue rejette le fichier **entier** : rien n'est injecté.
-- Les champs mappés écrasent les valeurs déjà saisies. Les `outputs.papoto` et `outputs.pep` devenus périmés et le résultat 15°C automatique sont effacés.
+- Le fichier doit suivre la structure du contrat d'interface : les sections `site_and_orientation`, `climate_data`, `calibration`, `pep` et `papoto` sont des objets contenant chacune toutes leurs clés mappées (valeur `null` acceptée). Sinon, le fichier est rejeté (`invalid-structure`).
+- Un champ mappé `null` laisse le champ du formulaire inchangé. Un champ de mauvais type ou hors de la plage du champ du formulaire qu'il alimente (latitude hors ±90, longitude hors ±180, température ambiante hors [-50, 99], vitesse du vent hors [0, 50], angle du vent hors [0, 360], flux solaire hors [0, 2000], longueur de portée PAPOTO négative, champs PEP hors des bornes de `PEP_FIELD_RULES`, date illisible, `reference_side` inconnu), un JSON illisible ou une racine non objet rejette le fichier **entier** : rien n'est injecté. Les décimales ne sont pas limitées : la valeur de la station est conservée telle quelle.
+- Les champs mappés écrasent les valeurs déjà saisies. Les `outputs.papoto` et `outputs.pep` devenus périmés et le résultat 15°C automatique sont effacés. Si rien n'est injecté (toutes les valeurs à `null`), la mesure reste inchangée.
 - En cas de rejet, le composant envoie le détail technique à `LoggerService` et affiche `field-measuring.notifications.station-import-error` via `NotificationService` ; la mesure reste intacte.
 - L'en-tête conserve la longitude / latitude / azimut importés quand le support de gauche change dans la même mise à jour (voir *Onglet Données terrain*).
 

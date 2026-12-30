@@ -1,6 +1,7 @@
 import { Support } from '@shared/domain';
 import { FieldMeasure } from '../domain/types';
 import { createTestMeasureData } from './helpers';
+import { buildStationFileMock } from './mock-data';
 import { applyStationImport, parseStationFile, windAngleToCardinal } from './station-import.helpers';
 import { StationImportPayload, StationParseResult } from './station-import.interfaces';
 
@@ -50,8 +51,37 @@ const buildCompleteFile = (): Record<string, unknown> => ({
   verifications: { ok: true }
 });
 
+/** Same shape as the example export of the US: most measures `null`, a few zeros. */
+const buildUsExampleFile = (): Record<string, unknown> =>
+  buildStationFileMock({
+    export_header: 'CTO Assistant Export',
+    selected_method: 'PEP',
+    climate_data: {
+      min_solar_flux_W_per_m2: null,
+      max_solar_flux_W_per_m2: null,
+      measurement_date: '2026-03-19T15:18:00+01:00',
+      mean_solar_flux_W_per_m2: 0
+    },
+    calibration: {
+      target_height_m: null,
+      reference_side: 'Left',
+      span_between_attachment_points_m: 0,
+      elevation_difference_between_attachment_points_m: 0,
+      target_parameter_between_attachment_points_m: 0
+    },
+    pep: { results_attachment_points_p1_m: 0, results_attachment_points_status: null },
+    papoto: { horizontal_length_left_to_right_m: null },
+    pep_results: { p1_m: 0, status: null },
+    papoto_results: { p1_m: 0, status: null },
+    equipment: { controller_id: null },
+    verifications: { measured_ground_clearance_m: 0 }
+  });
+
 const parse = (content: unknown): StationParseResult =>
   parseStationFile(typeof content === 'string' ? content : JSON.stringify(content));
+
+/** Parses a contract-compliant file where only the given values are set. */
+const parseWith = (overrides: Record<string, unknown>): StationParseResult => parse(buildStationFileMock(overrides));
 
 const expectPayload = (result: StationParseResult): StationImportPayload => {
   if (!result.ok) throw new Error(`Expected an ok result, got ${result.reason} (${result.detail})`);
@@ -96,15 +126,15 @@ describe('parseStationFile', () => {
       });
     });
 
-    it('should accept a partial file and only return the present fields', () => {
-      const payload = expectPayload(parse({ climate_data: { ambient_temperature_degC: -3 } }));
+    it('should only return the non-null fields', () => {
+      const payload = expectPayload(parseWith({ climate_data: { ambient_temperature_degC: -3 } }));
 
       expect(payload).toEqual({ ambientTemperature: -3 });
     });
 
-    it('should treat a null field as absent', () => {
+    it('should treat a null field as unchanged and keep a zero', () => {
       const payload = expectPayload(
-        parse({ climate_data: { ambient_temperature_degC: null, wind_speed_m_per_s: 0 }, pep: null })
+        parseWith({ climate_data: { ambient_temperature_degC: null, wind_speed_m_per_s: 0 } })
       );
 
       expect(payload).toEqual({ windSpeed: 0 });
@@ -120,32 +150,29 @@ describe('parseStationFile', () => {
       expect(keys).toHaveLength(29);
     });
 
-    it('should accept the reference JSON export (reference_side "Left", null fields ignored)', () => {
-      const payload = expectPayload(
-        parse({
-          selected_method: 'PEP',
-          site_and_orientation: { latitude_deg: null },
-          climate_data: { measurement_date: '2026-03-19T15:18:00+01:00', mean_solar_flux_W_per_m2: 0 },
-          calibration: {
-            reference_side: 'Left',
-            span_between_attachment_points_m: 0,
-            elevation_difference_between_attachment_points_m: 0
-          },
-          pep: { sight_1_x_m: null },
-          papoto: { horizontal_angle_left_deg: null }
-        })
-      );
+    it('should accept the example export of the US', () => {
+      const payload = expectPayload(parse(buildUsExampleFile()));
 
-      expect(payload.referenceSide).toBe('left');
-      expect(payload.date?.getTime()).toBe(Date.parse('2026-03-19T15:18:00+01:00'));
-      expect(payload.latitude).toBeUndefined();
-      expect(payload.xSight1).toBeUndefined();
+      expect(payload).toEqual({
+        date: new Date('2026-03-19T15:18:00+01:00'),
+        measuredDiffusedPlusDirectSolarFlux: 0,
+        referenceSide: 'left',
+        spanLength: 0,
+        measuredElevationDifference: 0
+      });
     });
 
-    it('should map "Right" to the right support', () => {
-      const payload = expectPayload(parse({ calibration: { reference_side: 'Right' } }));
+    it.each([
+      ['Left', 'left'],
+      ['Right', 'right'],
+      ['Gauche', 'left'],
+      ['Droite', 'right'],
+      [' gauche ', 'left'],
+      ['DROITE', 'right']
+    ])('should read the reference side %j as %s', (value, expected) => {
+      const payload = expectPayload(parseWith({ calibration: { reference_side: value } }));
 
-      expect(payload.referenceSide).toBe('right');
+      expect(payload.referenceSide).toBe(expected);
     });
 
     it.each([
@@ -154,20 +181,32 @@ describe('parseStationFile', () => {
       [360, 0],
       [-190, 170]
     ])('should normalize the azimuth %d into ]-180, 180] (%d)', (azimuth, expected) => {
-      const payload = expectPayload(parse({ site_and_orientation: { azimuth_deg: azimuth } }));
+      const payload = expectPayload(parseWith({ site_and_orientation: { azimuth_deg: azimuth } }));
 
       expect(payload.azimuth).toBe(expected);
     });
 
-    it('should accept the bounds of the validated ranges', () => {
-      const payload = expectPayload(
-        parse({
-          site_and_orientation: { latitude_deg: -90, longitude_deg: 180 },
-          climate_data: { wind_speed_m_per_s: 0, wind_angle_deg: 360 }
-        })
-      );
+    it.each([
+      ['site_and_orientation', 'latitude_deg', -90],
+      ['site_and_orientation', 'longitude_deg', 180],
+      ['climate_data', 'ambient_temperature_degC', -50],
+      ['climate_data', 'ambient_temperature_degC', 99],
+      ['climate_data', 'wind_speed_m_per_s', 0],
+      ['climate_data', 'wind_speed_m_per_s', 50],
+      ['climate_data', 'wind_angle_deg', 360],
+      ['climate_data', 'mean_solar_flux_W_per_m2', 2000],
+      ['calibration', 'span_between_attachment_points_m', 0],
+      ['pep', 'horizontal_length_left_to_right_m', 5000],
+      ['pep', 'measured_height_difference_m', -1000],
+      ['pep', 'sight_1_y_m', 1000]
+    ])('should accept the bound %s.%s = %d of the form field', (section, key, value) => {
+      expect(parseWith({ [section]: { [key]: value } }).ok).toBe(true);
+    });
 
-      expect(payload).toEqual({ latitude: -90, longitude: 180, windSpeed: 0, windAngle: 360 });
+    it('should keep every decimal of a station value', () => {
+      const payload = expectPayload(parseWith({ pep: { sight_1_x_m: 12.34567 } }));
+
+      expect(payload.xSight1).toBe(12.34567);
     });
   });
 
@@ -179,13 +218,13 @@ describe('parseStationFile', () => {
       ['2026-03-04T10:15:00-05:00[America/New_York]', Date.UTC(2026, 2, 4, 15, 15)],
       ['2026-03-04T10:15:00+00:00', Date.UTC(2026, 2, 4, 10, 15)]
     ])('should read %s as the matching instant', (value, expected) => {
-      const payload = expectPayload(parse({ climate_data: { measurement_date: value } }));
+      const payload = expectPayload(parseWith({ climate_data: { measurement_date: value } }));
 
       expect(payload.date?.getTime()).toBe(expected);
     });
 
     it.each(['not a date', '', 20260304, true])('should reject the unreadable date %j', (value) => {
-      const result = parse({ climate_data: { measurement_date: value } });
+      const result = parseWith({ climate_data: { measurement_date: value } });
 
       expect(result).toMatchObject({ ok: false, reason: 'invalid-value' });
     });
@@ -204,40 +243,77 @@ describe('parseStationFile', () => {
       expect(parse(content)).toEqual({ ok: false, reason: 'invalid-root' });
     });
 
-    it('should reject a file without any known section', () => {
-      expect(parse({ equipment: { serial: 'FAKE-0' } })).toEqual({ ok: false, reason: 'no-known-section' });
-      expect(parse({})).toEqual({ ok: false, reason: 'no-known-section' });
+    it.each([
+      ['an empty object', {}, 'site_and_orientation'],
+      ['a file with a single empty section', { pep: {} }, 'site_and_orientation'],
+      ['a file without any contract section', { equipment: { serial: 'FAKE-0' } }, 'site_and_orientation']
+    ])('should reject %s as not following the contract', (_label, content, detail) => {
+      expect(parse(content)).toEqual({ ok: false, reason: 'invalid-structure', detail });
     });
 
-    it('should reject a known section that is not an object', () => {
-      expect(parse({ climate_data: [1, 2] })).toEqual({ ok: false, reason: 'invalid-value', detail: 'climate_data' });
+    it.each(['site_and_orientation', 'climate_data', 'calibration', 'pep', 'papoto'])(
+      'should reject a file without the %s section',
+      (section) => {
+        const file = buildStationFileMock();
+        delete file[section];
+
+        expect(parse(file)).toEqual({ ok: false, reason: 'invalid-structure', detail: section });
+      }
+    );
+
+    it.each([null, [1, 2], 'text'])('should reject a contract section that is %j', (value) => {
+      expect(parseWith({ climate_data: value })).toEqual({
+        ok: false,
+        reason: 'invalid-structure',
+        detail: 'climate_data'
+      });
+    });
+
+    it('should reject a section missing a mapped key', () => {
+      const file = buildStationFileMock();
+      delete (file['pep'] as Record<string, unknown>)['sight_2_y_m'];
+
+      expect(parse(file)).toEqual({ ok: false, reason: 'invalid-structure', detail: 'pep.sight_2_y_m' });
     });
 
     it.each([
       ['site_and_orientation', 'latitude_deg', 90.1],
       ['site_and_orientation', 'latitude_deg', -91],
       ['site_and_orientation', 'longitude_deg', 181],
+      ['climate_data', 'ambient_temperature_degC', -50.1],
+      ['climate_data', 'ambient_temperature_degC', 99.1],
+      ['climate_data', 'ambient_temperature_degC', '12'],
       ['climate_data', 'wind_speed_m_per_s', -0.1],
+      ['climate_data', 'wind_speed_m_per_s', 50.1],
       ['climate_data', 'wind_angle_deg', 360.5],
       ['climate_data', 'wind_angle_deg', -1],
-      ['climate_data', 'ambient_temperature_degC', '12'],
+      ['climate_data', 'mean_solar_flux_W_per_m2', -1],
+      ['climate_data', 'mean_solar_flux_W_per_m2', 2000.5],
+      ['calibration', 'span_between_attachment_points_m', -0.01],
       ['papoto', 'horizontal_angle_left_deg', 'a'],
+      ['pep', 'horizontal_length_left_to_right_m', -1],
+      ['pep', 'horizontal_length_left_to_right_m', 5000.01],
+      ['pep', 'measured_height_difference_m', 1000.01],
+      ['pep', 'sight_1_x_m', -0.5],
+      ['pep', 'sight_2_y_m', -1000.5],
       ['pep', 'sight_2_y_m', true],
       ['calibration', 'reference_side', 'Centre'],
-      ['calibration', 'reference_side', 'left'],
-      ['calibration', 'reference_side', 'Gauche'],
-      ['calibration', 'reference_side', 'Droite'],
+      ['calibration', 'reference_side', ''],
+      ['calibration', 'reference_side', 'constructor'],
       ['calibration', 'reference_side', 1]
     ])('should reject %s.%s = %j', (section, key, value) => {
-      const result = parse({ [section]: { [key]: value } });
+      const result = parseWith({ [section]: { [key]: value } });
 
       expect(result).toEqual({ ok: false, reason: 'invalid-value', detail: `${section}.${key}` });
     });
 
     it('should reject a number that overflows to Infinity', () => {
-      const result = parse('{"climate_data":{"ambient_temperature_degC":1e999}}');
+      const content = JSON.stringify(buildStationFileMock()).replace(
+        '"ambient_temperature_degC":null',
+        '"ambient_temperature_degC":1e999'
+      );
 
-      expect(result).toMatchObject({ ok: false, reason: 'invalid-value' });
+      expect(parse(content)).toMatchObject({ ok: false, reason: 'invalid-value' });
     });
 
     it('should reject the whole file when a single field is invalid', () => {
@@ -352,10 +428,11 @@ describe('applyStationImport', () => {
   });
 
   describe('reference side', () => {
-    it('should select the first support of the span for "left"', () => {
+    it('should select the first support of the span for "left", for PAPOTO and PEP', () => {
       const result = applyStationImport(buildMeasure({ span: [1, 2] }), { referenceSide: 'left' }, supports);
 
       expect(result.leftSupport).toBe('S12');
+      expect(result.pepLeftSupport).toBe('1');
     });
 
     it('should select the second support of the span for "right", labelled by its index when it has no number', () => {
@@ -364,8 +441,8 @@ describe('applyStationImport', () => {
       expect(result.leftSupport).toBe('3');
     });
 
-    it('should never change the PEP left support, which defines the PEP span', () => {
-      const measure = buildMeasure({ span: [1, 2], pepLeftSupport: '1' });
+    it('should keep the PEP span on the measured span for "right"', () => {
+      const measure = buildMeasure({ span: [1, 2], pepLeftSupport: '0' });
 
       const result = applyStationImport(measure, { referenceSide: 'right' }, supports);
 
@@ -373,11 +450,11 @@ describe('applyStationImport', () => {
     });
 
     it('should ignore the reference side without a selected span', () => {
-      const measure = buildMeasure({ span: null, leftSupport: 'S11' });
+      const measure = buildMeasure({ span: null, leftSupport: 'S11', pepLeftSupport: '0' });
 
       const result = applyStationImport(measure, { referenceSide: 'right' }, supports);
 
-      expect(result.leftSupport).toBe('S11');
+      expect(result).toBe(measure);
     });
   });
 
@@ -412,10 +489,18 @@ describe('applyStationImport', () => {
         outputs: { ...createTestMeasureData().outputs, papoto, parameter15C }
       });
 
-      const result = applyStationImport(measure, {}, supports);
+      const result = applyStationImport(measure, { ambientTemperature: 3 }, supports);
 
       expect(result.outputs.papoto).toBeNull();
       expect(result.outputs.parameter15C).toEqual(parameter15C);
+    });
+
+    it('should return the measure as is, results included, when nothing is injected', () => {
+      const measure = buildMeasure({ outputs: { ...createTestMeasureData().outputs, papoto, pep, parameter15C } });
+
+      const result = applyStationImport(measure, {}, supports);
+
+      expect(result).toBe(measure);
     });
 
     it('should leave the tangent aiming results untouched', () => {
@@ -424,7 +509,7 @@ describe('applyStationImport', () => {
         outputs: { ...createTestMeasureData().outputs, tangentAimingSupport: tangent }
       });
 
-      const result = applyStationImport(measure, {}, supports);
+      const result = applyStationImport(measure, { ambientTemperature: 3 }, supports);
 
       expect(result.outputs.tangentAimingSupport).toBe(tangent);
     });

@@ -3,7 +3,7 @@ export type StationReferenceSide = 'left' | 'right';
 
 /**
  * Measurement values read from a station file. Only the mapped fields exist (n/a fields are never read) and each
- * one is optional: a field absent or `null` in the file stays `undefined`, meaning "leave the form unchanged".
+ * one is optional: a field `null` in the file stays `undefined`, meaning "leave the form unchanged".
  * Names follow the field measure they feed; angles of the `papoto` block are in degrees, as in the file.
  */
 export interface StationImportPayload {
@@ -47,8 +47,11 @@ export interface StationImportPayload {
   ySight3?: number;
 }
 
-/** Why a station file was rejected. */
-export type StationImportErrorReason = 'invalid-json' | 'invalid-root' | 'no-known-section' | 'invalid-value';
+/**
+ * Why a station file was rejected: `invalid-structure` when a section or a mapped key of the interface contract is
+ * missing, or when a section is not an object.
+ */
+export type StationImportErrorReason = 'invalid-json' | 'invalid-root' | 'invalid-structure' | 'invalid-value';
 
 /** Outcome of `parseStationFile`: the normalized payload, or the reason of the rejection. */
 export type StationParseResult =

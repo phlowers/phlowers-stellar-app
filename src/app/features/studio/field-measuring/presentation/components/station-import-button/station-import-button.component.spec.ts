@@ -5,15 +5,18 @@ import { LoggerService } from '@core/services/logger/logger.service';
 import { NotificationService } from '@core/services/notification/notification.service';
 import { PlotSpanService } from '@services/plot/plot-span.service';
 import { createTestMeasureData } from '@features/studio/field-measuring/presentation/helpers';
+import { buildStationFileMock } from '@features/studio/field-measuring/presentation/mock-data';
 import { StationImportButtonComponent } from './station-import-button.component';
 
 const ERROR_MESSAGE = 'Measurement file to import is not compliant.';
 
-const VALID_FILE = JSON.stringify({
-  site_and_orientation: { latitude_deg: 45.5, longitude_deg: 2.25, azimuth_deg: 90 },
-  climate_data: { ambient_temperature_degC: 12.5 },
-  pep: { horizontal_length_left_to_right_m: 321 }
-});
+const VALID_FILE = JSON.stringify(
+  buildStationFileMock({
+    site_and_orientation: { latitude_deg: 45.5, longitude_deg: 2.25, azimuth_deg: 90 },
+    climate_data: { ambient_temperature_degC: 12.5 },
+    pep: { horizontal_length_left_to_right_m: 321 }
+  })
+);
 
 describe('StationImportButtonComponent', () => {
   let fixture: ComponentFixture<StationImportButtonComponent>;
@@ -105,8 +108,13 @@ describe('StationImportButtonComponent', () => {
 
   it.each([
     ['not a JSON', '{not json'],
-    ['a latitude out of range', JSON.stringify({ site_and_orientation: { latitude_deg: 123 } })],
-    ['no known section', JSON.stringify({ unrelated: {} })]
+    ['a latitude out of range', JSON.stringify(buildStationFileMock({ site_and_orientation: { latitude_deg: 123 } }))],
+    [
+      'an ambient temperature out of the form range',
+      JSON.stringify(buildStationFileMock({ climate_data: { ambient_temperature_degC: 150 } }))
+    ],
+    ['no known section', JSON.stringify({ unrelated: {} })],
+    ['a single empty section', JSON.stringify({ pep: {} })]
   ])('should show the translated error and keep the measure untouched for %s', async (_label, content) => {
     const before = component.measureData();
 

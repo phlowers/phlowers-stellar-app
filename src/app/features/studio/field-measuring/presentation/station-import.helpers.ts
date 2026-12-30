@@ -26,17 +26,23 @@ const readFieldValue = ({ kind }: StationFieldSpec, value: unknown): unknown => 
     }
     case 'date':
       return typeof value === 'string' ? (parseRfc9557(value) ?? undefined) : undefined;
-    case 'reference-side':
-      return typeof value === 'string' ? STATION_REFERENCE_SIDES[value] : undefined;
+    case 'reference-side': {
+      const side = typeof value === 'string' ? value.trim().toLowerCase() : undefined;
+      return side !== undefined && Object.hasOwn(STATION_REFERENCE_SIDES, side)
+        ? STATION_REFERENCE_SIDES[side]
+        : undefined;
+    }
   }
 };
 
 /**
  * Parses and validates the content of a station file. Pure: nothing is applied to a measure.
  *
- * Only the fields of `STATION_FIELD_SPECS` are read; every other field is n/a and ignored. A mapped field absent or
- * `null` is left out of the payload (the form keeps its value), whereas a present field with a wrong type or out of
- * range rejects the whole file, so that an import is atomic.
+ * The file must follow the structure of the interface contract: every section of `STATION_KNOWN_SECTIONS` is an
+ * object holding every mapped key of `STATION_FIELD_SPECS`. Only these fields are read; every other field is n/a and
+ * ignored. A mapped field `null` is left out of the payload (the form keeps its value), whereas a missing section or
+ * key, or a field with a wrong type or out of the range of its form field, rejects the whole file, so that an import
+ * is atomic.
  * @param text - Raw content of the file
  * @returns The normalized payload, or the reason of the rejection
  */
@@ -50,16 +56,17 @@ export const parseStationFile = (text: string): StationParseResult => {
   if (!isPlainObject(root)) return { ok: false, reason: 'invalid-root' };
 
   const sections = root as Record<string, unknown>;
-  const presentSections = STATION_KNOWN_SECTIONS.filter((name) => sections[name] != null);
-  const malformedSection = presentSections.find((name) => !isPlainObject(sections[name]));
-  if (malformedSection) return { ok: false, reason: 'invalid-value', detail: malformedSection };
-  if (presentSections.length === 0) return { ok: false, reason: 'no-known-section' };
+  const malformedSection = STATION_KNOWN_SECTIONS.find((name) => !isPlainObject(sections[name]));
+  if (malformedSection) return { ok: false, reason: 'invalid-structure', detail: malformedSection };
 
   const payload: Record<string, unknown> = {};
   for (const spec of STATION_FIELD_SPECS) {
-    const section = sections[spec.section] as Record<string, unknown> | null | undefined;
-    const raw = section?.[spec.key];
-    if (raw == null) continue;
+    const section = sections[spec.section] as Record<string, unknown>;
+    if (!Object.hasOwn(section, spec.key)) {
+      return { ok: false, reason: 'invalid-structure', detail: `${spec.section}.${spec.key}` };
+    }
+    const raw = section[spec.key];
+    if (raw === null) continue;
     const value = readFieldValue(spec, raw);
     if (value === undefined) return { ok: false, reason: 'invalid-value', detail: `${spec.section}.${spec.key}` };
     payload[spec.target] = value;
@@ -85,9 +92,10 @@ export const windAngleToCardinal = (angleDeg: number): string => {
  * A field absent from the payload keeps its current value. `measurement_date` (RFC 9557 date-time) feeds both the
  * date and the time of the measure. The wind speed is stored in m/s (the unit of the file),
  * PAPOTO angles are converted from degrees to gradians, and `reference_side` selects the PAPOTO left support among
- * the two supports of the measure span (ignored when no span is selected). The PEP left support is left untouched:
- * it defines the PEP span, which must stay the measured one. The PAPOTO and PEP results, now stale, are cleared,
- * as well as the automatic 15°C result derived from them.
+ * the two supports of the measure span. It also sets the PEP left support to the first support of the measure span,
+ * whatever the side: the PEP left support defines the PEP span, which must stay the measured one. Both are ignored
+ * when no span is selected. When something is injected, the PAPOTO and PEP results, now stale, are cleared, as well
+ * as the automatic 15°C result derived from them; otherwise the measure is returned as is.
  * @param measure - The current field measure
  * @param payload - The validated payload (see `parseStationFile`)
  * @param supports - The supports of the section, used to label the PAPOTO left support
@@ -119,7 +127,9 @@ export const applyStationImport = (
   if (payload.referenceSide !== undefined && measure.span?.length === 2) {
     const [left, right] = measure.span;
     updates.leftSupport = formatSupportLabel(supports, payload.referenceSide === 'left' ? left : right);
+    updates.pepLeftSupport = left.toString();
   }
+  if (Object.keys(updates).length === 0) return measure;
   return clearAutoParameter15C({
     ...measure,
     ...updates,

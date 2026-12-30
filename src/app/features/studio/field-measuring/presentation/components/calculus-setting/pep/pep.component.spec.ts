@@ -7,6 +7,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { PepComponent } from './pep.component';
 import { createTestMeasureData } from '@features/studio/field-measuring/presentation/helpers';
+import { buildStationFileMock } from '@features/studio/field-measuring/presentation/mock-data';
 import { PlotService } from '@services/plot/plot.service';
 import { PlotSpanService } from '@services/plot/plot-span.service';
 import { FieldMeasure, PepResult } from '@features/studio/field-measuring/domain/types';
@@ -100,7 +101,9 @@ describe('Pep component', () => {
 
   it('should import a station file into the PEP measure data', async () => {
     const input = getByTestId('station-import-input') as HTMLInputElement;
-    const content = JSON.stringify({ pep: { horizontal_length_left_to_right_m: 321, sight_1_x_m: 1.5 } });
+    const content = JSON.stringify(
+      buildStationFileMock({ pep: { horizontal_length_left_to_right_m: 321, sight_1_x_m: 1.5 } })
+    );
     Object.defineProperty(input, 'files', { value: [{ text: () => Promise.resolve(content) }], configurable: true });
 
     input.dispatchEvent(new Event('change'));
