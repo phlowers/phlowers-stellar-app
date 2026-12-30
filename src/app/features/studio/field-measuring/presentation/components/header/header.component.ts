@@ -69,6 +69,8 @@ export class HeaderComponent {
   private readonly previousSpan = signal<number[] | null>(null);
   /** Measure and span/reference support the localization was last resolved for. */
   private localizationSource: { uuid: string; key: string } | null = null;
+  /** Longitude/latitude/azimuth seen on the previous run of the localization effect. */
+  private observedCoordinates: { uuid: string; values: (number | null)[] } | null = null;
 
   private readonly spanService = inject(PlotSpanService);
   private readonly plotOptionsService = inject(PlotOptionsService);
@@ -127,6 +129,9 @@ export class HeaderComponent {
     // Fill longitude/latitude/azimuth from the study when the span or reference support changes
     effect(() => {
       const { uuid, span, leftSupport, longitude, latitude, azimuth } = this.measureData();
+      // Updated on every run so the comparison below only sees changes made with the support change itself
+      const previousCoordinates = this.observedCoordinates;
+      this.observedCoordinates = { uuid, values: [longitude, latitude, azimuth] };
       if (span?.length !== 2 || !this.workerReady()) {
         return;
       }
@@ -136,6 +141,15 @@ export class HeaderComponent {
         return;
       }
       this.localizationSource = { uuid, key };
+      // A coordinate change arriving with the support change (e.g. a station import) is deliberate:
+      // it must not be overwritten by the study localization. A support change alone still refills.
+      if (
+        previous?.uuid === uuid &&
+        previousCoordinates?.uuid === uuid &&
+        !isEqual(previousCoordinates.values, [longitude, latitude, azimuth])
+      ) {
+        return;
+      }
       // Keep the values of a loaded measure that already has a localization
       if (previous?.uuid !== uuid && [longitude, latitude, azimuth].some((value) => value !== null)) {
         return;

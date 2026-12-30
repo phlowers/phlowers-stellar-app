@@ -1,6 +1,18 @@
 import { isPlainObject } from 'lodash';
+import { Support } from '@shared/domain';
+import { degreesToGradians } from '@shared/domain/helpers/geopositioning.helpers';
 import { parseRfc9557 } from '@shared/helpers/date-time.helpers';
-import { STATION_FIELD_SPECS, STATION_KNOWN_SECTIONS, STATION_REFERENCE_SIDES } from './station-import.constantes';
+import { FieldMeasure } from '../domain/types';
+import { WIND_DIRECTION_OPTION_KEYS } from './constants';
+import { clearAutoParameter15C, formatSupportLabel } from './helpers';
+import {
+  STATION_COPIED_FIELDS,
+  STATION_FIELD_SPECS,
+  STATION_KNOWN_SECTIONS,
+  STATION_PAPOTO_ANGLE_FIELDS,
+  STATION_REFERENCE_SIDES,
+  WIND_SECTOR_WIDTH_DEG
+} from './station-import.constantes';
 import { StationFieldSpec, StationImportPayload, StationParseResult } from './station-import.interfaces';
 
 /** Result of reading one field: the converted value, or `undefined` when the value is invalid. */
@@ -53,4 +65,59 @@ export const parseStationFile = (text: string): StationParseResult => {
     payload[spec.target] = value;
   }
   return { ok: true, payload: payload as StationImportPayload };
+};
+
+/**
+ * Compass point of the wind direction select closest to a wind angle (16 sectors of 22.5°, `North` at 0°).
+ * Same order as `DIRECTION_MAP` of the engine temperature tools.
+ * @param angleDeg - The wind angle in degrees, `0` being north
+ * @returns The `value` of the matching `WIND_DIRECTION_OPTION_KEYS` option
+ */
+export const windAngleToCardinal = (angleDeg: number): string => {
+  const sectorCount = WIND_DIRECTION_OPTION_KEYS.length;
+  const sector = Math.round(angleDeg / WIND_SECTOR_WIDTH_DEG) % sectorCount;
+  return WIND_DIRECTION_OPTION_KEYS[(sector + sectorCount) % sectorCount].value;
+};
+
+/**
+ * Applies the payload of a station file onto a field measure. Pure: returns a new measure.
+ *
+ * A field absent from the payload keeps its current value. The wind speed is stored in m/s (the unit of the file),
+ * PAPOTO angles are converted from degrees to gradians, and `reference_side` selects the PAPOTO left support among
+ * the two supports of the measure span (ignored when no span is selected). The PEP left support is left untouched:
+ * it defines the PEP span, which must stay the measured one. The PAPOTO and PEP results, now stale, are cleared,
+ * as well as the automatic 15°C result derived from them.
+ * @param measure - The current field measure
+ * @param payload - The validated payload (see `parseStationFile`)
+ * @param supports - The supports of the section, used to label the PAPOTO left support
+ * @returns The updated field measure
+ */
+export const applyStationImport = (
+  measure: FieldMeasure,
+  payload: StationImportPayload,
+  supports: Support[]
+): FieldMeasure => {
+  const updates: Partial<FieldMeasure> = {};
+  for (const field of STATION_COPIED_FIELDS) {
+    if (payload[field] !== undefined) updates[field] = payload[field];
+  }
+  for (const field of STATION_PAPOTO_ANGLE_FIELDS) {
+    const angle = payload[field];
+    if (angle !== undefined) updates[field] = degreesToGradians(angle);
+  }
+  if (payload.date !== undefined) updates.date = payload.date;
+  if (payload.windSpeed !== undefined) {
+    updates.windSpeed = payload.windSpeed;
+    updates.windSpeedUnit = 'ms';
+  }
+  if (payload.windAngle !== undefined) updates.windDirection = windAngleToCardinal(payload.windAngle);
+  if (payload.referenceSide !== undefined && measure.span?.length === 2) {
+    const [left, right] = measure.span;
+    updates.leftSupport = formatSupportLabel(supports, payload.referenceSide === 'left' ? left : right);
+  }
+  return clearAutoParameter15C({
+    ...measure,
+    ...updates,
+    outputs: { ...measure.outputs, papoto: null, pep: null }
+  });
 };

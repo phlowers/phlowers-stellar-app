@@ -78,7 +78,7 @@ export const buildLeftSupportOptions = (translocoService: TranslocoService): Sel
  * @param index - The support index
  * @returns The support label
  */
-const formatSupportLabel = (supports: Support[], index: number): string => {
+export const formatSupportLabel = (supports: Support[], index: number): string => {
   const supportNumber = supports[index]?.number;
   return supportNumber ? formatSupportNumber(supportNumber) : String(index + 1);
 };

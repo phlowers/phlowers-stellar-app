@@ -1,5 +1,11 @@
 import { normalizeAzimuth } from '@shared/domain/helpers/geopositioning.helpers';
-import { StationFieldKind, StationFieldSpec, StationReferenceSide } from './station-import.interfaces';
+import { FieldMeasure } from '../domain/types';
+import {
+  StationFieldKind,
+  StationFieldSpec,
+  StationImportPayload,
+  StationReferenceSide
+} from './station-import.interfaces';
 
 /** `calibration.reference_side` values (French labels of the station file) and the support they designate. */
 export const STATION_REFERENCE_SIDES: Readonly<Record<string, StationReferenceSide>> = {
@@ -83,6 +89,42 @@ export const STATION_FIELD_SPECS: readonly StationFieldSpec[] = [
   { section: PEP, key: 'sight_3_x_m', target: 'xSight3', kind: NUMBER },
   { section: PEP, key: 'sight_3_y_m', target: 'ySight3', kind: NUMBER }
 ];
+
+/** Payload fields copied as is onto the field measure (no unit change, no conversion). */
+export const STATION_COPIED_FIELDS = [
+  'latitude',
+  'longitude',
+  'azimuth',
+  'ambientTemperature',
+  'measuredDiffusedPlusDirectSolarFlux',
+  'spanLength',
+  'measuredElevationDifference',
+  'lengthBetweenSightGD',
+  'elevationDifferenceBetweenSightGD',
+  'xSight1',
+  'ySight1',
+  'xSight2',
+  'ySight2',
+  'xSight3',
+  'ySight3'
+] as const satisfies readonly (keyof StationImportPayload & keyof FieldMeasure)[];
+
+/** PAPOTO angle fields: degrees in the station file, gradians in the field measure. */
+export const STATION_PAPOTO_ANGLE_FIELDS = [
+  'HL',
+  'VL',
+  'HR',
+  'VR',
+  'H1',
+  'V1',
+  'H2',
+  'V2',
+  'H3',
+  'V3'
+] as const satisfies readonly (keyof StationImportPayload & keyof FieldMeasure)[];
+
+/** Angular width (degrees) of one of the 16 compass sectors of the wind direction select. */
+export const WIND_SECTOR_WIDTH_DEG = 22.5;
 
 /** Sections of the station file read by the import; a file with none of them is not a station file. */
 export const STATION_KNOWN_SECTIONS: readonly string[] = [...new Set(STATION_FIELD_SPECS.map((spec) => spec.section))];

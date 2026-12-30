@@ -67,7 +67,7 @@ D'autres champs existent pour les autres onglets (calcul du paramètre, tempéra
 - Liste déroulante de la portée : préremplie à partir des supports de la section ; sélectionne automatiquement la première portée à l'ouverture de la boîte de dialogue (si aucune n'est sélectionnée).
 - Lorsqu'une portée change : l'altitude est recalculée comme moyenne des hauteurs d'attache des deux supports.
 - Longitude / Latitude / Altitude / Azimut : champs numériques avec badges obligatoires et validation de plage.
-- Lorsqu'une portée ou un support de référence change, le composant tente aussi de préremplir la longitude / latitude / azimut à partir de la localisation de l'étude pour cette portée.
+- Lorsqu'une portée ou un support de référence change, le composant tente aussi de préremplir la longitude / latitude / azimut à partir de la localisation de l'étude pour cette portée. Un changement de support qui arrive avec un changement de longitude, latitude ou azimut (import des données de la station) conserve ces valeurs au lieu de les remplacer.
 
 **Résolution automatique de localisation :**
 - La logique est dans `HeaderComponent.fillLocalization()` et utilise `GeopositioningService.resolveLocalization()` : le GPS de pied / `spanAzimut` stockés des supports, ou un `Task.computeLocalization` à la volée (à partir du GPS de pied du premier support, de `start_azimuth` et des `spanLength` / `spanAngle` de chaque support) s'ils ne sont pas stockés.

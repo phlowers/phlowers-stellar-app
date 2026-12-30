@@ -793,6 +793,41 @@ describe('HeaderComponent', () => {
       expect(localizationCalls()).toContainEqual({ field: 'longitude', value: 2.2 });
     });
 
+    it('should keep imported coordinates when the reference support changes in the same update', async () => {
+      await setup(localizedSection, { span: [0, 1], leftSupport: null });
+      fieldChangeSpy.mockClear();
+      workerPythonServiceMock.runTask.mockClear();
+
+      fixture.componentRef.setInput('measureData', {
+        ...mockMeasureData,
+        span: [0, 1],
+        leftSupport: '2',
+        longitude: 5,
+        latitude: 6,
+        azimuth: 7
+      });
+      fixture.detectChanges();
+      await flush();
+
+      expect(workerPythonServiceMock.runTask).not.toHaveBeenCalled();
+      expect(localizationCalls()).toEqual([]);
+    });
+
+    it('should refill localization on a later support change after an import kept the coordinates', async () => {
+      await setup(localizedSection, { span: [0, 1], leftSupport: null });
+      const imported = { ...mockMeasureData, span: [0, 1], leftSupport: '2', longitude: 5, latitude: 6, azimuth: 7 };
+      fixture.componentRef.setInput('measureData', imported);
+      fixture.detectChanges();
+      await flush();
+      fieldChangeSpy.mockClear();
+
+      fixture.componentRef.setInput('measureData', { ...imported, leftSupport: '1' });
+      fixture.detectChanges();
+      await flush();
+
+      expect(localizationCalls()).toContainEqual({ field: 'longitude', value: 2.2 });
+    });
+
     it('should not overwrite the localization of a loaded measure', async () => {
       await setup(localizedSection, { span: [0, 1], longitude: 5, latitude: 6, azimuth: 7 });
 
