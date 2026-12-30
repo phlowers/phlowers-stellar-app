@@ -10,9 +10,7 @@
     <app-icon icon="help" aria-hidden="true" />
   </button>
 
-  <button disabled app-btn btnStyle="outlined" data-testid="pep-import-station-data-btn">
-    <ng-container>{{ 'field-measuring.shared.import-station-data' | transloco }}</ng-container>
-  </button>
+  <app-station-import-button [(measureData)]="measureData" />
 </div>
 
 <p id="usage-pep" class="pep__info-msg" data-testid="pep-usage-msg">

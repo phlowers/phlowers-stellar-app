@@ -11,6 +11,7 @@ import { MessageModule } from 'primeng/message';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { TooltipModule } from 'primeng/tooltip';
 import { LocalizedNumberPipe } from '@shared/pipes/localized-number.pipe';
+import { StationImportButtonComponent } from '@features/studio/field-measuring/presentation/components/station-import-button/station-import-button.component';
 import { IconComponent } from '@shared/components/atoms/icon/icon.component';
 import { ButtonComponent } from '@shared/components/atoms/button/button.component';
 import { ParameterHelpDialogComponent } from '@features/studio/field-measuring/presentation/components/calculus-setting/parameter-help/parameter-help-dialog.component';
@@ -57,7 +58,8 @@ import {
     ButtonComponent,
     ParameterHelpDialogComponent,
     TooltipModule,
-    TranslocoModule
+    TranslocoModule,
+    StationImportButtonComponent
   ],
   templateUrl: './pep.component.html',
   styleUrl: './pep.component.scss',

@@ -471,10 +471,26 @@ describe('Papoto component', () => {
       expect(el?.tagName).toBe('BUTTON');
     });
 
-    it('should render import-station-data-btn', () => {
-      const el = getByTestId('import-station-data-btn');
+    it('should render an enabled station import button', () => {
+      const el = getByTestId('station-import-btn') as HTMLButtonElement | null;
       expect(el).toBeTruthy();
       expect(el?.tagName).toBe('BUTTON');
+      expect(el?.disabled).toBe(false);
+    });
+
+    it('should import a station file into the PAPOTO measure data', async () => {
+      const input = getByTestId('station-import-input') as HTMLInputElement;
+      const content = JSON.stringify({
+        site_and_orientation: { latitude_deg: 45.5 },
+        papoto: { horizontal_angle_left_deg: 90 }
+      });
+      Object.defineProperty(input, 'files', { value: [{ text: () => Promise.resolve(content) }], configurable: true });
+
+      input.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+
+      expect(component.measureData().latitude).toBe(45.5);
+      expect(component.measureData().HL).toBe(100);
     });
 
     it('should render left-support-select', () => {

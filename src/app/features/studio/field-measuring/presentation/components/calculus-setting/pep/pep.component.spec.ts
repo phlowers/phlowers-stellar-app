@@ -93,9 +93,22 @@ describe('Pep component', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should keep the import button disabled and enable the help button', () => {
+  it('should enable both the help button and the station import button', () => {
     expect((getByTestId('pep-help-btn') as HTMLButtonElement).disabled).toBe(false);
-    expect((getByTestId('pep-import-station-data-btn') as HTMLButtonElement).disabled).toBe(true);
+    expect((getByTestId('station-import-btn') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('should import a station file into the PEP measure data', async () => {
+    const input = getByTestId('station-import-input') as HTMLInputElement;
+    const content = JSON.stringify({ pep: { horizontal_length_left_to_right_m: 321, sight_1_x_m: 1.5 } });
+    Object.defineProperty(input, 'files', { value: [{ text: () => Promise.resolve(content) }], configurable: true });
+
+    input.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    expect(component.measureData().lengthBetweenSightGD).toBe(321);
+    expect(component.measureData().xSight1).toBe(1.5);
+    expect(notification.error).not.toHaveBeenCalled();
   });
 
   it('should show the PEP diagram in a non draggable dialog when the help button is clicked', async () => {

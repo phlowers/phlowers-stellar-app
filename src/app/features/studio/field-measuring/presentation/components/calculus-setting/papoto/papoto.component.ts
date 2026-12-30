@@ -19,6 +19,7 @@ import { truncateNumberToOneDecimal } from '@shared/helpers/truncateDecimals';
 import { isPapotoDataValid } from '@features/studio/field-measuring/presentation/helpers';
 import { TranslocoModule } from '@jsverse/transloco';
 import { LocalizedNumberPipe } from '@shared/pipes/localized-number.pipe';
+import { StationImportButtonComponent } from '@features/studio/field-measuring/presentation/components/station-import-button/station-import-button.component';
 
 @Component({
   selector: 'app-papoto',
@@ -34,7 +35,8 @@ import { LocalizedNumberPipe } from '@shared/pipes/localized-number.pipe';
     CommonModule,
     TooltipModule,
     TranslocoModule,
-    LocalizedNumberPipe
+    LocalizedNumberPipe,
+    StationImportButtonComponent
   ],
   templateUrl: './papoto.component.html',
   styleUrl: './papoto.component.scss',
