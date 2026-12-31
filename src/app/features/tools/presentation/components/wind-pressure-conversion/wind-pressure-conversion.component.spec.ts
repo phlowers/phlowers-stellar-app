@@ -8,7 +8,7 @@ import { NotificationService } from '@core/services/notification/notification.se
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 import { Task } from '@services/worker_python/tasks/types';
 import { WindPressureConversionComponent } from './wind-pressure-conversion.component';
-import { COMMENT_MAX_LENGTH } from './wind-pressure-conversion.constantes';
+import { COMMENT_MAX_LENGTH } from '@features/tools/presentation/tools-shared.constantes';
 
 const EN_LANG = {
   'common.calculate': 'Calculate',
@@ -35,8 +35,8 @@ const EN_LANG = {
   'tools.wind-pressure.diagram-help': 'Help',
   'tools.wind-pressure.engineering-speed-label': 'Engineering speed',
   'tools.wind-pressure.cable-pressure-label': 'Pressure on the cables',
-  'tools.wind-pressure.comment-placeholder': 'Add a comment',
-  'tools.wind-pressure.comment-counter': '{{ count }} / {{ max }} characters',
+  'common.comment-placeholder': 'Add a comment',
+  'common.comment-counter': '{{ count }} / {{ max }} characters',
   'tools.wind-pressure.calculation-failed': 'Conversion failed',
   'tools.wind-pressure.results-announcement': 'Speed {{ speed }}, pressure {{ pressure }}',
   'tools.wind-pressure.roughness-options.sea': '0 - Sea',

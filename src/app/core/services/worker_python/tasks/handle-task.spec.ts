@@ -6,6 +6,7 @@
  */
 import { handleTask, PyodideAPI } from './handle-task';
 // import bootstrap from './python-scripts/bootstrap.py';
+import { CatalogCable } from '@shared/domain';
 import { Task } from './types';
 
 // Mock the pyodide module
@@ -144,6 +145,33 @@ describe('Task handlers', () => {
       expect(result).toMatchObject({ result: { distance: 1 }, error: null });
       expect(mockPyodide.globals.get).not.toHaveBeenCalled();
       expect(mockPyodide.loadPackage).not.toHaveBeenCalled();
+    });
+
+    it('should run calculateReducedIst through the Python reduced_intensity function', async () => {
+      const inputs = {
+        cable: { name: 'test-cable' } as CatalogCable,
+        measuredIntensity: 500,
+        measuredTemperatureDifference: 20,
+        maxConductorTemperature: 100,
+        windSpeed: 0.6,
+        ambientTemperatureWinter: 10,
+        ambientTemperatureIntermediate: 20,
+        ambientTemperatureSummer: 30,
+        solarIrradianceWinter: 400,
+        solarIrradianceIntermediate: 600,
+        solarIrradianceSummer: 30
+      };
+      const pythonResult = { istReductionWinter: 1539.6, istReductionIntermediate: 1428.2, istReductionSummer: 1305.3 };
+      const toJs = vi.fn().mockReturnValue(pythonResult);
+      const pythonFunction = vi.fn().mockReturnValue({ toJs, destroy: vi.fn() });
+      (mockPyodide.globals.get as vi.Mock).mockReturnValueOnce(pythonFunction);
+      (mockPyodide.globals.has as vi.Mock).mockReturnValue(false);
+
+      const result = await handleTask(mockPyodide, Task.calculateReducedIst, inputs);
+
+      expect(mockPyodide.globals.get).toHaveBeenCalledWith('reduced_intensity');
+      expect(pythonFunction).toHaveBeenCalledWith(inputs);
+      expect(result).toMatchObject({ result: pythonResult, error: null });
     });
 
     it('should handle unknown task', async () => {

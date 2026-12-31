@@ -249,6 +249,10 @@ const tasks: Record<
   [Task.estimateMinimumDistanceWind]: {
     function: 'estimate_minimum_distance_wind',
     externalPackages: []
+  },
+  [Task.calculateReducedIst]: {
+    function: 'reduced_intensity',
+    externalPackages: []
   }
 };
 

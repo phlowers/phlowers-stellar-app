@@ -21,6 +21,7 @@ plot_refresh_pipeline
 theme_styles
 vtl_guying_export
 wind_conversion
+ist_reduction
 generic_import_pipeline
 section_import_adapters
 plugins

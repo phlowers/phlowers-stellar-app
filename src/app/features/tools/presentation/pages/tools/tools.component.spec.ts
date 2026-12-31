@@ -11,6 +11,8 @@ import { STELLAR_PLUGIN_API_VERSION } from '@shared/plugin/stellar-plugin.consta
 import { StellarPluginEntry } from '@shared/plugin/stellar-plugin.interfaces';
 import { LoggerService } from '@core/services/logger/logger.service';
 import { NotificationService } from '@core/services/notification/notification.service';
+import { CablesService } from '@shared/catalog/services/cables.service';
+import { LinesService } from '@shared/catalog/services/lines.service';
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 import { ToolsComponent } from './tools.component';
 import { TOOLS } from './tools.constantes';
@@ -70,6 +72,8 @@ describe('ToolsComponent', () => {
       providers: [
         { provide: StellarPluginRegistryService, useValue: { homeEntries: signal([PLUGIN_ENTRY]) } },
         { provide: WorkerPythonService, useValue: { runTask: vi.fn(), ready$: of(true) } },
+        { provide: CablesService, useValue: { getCables: vi.fn().mockResolvedValue([]), getCable: vi.fn() } },
+        { provide: LinesService, useValue: { getLines: vi.fn().mockResolvedValue([]) } },
         { provide: NotificationService, useValue: { error: vi.fn() } },
         { provide: LoggerService, useValue: { error: vi.fn() } }
       ]
@@ -142,12 +146,22 @@ describe('ToolsComponent', () => {
       expect(getByTestId('tool-dialog-content')?.textContent).not.toContain('Coming soon');
     });
 
-    it('should show the coming soon placeholder for the other tools', () => {
+    it('should open the IST reduction form for the ist-reduction tool', () => {
       clickCardButton(0);
 
       expect(component.selectedTool()).toBe(TOOLS[0]);
+      expect(getByTestId('ist-reduction-form')).not.toBeNull();
+      expect(getByTestId('wind-pressure-form')).toBeNull();
+      expect(getByTestId('tool-dialog-content')?.textContent).not.toContain('Coming soon');
+    });
+
+    it('should show the coming soon placeholder for the other tools', () => {
+      clickCardButton(2);
+
+      expect(component.selectedTool()).toBe(TOOLS[2]);
       expect(getByTestId('tool-dialog-content')?.textContent).toContain('Coming soon');
       expect(getByTestId('wind-pressure-form')).toBeNull();
+      expect(getByTestId('ist-reduction-form')).toBeNull();
     });
 
     it('AC1: should only close from the close button or Escape, not from a click on the mask', () => {

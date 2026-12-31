@@ -26,9 +26,10 @@ import { LoggerService } from '@core/services/logger/logger.service';
 import { NotificationService } from '@core/services/notification/notification.service';
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 import { Task, WindConstructionVoltage, WindForceCoefficient } from '@services/worker_python/tasks/types';
+import { COMMENT_MAX_LENGTH } from '@features/tools/presentation/tools-shared.constantes';
+import { createCommentControl, lockForm } from '@features/tools/presentation/tools-shared.helpers';
 import {
   CABLE_PRESSURE_FORMAT,
-  COMMENT_MAX_LENGTH,
   CONSTRUCTION_VOLTAGE_OPTIONS,
   DEFAULT_CONSTRUCTION_VOLTAGE,
   DEFAULT_FORCE_COEFFICIENT,
@@ -109,10 +110,7 @@ export class WindPressureConversionComponent {
   });
 
   /** Comment of the results: kept out of the form, typing it does not hide the results. */
-  readonly commentControl = new FormControl('', {
-    nonNullable: true,
-    validators: Validators.maxLength(COMMENT_MAX_LENGTH)
-  });
+  readonly commentControl = createCommentControl();
 
   readonly isCalculating = signal(false);
 
@@ -165,7 +163,7 @@ export class WindPressureConversionComponent {
     if (!inputs) return;
 
     this.isCalculating.set(true);
-    this.setFormLocked(true);
+    lockForm(this.form, true);
     try {
       const { result, error } = await this.workerPythonService.runTask(Task.convertWindSpeedToPressure, inputs);
       if (error || !result) {
@@ -176,7 +174,7 @@ export class WindPressureConversionComponent {
     } catch (error) {
       this.handleFailure(error);
     } finally {
-      this.setFormLocked(false);
+      lockForm(this.form, false);
       this.isCalculating.set(false);
     }
   }
@@ -185,16 +183,5 @@ export class WindPressureConversionComponent {
     this.logger.error('Failed to convert the wind speed into pressure', error);
     this.results.set(null);
     this.notificationService.error(this.translocoService.translate('tools.wind-pressure.calculation-failed'));
-  }
-
-  // without event: the form value and validity are unchanged, the results must stay while the form is locked
-  private setFormLocked(locked: boolean): void {
-    for (const control of Object.values(this.form.controls)) {
-      if (locked) {
-        control.disable({ emitEvent: false });
-      } else {
-        control.enable({ emitEvent: false });
-      }
-    }
   }
 }
