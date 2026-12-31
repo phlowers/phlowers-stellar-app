@@ -34,8 +34,12 @@ Run `npm run test` to execute the unit tests.
 
 Run `npm audit` after dependency updates; do not apply `npm audit fix --force`
 without reviewing its proposed upgrades and downgrades.
-Regenerate `package-lock.json` with the npm version bundled with the Node.js version in
-`.nvmrc` (npm 11): CI runs `npm ci` with it and rejects a lock file produced by npm 10.
+`package-lock.json` must pass `npm ci` with two npm versions: npm 11 (bundled with the Node.js version in
+`.nvmrc`, used by the GitHub CI, which rejects a lock file produced by npm 10 alone) and npm 10 (Node.js 22,
+used by the Read the Docs build in `.readthedocs.yaml`, which rejects a lock file missing the optional peer
+dependency entries that only npm 10 writes). Regenerate it with npm 11, then run
+`npx -y npm@10 install --package-lock-only --ignore-scripts` (it only adds the missing entries), and check
+`npm ci --dry-run` with both versions.
 The `glob`, `minimatch`, `tar`, `semver` (`^7` only), `beasties`, and Vite overrides pin
 patched versions used by the build, lint, and test tools (raise them when a new advisory
 appears, then re-run `npm audit`). Only override within the major version the parents declare,
