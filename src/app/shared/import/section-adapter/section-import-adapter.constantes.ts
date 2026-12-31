@@ -5,7 +5,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 import { InjectionToken } from '@angular/core';
-import { DATA_MODEL_VERSION } from '@shared/domain/data-versioning';
 import { SectionImportAdapter } from './section-import-adapter.interfaces';
 
 /** Multi-provider token holding every enabled section import adapter, in priority order. */
@@ -19,7 +18,7 @@ export const STELLAR_SECTION_FORMAT = 'stellar-section';
  * source of truth shared with the study files. A `.stsec` v1 file predates the versioned data model and is read as
  * legacy.
  */
-export const STELLAR_SECTION_VERSION = DATA_MODEL_VERSION;
+export { DATA_MODEL_VERSION as STELLAR_SECTION_VERSION } from '@shared/domain/data-versioning';
 
 /** File extension of the default Stellar section envelope. */
 export const STELLAR_SECTION_EXTENSION = '.stsec';
