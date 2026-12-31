@@ -1,0 +1,17 @@
+{
+  "format": "stellar-study",
+  "version": 2,
+  "app_version": "0.0.0-fixture",
+  "study": {
+    "uuid": "fixture-study-v2-0000-0000-000000000001",
+    "author_email": "author@example.invalid",
+    "title": "Fixture study v2",
+    "description": "Synthetic study written with the current data model",
+    "shareable": false,
+    "created_at_offline": "2026-07-14T10:30:00.000+02:00[Europe/Paris]",
+    "updated_at_offline": "2026-07-14T10:30:00.000+02:00[Europe/Paris]",
+    "saved": true,
+    "sections": [],
+    "data_version": 2
+  }
+}

@@ -12,7 +12,9 @@ import { SectionService } from '@services/section/section.service';
 import { LoggerService } from '@core/services/logger/logger.service';
 import { WorkerPythonService } from '@services/worker_python/worker-python.service';
 import { Task } from '@core/services/worker_python/tasks/types';
-import { Section, Study } from '@shared/domain';
+import { Section, Study, Support } from '@shared/domain';
+import { DATA_MODEL_VERSION } from '@shared/domain/data-versioning';
+import { stripLocalization } from '@shared/domain/helpers/geopositioning.helpers';
 import { createEmptySection, createEmptySupport } from '@shared/domain/helpers/sections.helpers';
 import { MaintenanceService } from '@shared/catalog/services/maintenance.service';
 import { AttachmentService } from '@shared/catalog/services/attachment.service';
@@ -660,7 +662,15 @@ describe('SectionImportService', () => {
         ...emptySectionDefaults
       } = createEmptySection();
 
-      expect(rest).toEqual({ ...emptySectionDefaults, ...expectedRest });
+      // A raw `.json` section is a legacy file: it is upgraded and its geolocation is always removed.
+      expect(rest).toEqual(
+        stripLocalization({
+          ...emptySectionDefaults,
+          ...expectedRest,
+          data_version: DATA_MODEL_VERSION
+        } as unknown as Section)
+      );
+      expect((rest['supports'] as Support[]).map((support) => support.spanAzimut)).toEqual([null, null]);
     });
 
     it('should throw VALIDATION_ERROR when the "supports" key is absent', async () => {

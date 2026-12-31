@@ -4,6 +4,30 @@
 
 ## Pending review
 
+### Unused `STELLAR_JSON_ERROR_CODES.unsupportedVersion` and `section-import.stellar-json.unsupported-version`
+
+- **Sources**: `src/adapters/section-import/stellar-json/stellar-json.constantes.ts` (`STELLAR_JSON_ERROR_CODES.unsupportedVersion`, `STELLAR_JSON_I18N_KEYS.unsupportedVersion`) and the Transloco key `section-import.stellar-json.unsupported-version` in `public/i18n/{en,fr}.json`.
+- **Evidence**: `StellarJsonAdapter` no longer rejects a `.stsec` written by a newer version: it imports it without migration and shows a warning (`common.newer-file-warning`); a non numeric version is rejected with `STELLAR_JSON_INVALID_ENVELOPE`. `isSupportedEnvelopeVersion` was removed (the shared `isDataVersion` now validates the envelope version); nothing reads the error code or the key anymore.
+- **Removal impact**: Remove the two constants and the key in both language files.
+- **Detected on**: 2026-12-29.
+- **Status**: PENDING REVIEW; deletion requires user validation.
+
+### Unused `StudiesService.createStudy` `newUuid` parameter
+
+- **Sources**: `src/app/core/services/studies/studies.service.ts` (`createStudy(study, newUuid?)`).
+- **Evidence**: `StudyImportService.persistAppStudy` was the only caller passing `newUuid`; it now persists through `StudiesService.importStudy`. The two remaining callers (`createStudyFromProtoV4`, `NewStudyModalComponent`) pass a single argument, and no spec passes a second one.
+- **Removal impact**: Remove the parameter and use `uuidv4()` directly.
+- **Detected on**: 2026-12-29.
+- **Status**: PENDING REVIEW; deletion requires user validation.
+
+### Unused `isLegacyLocalizationSection`
+
+- **Sources**: `src/app/shared/domain/helpers/geopositioning.helpers.ts` (`isLegacyLocalizationSection`) and its `describe('isLegacyLocalizationSection')` block in `geopositioning.helpers.spec.ts`.
+- **Evidence**: the study import no longer guesses legacy sections from the keys: a file without envelope (or with a version below the baseline) goes through `upgradeLegacyStudy`, which always strips the geolocation; no caller is left (`rg isLegacyLocalizationSection src` finds only the definition and its spec).
+- **Removal impact**: Remove the function and its spec block.
+- **Detected on**: 2026-12-29.
+- **Status**: PENDING REVIEW; deletion requires user validation.
+
 ### Unused `papoto-help.webp` image
 
 - **Sources**: `public/img/papoto-help.webp`.

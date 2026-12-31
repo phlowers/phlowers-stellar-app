@@ -35,7 +35,7 @@ All in `src/app/shared/helpers/date-time.helpers.ts`:
 - **In memory, dates stay `Date` objects** (field measure `date` and `time`, data sent to the Python worker). Only strings written to storage or to a file are RFC 9557.
 - **Never read a raw date with `new Date(value)` or the `date` pipe directly**: neither accepts the `[Zone]` suffix. Use `parseRfc9557`, or the `rfc9557ToDate` pipe in templates (`{{ value | rfc9557ToDate | date: format }}`).
 - **Never sort raw dates as text**: offsets differ (`+01:00` / `+02:00`) and old values end with `Z`. Use `compareRfc9557`.
-- **Exports**: `serializeFieldMeasureDates` / `serializeSectionDates` (`field-measure.helpers.ts`) write the `Date` fields of field measures for the `.stsec`, `.stsd` and `.clst` files. `normalizeFieldMeasureDates` reads them back.
+- **Exports**: `serializeFieldMeasureDates` / `serializeSectionDates` (`field-measure.helpers.ts`) write the `Date` fields of field measures for the `.stsec`, `.stsd` and `.clst` files. `normalizeFieldMeasureDates` reads them back. The files are versioned envelopes, see [data versioning](data_versioning.md).
 - **Old data**: nothing is migrated. A study or section saved before this format keeps its `...Z` timestamp until it is next updated; it is still read, sorted and displayed correctly.
 
 ## Reading a file from Python

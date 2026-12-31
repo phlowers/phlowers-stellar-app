@@ -6,16 +6,13 @@
  */
 import { inject, Injectable } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
-import { ProtoV4Parameters, ProtoV4Support, Section, Study, Support } from '@shared/domain';
+import { ProtoV4Parameters, ProtoV4Support, Study } from '@shared/domain';
 import Papa from 'papaparse';
 import { StudiesService } from '@services/studies/studies.service';
 import { CablesService } from '@shared/catalog/services/cables.service';
-import { createEmptyStudy } from '@shared/domain/helpers/study.helpers';
-import { createEmptySection, createEmptySupport } from '@shared/domain/helpers/sections.helpers';
-import { normalizeFieldMeasureDates } from '@shared/domain/helpers/field-measure.helpers';
-import { isLegacyLocalizationSection, stripLocalization } from '@shared/domain/helpers/geopositioning.helpers';
 import { NotificationService } from '@services/notification/notification.service';
 import { LoggerService } from '@core/services/logger/logger.service';
+import type { VersionedImportNotice } from '@shared/domain/data-versioning';
 import { ImportAdapter, UUIDCollisionResolver } from '@shared/import/domain/import-contracts';
 import { studyImportErrors, importSuccessDetail } from './study-import.errors';
 import {
@@ -23,15 +20,16 @@ import {
   formatProtoV4Support,
   formatProtoV4Parameters,
   isAppStudyFile,
-  isRecord,
-  isStsdFile
+  isStsdFile,
+  migrateStudyFile,
+  unwrapStudyFile
 } from './study-import.helpers';
 
 /**
  * Service responsible for all Study import business logic.
  *
  * Implements `ImportAdapter` for `Study` entities, supporting three file formats:
- * - `.clst` — proprietary app format (base64-encoded JSON)
+ * - `.clst` — proprietary app format (base64-encoded versioned study envelope)
  * - `.stsd` — same as `.clst` but plain (non-encoded) JSON
  * - `.csv`  — Proto V4 format (semicolon-delimited CSV with extra parameter columns)
  *
@@ -39,10 +37,11 @@ import {
  * - file type acceptance
  * - file reading and decoding
  * - CSV/JSON parsing
+ * - version detection and migration of app files (legacy, supported or newer than this application)
  * - domain entity construction
  * - UUID collision detection and resolution
  * - persistence via `StudiesService`
- * - success notifications
+ * - success notifications, and the legacy / newer file notices
  */
 @Injectable({
   providedIn: 'root'
@@ -66,8 +65,8 @@ export class StudyImportService implements ImportAdapter<Study> {
   }
 
   /**
-   * Checks whether a `.clst` / `.stsd` file encodes a UUID that already exists in the
-   * local database. Always returns `null` for CSV files (no pre-existing UUID).
+   * Checks whether a `.clst` / `.stsd` file (versioned envelope or legacy bare study) encodes a UUID that
+   * already exists in the local database. Always returns `null` for CSV files (no pre-existing UUID).
    *
    * @returns Collision info or `null` if no collision is detected.
    */
@@ -78,8 +77,8 @@ export class StudyImportService implements ImportAdapter<Study> {
     try {
       const textContent = await file.text();
       const decoded = isStsdFile(file.name) ? textContent : atob(textContent.trim());
-      const parsed = JSON.parse(decoded) as Record<string, unknown>;
-      const uuid = typeof parsed['uuid'] === 'string' ? parsed['uuid'].trim() : '';
+      const rawStudy = unwrapStudyFile(JSON.parse(decoded))?.study;
+      const uuid = typeof rawStudy?.['uuid'] === 'string' ? rawStudy['uuid'].trim() : '';
       if (!uuid) return null;
       const existing = await this.studiesService.getStudy(uuid);
       if (!existing) return null;
@@ -119,7 +118,10 @@ export class StudyImportService implements ImportAdapter<Study> {
   }
 
   /**
-   * Reads and imports a `.clst` (base64-encoded JSON) or `.stsd` (plain JSON) study file.
+   * Reads and imports a `.clst` (base64-encoded JSON) or `.stsd` (plain JSON) study file, an envelope or a legacy
+   * bare study. A legacy file is upgraded (geolocation removed) and a file written by a newer version of the
+   * application is imported without migration; both are reported to the user once the import succeeded. An envelope
+   * with no `study` object or a malformed `version` is rejected with `fileParseError` (see `unwrapStudyFile`).
    *
    * @param file - The `.clst` or `.stsd` file to import.
    * @param collisionResolver - Callback to ask the user whether to replace an
@@ -186,97 +188,48 @@ export class StudyImportService implements ImportAdapter<Study> {
     }
   }
 
-  private parseJsonContent(jsonContent: string): Record<string, unknown> {
+  private parseJsonContent(jsonContent: string): unknown {
     try {
-      return JSON.parse(jsonContent) as Record<string, unknown>;
+      return JSON.parse(jsonContent);
     } catch (error: unknown) {
       this.logger.error('Error parsing JSON', error);
       throw new Error('fileParseError');
     }
   }
 
-  private transformSupports(supports: Support[]): Support[] {
-    return supports.map((support: Support) => ({
-      ...createEmptySupport(),
-      ...support
-    }));
-  }
-
-  private transformSections(sections: unknown[]): (Section & { supports: Support[] })[] {
-    return sections.filter(isRecord).map((rawSection) => {
-      const sectionObj = rawSection as unknown as Section;
-      const section = {
-        ...createEmptySection(),
-        ...sectionObj,
-        supports: Array.isArray(sectionObj.supports) ? this.transformSupports(sectionObj.supports) : [],
-        field_measures: Array.isArray(sectionObj.field_measures)
-          ? sectionObj.field_measures.filter((measure) => isRecord(measure)).map(normalizeFieldMeasureDates)
-          : []
-      };
-      if (!isLegacyLocalizationSection(rawSection)) {
-        return section;
+  private showImportNotices(notices: VersionedImportNotice[]): void {
+    for (const { severity, key, params } of notices) {
+      const message = this.translocoService.translate(key, params);
+      if (severity === 'warning') {
+        this.notificationService.warning(message);
+      } else {
+        this.notificationService.info(message);
       }
-      this.logger.info('Legacy section geolocation dropped on import', { sectionUuid: section.uuid });
-      return stripLocalization(section);
-    });
-  }
-
-  private buildStudyFromParsedData(parsedResult: Record<string, unknown>): Study {
-    const sections = Array.isArray(parsedResult.sections) ? this.transformSections(parsedResult.sections) : [];
-    const uuid = typeof parsedResult['uuid'] === 'string' ? parsedResult['uuid'].trim() : parsedResult['uuid'];
-    return {
-      ...createEmptyStudy(),
-      ...parsedResult,
-      uuid,
-      sections
-    } as Study;
+    }
   }
 
   /**
    * Handles UUID collision detection and persistence for a CLST-imported study.
+   * Replacing an existing study is a single write (`StudiesService.importStudy` with `replace: true`): on failure
+   * the stored study is untouched, so nothing has to be restored.
    *
    * @returns The created `Study`, or `null` if the user rejected the collision prompt.
    */
   private async persistAppStudy(study: Study, collisionResolver: UUIDCollisionResolver): Promise<Study | null> {
-    const hasValidUuid = study.uuid && study.uuid.trim() !== '';
-
-    if (hasValidUuid) {
-      const existingStudy = await this.studiesService.getStudy(study.uuid);
-      if (existingStudy) {
-        const shouldReplace = await collisionResolver(study.uuid, existingStudy.title);
-        if (!shouldReplace) {
-          return null;
-        }
-        await this.studiesService.deleteStudy(study.uuid);
-        try {
-          const uuid = await this.studiesService.createStudy(study, study.uuid);
-          const createdStudy = await this.studiesService.getStudy(uuid);
-          if (!createdStudy) {
-            await this.studiesService.createStudy(existingStudy, existingStudy.uuid).catch((restoreError: unknown) => {
-              this.logger.error('Failed to restore study after failed replacement', restoreError);
-            });
-            return null;
-          }
-          this.notificationService.success(this.translocoService.translate(importSuccessDetail));
-          return createdStudy;
-        } catch (error: unknown) {
-          await this.studiesService.createStudy(existingStudy, existingStudy.uuid).catch((restoreError: unknown) => {
-            this.logger.error('Failed to restore study after failed replacement', restoreError);
-          });
-          throw error;
-        }
-      }
+    const uuid = study.uuid?.trim() ?? '';
+    const existingStudy = uuid ? await this.studiesService.getStudy(uuid) : undefined;
+    if (existingStudy && !(await collisionResolver(uuid, existingStudy.title))) {
+      return null;
     }
 
-    const uuid = await this.studiesService.createStudy(study, hasValidUuid ? study.uuid : undefined);
-    const createdStudy = await this.studiesService.getStudy(uuid);
-
-    if (!createdStudy) {
+    const importedUuid = await this.studiesService.importStudy(study, { replace: !!existingStudy });
+    const importedStudy = await this.studiesService.getStudy(importedUuid);
+    if (!importedStudy) {
       return null;
     }
 
     this.notificationService.success(this.translocoService.translate(importSuccessDetail));
-    return createdStudy;
+    return importedStudy;
   }
 
   private async processAppFileContent(
@@ -285,9 +238,16 @@ export class StudyImportService implements ImportAdapter<Study> {
     collisionResolver: UUIDCollisionResolver
   ): Promise<Study | null> {
     const decodedContent = isPlainJson ? result : this.decodeBase64FromText(result);
-    const parsedResult = this.parseJsonContent(decodedContent);
-    const newStudy = this.buildStudyFromParsedData(parsedResult);
-    return this.persistAppStudy(newStudy, collisionResolver);
+    const unwrapped = unwrapStudyFile(this.parseJsonContent(decodedContent));
+    if (!unwrapped) {
+      throw new Error('fileParseError');
+    }
+    const { study, notices } = migrateStudyFile(unwrapped);
+    const importedStudy = await this.persistAppStudy(study, collisionResolver);
+    if (importedStudy) {
+      this.showImportNotices(notices);
+    }
+    return importedStudy;
   }
 
   // ---------------------------------------------------------------------------

@@ -49,4 +49,6 @@ export interface Study {
   saved: boolean;
   /** Array of sections in this study */
   sections: Section[];
+  /** Data model version of this record, kept to avoid downgrading the version on re-export. Missing = baseline. */
+  data_version?: number;
 }

@@ -1,7 +1,7 @@
 import { Section, Support } from '@shared/domain';
 import { FootLocalization } from '@shared/domain/helpers/geopositioning.interfaces';
 import { normalizeAzimuth } from '@shared/domain/helpers/geopositioning.helpers';
-import { FieldMeasure, FieldMeasureOutputs, TangentAimingSupportResult } from '../domain/types';
+import { FieldMeasure, TangentAimingSupportResult } from '../domain/types';
 import { v4 as uuidv4 } from 'uuid';
 import { findMiddleSpan } from '@shared/helpers/findMiddleSpan';
 import { formatGenerationDate } from '@shared/helpers/filename.helpers';
@@ -10,16 +10,19 @@ import { TranslocoService } from '@jsverse/transloco';
 import { isNumber } from 'lodash';
 import { isDaylightSavingTime } from '@shared/domain/helpers/field-measure.helpers';
 import {
+  FIELD_MEASURE_INPUT_DEFAULTS,
+  initialFieldMeasureOutputs,
+  MEASURED_SOLAR_FLUX_BOUNDS
+} from '@shared/domain/helpers/field-measure.constantes';
+import {
   SelectOption,
   TranslatableSelectOption,
   WIND_DIRECTION_OPTION_KEYS,
   TIME_MODE_OPTION_KEYS,
   SKY_COVER_OPTION_SOURCES,
   LEFT_SUPPORT_OPTION_KEYS,
-  MEASURED_SOLAR_FLUX_BOUNDS,
   TRANSIT_BOUNDS
 } from './constants';
-import { TANGENT_AIMING_CALCULATION_TYPE } from './components/calculus-setting/tangent-aiming-common/tangent-aiming-common.constantes';
 
 /**
  * Builds select options from translatable option keys, resolving each label through Transloco.
@@ -166,36 +169,6 @@ export const buildFieldMeasureExportFilename = (
     formatGenerationDate(generationDate)
   ].join('_');
 
-/** Default values of the papoto calculation inputs. */
-export const PAPOTO_INPUT_DEFAULTS = {
-  leftSupport: null,
-  spanLength: null,
-  measuredElevationDifference: null,
-  HL: null,
-  H1: null,
-  H2: null,
-  H3: null,
-  HR: null,
-  VL: null,
-  V1: null,
-  V2: null,
-  V3: null,
-  VR: null
-} satisfies Partial<FieldMeasure>;
-
-/** Default values of the PEP calculation inputs. */
-export const PEP_INPUT_DEFAULTS = {
-  pepLeftSupport: null,
-  lengthBetweenSightGD: 0,
-  elevationDifferenceBetweenSightGD: 0,
-  xSight1: 0,
-  xSight2: 0,
-  xSight3: 0,
-  ySight1: 0,
-  ySight2: 0,
-  ySight3: 0
-} satisfies Partial<FieldMeasure>;
-
 /**
  * Creates the initial field measure data for a new measurement session.
  * @param section - The current section, used to pre-populate cable/link metadata.
@@ -217,63 +190,13 @@ export const createInitialMeasureData = (
   const now = new Date();
 
   return {
+    ...FIELD_MEASURE_INPUT_DEFAULTS,
     uuid: uuidv4(),
     name: name || '',
     span,
-    longitude: null,
-    latitude: null,
-    altitude: null,
-    azimuth: null,
     date: now,
     time: now,
     season: isDaylightSavingTime(now) ? 'summer' : 'winter',
-    ambientTemperature: null,
-    windSpeed: null,
-    windSpeedUnit: 'kmh',
-    windDirection: null,
-    skyCover: null,
-    calculationMethod: 'papoto',
-    ...PAPOTO_INPUT_DEFAULTS,
-    cableHAccDistance: null,
-    cableVerticalAccAngle: null,
-    calculationType: TANGENT_AIMING_CALCULATION_TYPE,
-    cableTangentAngle: null,
-    cableParameter: null,
-    tangentLeftSupport: null,
-    tangentSpanLength: null,
-    exteriorLeftSupport: null,
-    exteriorSpanLength: null,
-    exteriorHAccDistance: null,
-    exteriorVerticalAccAngleLeft: null,
-    exteriorVerticalAccAngleRight: null,
-    exteriorCalculationType: TANGENT_AIMING_CALCULATION_TYPE,
-    exteriorParameter: null,
-    exteriorTangentAngle: null,
-    interiorLeftSupport: null,
-    interiorSpanLength: null,
-    interiorHAccDistance: null,
-    interiorVerticalAccAngleLeft: null,
-    interiorVerticalAccAngleRight: null,
-    interiorCalculationType: TANGENT_AIMING_CALCULATION_TYPE,
-    interiorParameter: null,
-    interiorTangentAngle: null,
-    ...PEP_INPUT_DEFAULTS,
-    transit: null,
-    windIncidence: null,
-    windIncidenceMode: 'auto',
-    diffuseSolarFlux: 123,
-    directSolarFlux: null,
-    diffuseDirectSolarFlux: 246,
-    diffusedSolarFlux: null,
-    measuredDiffusedPlusDirectSolarFlux: MEASURED_SOLAR_FLUX_BOUNDS.default,
-    measuredDiffusedSolarFlux: null,
-    diffusedPlusDirectSolarFlux: null,
-    updateMode15C: 'auto',
-    parameterPapoto: null,
-    parameterUncertaintyPapoto: null,
-    cableTemperatureCalibration: null,
-    cableTemperatureCalibrationUncertainty: null,
-    manualParameterCalculation15CWithoutWind: null,
     link: section?.link_adr || null,
     voltage: section?.voltage_idr || null,
     spanType: section?.type || null,
@@ -303,17 +226,6 @@ export const createTestMeasureData = (overrides?: Partial<FieldMeasure>): FieldM
     ...createInitialMeasureData(mockSection as Section, '', 11, 12),
     ...overrides
   };
-};
-
-/** Default empty outputs for a new field measure. */
-export const initialFieldMeasureOutputs: FieldMeasureOutputs = {
-  papoto: null,
-  cableTemperature: null,
-  parameter15C: null,
-  tangentAimingSupport: null,
-  tangentAimingExterior: null,
-  tangentAimingInterior: null,
-  pep: null
 };
 
 /**

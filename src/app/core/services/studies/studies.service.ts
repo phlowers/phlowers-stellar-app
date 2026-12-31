@@ -7,7 +7,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { LoggerService } from '@core/services/logger/logger.service';
-import { ProtoV4Parameters, ProtoV4Support, Support, InitialCondition } from '@shared/domain';
+import { ProtoV4Parameters, ProtoV4Support, Study, Support, InitialCondition } from '@shared/domain';
 import { StudyEntity } from '@infrastructure/database';
 import { v4 as uuidv4 } from 'uuid';
 import { StorageService } from '@services/storage/storage.service';
@@ -17,7 +17,7 @@ import { findDuplicateTitle } from '@shared/helpers/duplicate';
 import { liveQuery } from 'dexie';
 import { NotificationService } from '@services/notification/notification.service';
 import { createEmptyStudy } from '@shared/domain/helpers/study.helpers';
-import { serializeSectionDates } from '@shared/domain/helpers/field-measure.helpers';
+import { buildStudyEnvelope } from '@services/studies/studies.helpers';
 import { StudyExportFormat } from '@services/studies/studies.interfaces';
 import { DEFAULT_STUDY_EXPORT_FORMAT } from '@services/studies/studies.constantes';
 import { compareRfc9557, nowRfc9557 } from '@shared/helpers/date-time.helpers';
@@ -83,6 +83,22 @@ export class StudiesService {
     return user?.email ?? '';
   }
 
+  /** Shared by `createStudy` and `importStudy`: the entity written for a study that is new to this device. */
+  private buildNewStudyEntity<T extends Pick<StudyEntity, 'author_email'>>(
+    study: T,
+    uuid: string,
+    userEmail: string
+  ): T & Pick<StudyEntity, 'uuid' | 'created_at_offline' | 'updated_at_offline' | 'saved'> {
+    return {
+      ...study,
+      author_email: study.author_email || userEmail,
+      uuid,
+      created_at_offline: nowRfc9557(),
+      updated_at_offline: nowRfc9557(),
+      saved: false
+    };
+  }
+
   /**
    * Create a new study
    * @param study The study to create
@@ -93,14 +109,30 @@ export class StudiesService {
   ): Promise<string> {
     const uuid = newUuid || uuidv4();
     const userEmail = await this.getUserEmail();
-    await this.db?.studies.add({
-      ...study,
-      author_email: study.author_email || userEmail,
-      uuid,
-      created_at_offline: nowRfc9557(),
-      updated_at_offline: nowRfc9557(),
-      saved: false
-    });
+    await this.db?.studies.add(this.buildNewStudyEntity(study, uuid, userEmail));
+    await this.refreshStudies();
+    return uuid;
+  }
+
+  /**
+   * Persist an imported study (`.clst` / `.stsd`) with a single Dexie write, so a failed replacement can never leave
+   * the user without the study it was meant to replace.
+   * The entity is built like in `createStudy` (author fallback, fresh offline timestamps, `saved: false`) and every
+   * other field, `data_version` included, is kept as imported.
+   * @param study The imported study; a blank `uuid` gets a new one
+   * @param options.replace `true` overwrites the stored study sharing the same uuid (one `put`), `false` inserts a
+   *   new one (one `add`, rejected by Dexie if the uuid already exists)
+   * @returns The uuid of the persisted study
+   */
+  async importStudy(study: Study, options: { replace: boolean }): Promise<string> {
+    const uuid = study.uuid?.trim() || uuidv4();
+    const userEmail = await this.getUserEmail();
+    const entity = this.buildNewStudyEntity(study, uuid, userEmail);
+    if (options.replace) {
+      await this.db?.studies.put(entity);
+    } else {
+      await this.db?.studies.add(entity);
+    }
     await this.refreshStudies();
     return uuid;
   }
@@ -234,21 +266,21 @@ export class StudiesService {
   }
 
   /**
-   * Export a study
+   * Export a study as a versioned envelope (`buildStudyEnvelope`)
    * @param uuid The uuid of the study to export
    * @param filename The filename without extension
-   * @param format `clst` (base64-encoded JSON, default) or `stsd` (plain JSON)
+   * @param format `clst` (base64-encoded envelope JSON, default) or `stsd` (plain envelope JSON)
    */
   async downloadStudy(uuid: string, filename: string, format: StudyExportFormat = DEFAULT_STUDY_EXPORT_FORMAT) {
     const storedStudy = await this.getStudy(uuid);
     if (!storedStudy) {
       return;
     }
-    const study = { ...storedStudy, sections: storedStudy.sections.map(serializeSectionDates) };
+    const envelope = buildStudyEnvelope(storedStudy);
     const blob =
       format === 'stsd'
-        ? new Blob([JSON.stringify(study, null, 2)], { type: 'application/json' })
-        : new Blob([btoa(JSON.stringify(study))], { type: 'application/octet-stream' });
+        ? new Blob([JSON.stringify(envelope, null, 2)], { type: 'application/json' })
+        : new Blob([btoa(JSON.stringify(envelope))], { type: 'application/octet-stream' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

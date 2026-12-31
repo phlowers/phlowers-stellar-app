@@ -35,7 +35,7 @@ Tous dans `src/app/shared/helpers/date-time.helpers.ts` :
 - **En mémoire, les dates restent des objets `Date`** (`date` et `time` d'une mesure de terrain, données envoyées au worker Python). Seules les chaînes écrites en stockage ou dans un fichier sont en RFC 9557.
 - **Ne jamais lire une date brute avec `new Date(valeur)` ni avec le pipe `date` directement** : aucun n'accepte le suffixe `[Fuseau]`. Utiliser `parseRfc9557`, ou le pipe `rfc9557ToDate` dans les templates (`{{ valeur | rfc9557ToDate | date: format }}`).
 - **Ne jamais trier des dates brutes comme du texte** : les décalages diffèrent (`+01:00` / `+02:00`) et les anciennes valeurs se terminent par `Z`. Utiliser `compareRfc9557`.
-- **Exports** : `serializeFieldMeasureDates` / `serializeSectionDates` (`field-measure.helpers.ts`) écrivent les champs `Date` des mesures de terrain pour les fichiers `.stsec`, `.stsd` et `.clst`. `normalizeFieldMeasureDates` les relit.
+- **Exports** : `serializeFieldMeasureDates` / `serializeSectionDates` (`field-measure.helpers.ts`) écrivent les champs `Date` des mesures de terrain pour les fichiers `.stsec`, `.stsd` et `.clst`. `normalizeFieldMeasureDates` les relit. Les fichiers sont des enveloppes versionnées, voir [versionnement des données](data_versioning.md).
 - **Anciennes données** : rien n'est migré. Une étude ou un canton enregistré avant ce format garde son horodatage `...Z` jusqu'à sa prochaine mise à jour ; il reste lu, trié et affiché correctement.
 
 ## Lire un fichier depuis Python

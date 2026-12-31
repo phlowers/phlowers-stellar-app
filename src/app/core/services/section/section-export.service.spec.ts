@@ -6,6 +6,8 @@
  */
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
+import { environment } from '@src/environments/environment';
+import { DATA_MODEL_VERSION } from '@shared/domain/data-versioning';
 import { createEmptySection } from '@shared/domain/helpers/sections.helpers';
 import { SectionExportService } from './section-export.service';
 
@@ -70,7 +72,8 @@ describe('SectionExportService', () => {
 
     const written = JSON.parse(await readBlobAsText(blobs[0])) as Record<string, unknown>;
     expect(written['format']).toBe('stellar-section');
-    expect(written['version']).toBe(1);
+    expect(written['version']).toBe(DATA_MODEL_VERSION);
+    expect(written['app_version']).toBe(environment.version);
     expect((written['section'] as { name: string }).name).toBe('Section A');
   });
 });

@@ -30,7 +30,6 @@ import { InitialCondition } from '@shared/domain';
 import { ParameterCalculation15WithoutWindComponent } from '../parameter-calculation-15-without-wind/parameter-calculation-15-without-wind.component';
 import {
   createInitialMeasureData,
-  initialFieldMeasureOutputs,
   buildWindDirectionOptions,
   buildSkyCoverOptions,
   buildLeftSupportOptions,
@@ -60,6 +59,7 @@ import { LinesService } from '@shared/catalog/services/lines.service';
 import { CablesService } from '@shared/catalog/services/cables.service';
 import { isNumber, isEqual } from 'lodash';
 import { normalizeFieldMeasureDates } from '@shared/domain/helpers/field-measure.helpers';
+import { initialFieldMeasureOutputs } from '@shared/domain/helpers/field-measure.constantes';
 import { NotificationService } from '@services/notification/notification.service';
 import { LoggerService } from '@core/services/logger/logger.service';
 import { FileExportService } from '@core/services/file-export/file-export.service';

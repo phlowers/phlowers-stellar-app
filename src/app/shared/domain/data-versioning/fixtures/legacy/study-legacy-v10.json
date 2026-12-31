@@ -1,0 +1,24 @@
+{
+  "uuid": "fixture-study-v10-0000-0000-000000000001",
+  "author_email": "author@example.invalid",
+  "title": "Fixture study at V10",
+  "shareable": false,
+  "created_at_offline": "2026-09-01T10:00:00.000Z",
+  "updated_at_offline": "2026-09-01T10:00:00.000Z",
+  "saved": true,
+  "sections": [
+    {
+      "uuid": "fixture-section-v10-0000-0000-000000000001",
+      "name": "Fixture section at V10",
+      "lit_idr": "FIXTURE-LIT",
+      "link_idr": "FIXTURE-LINK",
+      "branch_idr": "FIXTURE-BRANCH",
+      "cm_designation": "Fixture maintenance center",
+      "start_latitude": 100.5,
+      "start_longitude": 200.5,
+      "supports": [
+        { "uuid": "fixture-support-v10-0000-0000-000000000001", "footLatitude": 100.5, "footLongitude": 200.5 }
+      ]
+    }
+  ]
+}

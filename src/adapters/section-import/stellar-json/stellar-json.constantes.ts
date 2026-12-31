@@ -21,6 +21,7 @@ export const STELLAR_JSON_MIME_TYPES = ['application/json'] as const;
 /** Adapter-specific error codes (branded with `adapterErrorCode` at throw time). */
 export const STELLAR_JSON_ERROR_CODES = {
   invalidEnvelope: 'STELLAR_JSON_INVALID_ENVELOPE',
+  /** Unused since a newer file is imported with a warning (logged in `deadcode.md`). */
   unsupportedVersion: 'STELLAR_JSON_UNSUPPORTED_VERSION'
 } as const;
 
@@ -28,5 +29,6 @@ export const STELLAR_JSON_ERROR_CODES = {
 export const STELLAR_JSON_I18N_KEYS = {
   formatLabel: 'section-import.stellar-json.format-label',
   invalidEnvelope: 'section-import.stellar-json.invalid-envelope',
+  /** Unused since a newer file is imported with a warning (logged in `deadcode.md`). */
   unsupportedVersion: 'section-import.stellar-json.unsupported-version'
 } as const;

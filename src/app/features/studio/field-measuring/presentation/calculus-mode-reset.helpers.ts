@@ -4,8 +4,12 @@ import { TANGENT_AIMING_SUPPORT_FIELD_RULES as RULES } from './components/calcul
 import { TANGENT_AIMING_EXTERIOR_FIELD_RULES as EXTERIOR_RULES } from './components/calculus-setting/tangent-aiming-exterior/tangent-aiming-exterior.constantes';
 import { TANGENT_AIMING_INTERIOR_FIELD_RULES as INTERIOR_RULES } from '@features/studio/field-measuring/presentation/components/calculus-setting/tangent-aiming-interior/tangent-aiming-interior.constantes';
 import { TANGENT_AIMING_MODES } from './tangent-aiming-modes.constantes';
-import { TANGENT_AIMING_CALCULATION_TYPE } from './components/calculus-setting/tangent-aiming-common/tangent-aiming-common.constantes';
-import { clearAutoParameter15C, PAPOTO_INPUT_DEFAULTS, PEP_INPUT_DEFAULTS } from './helpers';
+import {
+  PAPOTO_INPUT_DEFAULTS,
+  PEP_INPUT_DEFAULTS,
+  TANGENT_AIMING_CALCULATION_TYPE
+} from '@shared/domain/helpers/field-measure.constantes';
+import { clearAutoParameter15C } from './helpers';
 import { CalculusModeResetContext } from './calculus-mode-reset.interfaces';
 import { applyPepDefaults } from './components/calculus-setting/pep/pep.helpers';
 

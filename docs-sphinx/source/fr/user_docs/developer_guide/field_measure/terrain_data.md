@@ -14,6 +14,7 @@ L'onglet Données terrain est implémenté par les composants et fichiers suivan
 - **Écran d'initialisation** (créer/sélectionner une mesure) : `presentation/components/init/init.component.ts` et `.html`
 - **Modèle de domaine** : `domain/types.ts` (exporte l'interface `FieldMeasure`)
 - **Helpers** : `presentation/helpers.ts` (par exemple `createInitialMeasureData`, `buildTimeModeOptions`, générateurs d'options)
+- **Valeurs par défaut** : `src/app/shared/domain/helpers/field-measure.constantes.ts` (`FIELD_MEASURE_INPUT_DEFAULTS`, `initialFieldMeasureOutputs`, `PAPOTO_INPUT_DEFAULTS`, `PEP_INPUT_DEFAULTS`), partagées par `createInitialMeasureData` et par la normalisation des fichiers importés (`normalizeImportedSection`)
 - **Constantes** : `presentation/constants.ts` (bornes, clés d'options, correspondances d'export)
 - **Helpers d'export** : `presentation/field-measure-export.helpers.ts` (structure JSON d'export)
 - **Rapport PDF** : `presentation/services/field-measure-report/` (`*.helpers.ts` pour les données et le dessin, `*.service.ts` pour la génération)
