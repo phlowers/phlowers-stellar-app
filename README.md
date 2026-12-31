@@ -36,8 +36,12 @@ Run `npm audit` after dependency updates; do not apply `npm audit fix --force`
 without reviewing its proposed upgrades and downgrades.
 Regenerate `package-lock.json` with the npm version bundled with the Node.js version in
 `.nvmrc` (npm 11): CI runs `npm ci` with it and rejects a lock file produced by npm 10.
-The `glob`, `minimatch`, and Vite overrides pin patched versions used by the build,
-lint, and test tools. The Nitro-specific esbuild override reuses the patched
+The `glob`, `minimatch`, `tar`, `semver` (`^7` only), `beasties`, and Vite overrides pin
+patched versions used by the build, lint, and test tools (raise them when a new advisory
+appears, then re-run `npm audit`). Only override within the major version the parents declare,
+or to a release whose own dependencies are consistent: forcing `css-what`/`domutils` alone breaks
+`beasties` at runtime, hence the `beasties` override (it ships a coherent set). Remove an override as soon as
+the parent package (`@angular/build`, `workbox-build`...) ships the fix. The Nitro-specific esbuild override reuses the patched
 version declared by this project. Keep the service worker build regression test
 and the production build passing when changing these overrides.
 
@@ -47,8 +51,9 @@ reported by npm; these alerts must not be hidden with a downgrade to an older
 Workbox release. Recheck upstream fixes before removing this exception.
 
 TypeDoc (documentation build only) is pinned to `minimatch` 10.2.6: `minimatch` 11 removed
-`Minimatch.matchOne`, which TypeDoc 0.28 still calls. This keeps one moderate advisory
-(GHSA-g3hv-75wg-m249, fixed only in `minimatch` 11) on the trusted glob patterns of the docs build.
+`Minimatch.matchOne`, which TypeDoc 0.28 still calls. This keeps two moderate advisories
+(GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4, fixed only in `minimatch` 11, reported as the 2 remaining
+`npm audit` findings) on the trusted glob patterns of the docs build.
 Drop this nested override once a TypeDoc release supports `minimatch` 11.
 
 #### SBOM (Software Bill of Materials)

@@ -73,7 +73,7 @@ dev = [
     # https://github.com/phlowers/phlowers-stellar-app/security/dependabot/191
     # https://github.com/phlowers/phlowers-stellar-app/security/dependabot/193
     # https://github.com/phlowers/phlowers-stellar-app/security/dependabot/190
-    "tornado>=6.5.8",
+    "tornado>=6.6.1",
     "unittest-xml-reporting==3.2.0",
     "pandas-stubs==2.2.3.241009",
     "types-requests==2.33.0.20260518",

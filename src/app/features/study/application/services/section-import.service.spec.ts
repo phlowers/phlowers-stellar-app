@@ -40,7 +40,7 @@ const sectionImportTranslations: Record<string, string> = {
 };
 
 // ---------------------------------------------------------------------------
-// Polyfill File.prototype.text — jsdom 26 does not implement it
+// Polyfill File.prototype.text — only applied if jsdom does not implement it (jsdom 26 did not)
 // ---------------------------------------------------------------------------
 if (typeof File !== 'undefined' && !File.prototype.text) {
   Object.defineProperty(File.prototype, 'text', {

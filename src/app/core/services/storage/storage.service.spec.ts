@@ -21,12 +21,8 @@ vi.mock('@infrastructure/database', () => {
 
 describe('StorageService', () => {
   let service: StorageService;
-  let originalNavigator: Navigator;
 
   beforeEach(() => {
-    // Save original navigator
-    originalNavigator = global.navigator;
-
     // Reset AppDatabase mock
     vi.clearAllMocks();
 
@@ -35,8 +31,8 @@ describe('StorageService', () => {
   });
 
   afterEach(() => {
-    // Restore original navigator
-    global.navigator = originalNavigator;
+    // Drop the per-test override of navigator.storage (navigator itself is read-only in jsdom)
+    delete (navigator as { storage?: StorageManager }).storage;
   });
 
   it('should be created', () => {
@@ -119,10 +115,7 @@ describe('StorageService', () => {
 
   it('should handle if persistent storage API is not available', async () => {
     // Mock navigator without storage
-    global.navigator = {
-      ...originalNavigator,
-      storage: null as unknown as StorageManager
-    };
+    Object.defineProperty(navigator, 'storage', { value: null, configurable: true });
 
     // This should not throw an error
     await expect(service.setPersistentStorage()).resolves.not.toThrow();
@@ -132,7 +125,7 @@ describe('StorageService', () => {
     const persistMock = vi.fn().mockResolvedValue(true);
     const persistedMock = vi.fn().mockResolvedValue(false);
 
-    Object.defineProperty(global.navigator, 'storage', {
+    Object.defineProperty(navigator, 'storage', {
       value: { persist: persistMock, persisted: persistedMock },
       configurable: true
     });
@@ -147,7 +140,7 @@ describe('StorageService', () => {
     const persistMock = vi.fn().mockResolvedValue(true);
     const persistedMock = vi.fn().mockResolvedValue(true);
 
-    Object.defineProperty(global.navigator, 'storage', {
+    Object.defineProperty(navigator, 'storage', {
       value: { persist: persistMock, persisted: persistedMock },
       configurable: true
     });
