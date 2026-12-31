@@ -21,7 +21,7 @@ export const TANGENT_AIMING_FIELD_RULES: Record<TangentAimingRuleField, TangentA
   tangentAngle: { min: -200, max: 200, decimals: 3, default: 0 }
 };
 
-/** Transloco key of the label of each calculation type: shared by the form selector, the report and the export. */
+/** Transloco key of the label of each calculation type, named after its result: shared by the form selector, the report and the export. */
 export const TANGENT_AIMING_CALCULATION_TYPE_LABEL_KEYS: Record<TangentAimingCalculationType, string> = {
   parametre: 'common.parameter-label',
   tangente: 'common.calculation-type-tangent'

@@ -14,18 +14,18 @@ import {
 
 describe('tangent-aiming-support helpers', () => {
   it('should list the displayed fields by calculation type', () => {
-    expect(getDisplayedInputFields('parametre')).toContain('cableParameter');
-    expect(getDisplayedInputFields('parametre')).not.toContain('cableTangentAngle');
-    expect(getDisplayedInputFields('tangente')).toContain('cableTangentAngle');
-    expect(getDisplayedInputFields('tangente')).not.toContain('cableParameter');
+    expect(getDisplayedInputFields('tangente')).toContain('cableParameter');
+    expect(getDisplayedInputFields('tangente')).not.toContain('cableTangentAngle');
+    expect(getDisplayedInputFields('parametre')).toContain('cableTangentAngle');
+    expect(getDisplayedInputFields('parametre')).not.toContain('cableParameter');
   });
 
   it('should disable only the hidden control', () => {
     const form = createTangentAimingSupportForm();
-    syncDisplayedControls(form, getDisplayedInputFields('parametre'));
+    syncDisplayedControls(form, getDisplayedInputFields('tangente'));
     expect(form.controls.cableTangentAngle.disabled).toBe(true);
     expect(form.controls.cableParameter.enabled).toBe(true);
-    syncDisplayedControls(form, getDisplayedInputFields('tangente'));
+    syncDisplayedControls(form, getDisplayedInputFields('parametre'));
     expect(form.controls.cableTangentAngle.enabled).toBe(true);
     expect(form.controls.cableParameter.disabled).toBe(true);
   });
@@ -40,21 +40,21 @@ describe('tangent-aiming-support helpers', () => {
       cableVerticalAccAngle: 0,
       cableParameter: 20,
       cableTangentAngle: 0,
-      calculationType: 'tangente'
+      calculationType: 'parametre'
     });
   });
 
   it('should keep the chosen calculation type', () => {
-    const data = { ...createTestMeasureData(), calculationType: 'parametre' as const, cableParameter: 1500 };
+    const data = { ...createTestMeasureData(), calculationType: 'tangente' as const, cableParameter: 1500 };
     expect(applyTangentAimingSupportDefaults(data, '0')).toMatchObject({
-      calculationType: 'parametre',
+      calculationType: 'tangente',
       cableParameter: 1500
     });
   });
 
-  it('should default the calculation type to tangente when missing', () => {
+  it('should default the calculation type to parametre when missing', () => {
     const data = { ...createTestMeasureData(), calculationType: undefined } as unknown as FieldMeasure;
-    expect(applyTangentAimingSupportDefaults(data, '0').calculationType).toBe('tangente');
+    expect(applyTangentAimingSupportDefaults(data, '0').calculationType).toBe('parametre');
   });
 
   it('should not override an already chosen left support', () => {
@@ -101,11 +101,11 @@ describe('tangent-aiming-support helpers', () => {
 
   it('should reset only the hidden numeric field', () => {
     const base = { ...createTestMeasureData(), cableParameter: 100, cableTangentAngle: 5 };
-    expect(resetNonDisplayedParameterFields({ ...base, calculationType: 'parametre' })).toMatchObject({
+    expect(resetNonDisplayedParameterFields({ ...base, calculationType: 'tangente' })).toMatchObject({
       cableParameter: 100,
       cableTangentAngle: null
     });
-    expect(resetNonDisplayedParameterFields({ ...base, calculationType: 'tangente' })).toMatchObject({
+    expect(resetNonDisplayedParameterFields({ ...base, calculationType: 'parametre' })).toMatchObject({
       cableParameter: null,
       cableTangentAngle: 5
     });
@@ -126,10 +126,10 @@ describe('tangent-aiming-support helpers', () => {
       expect(isTangentAimingSupportDataValid({ ...valid, cableTangentAngle: 201 })).toBe(false);
       expect(isTangentAimingSupportDataValid({ ...valid, cableTangentAngle: 1.234 })).toBe(true);
       expect(isTangentAimingSupportDataValid({ ...valid, cableTangentAngle: 1.2345 })).toBe(false);
-      expect(isTangentAimingSupportDataValid({ ...valid, calculationType: 'parametre', cableParameter: 19 })).toBe(
+      expect(isTangentAimingSupportDataValid({ ...valid, calculationType: 'tangente', cableParameter: 19 })).toBe(
         false
       );
-      expect(isTangentAimingSupportDataValid({ ...valid, calculationType: 'parametre', cableParameter: 20.5 })).toBe(
+      expect(isTangentAimingSupportDataValid({ ...valid, calculationType: 'tangente', cableParameter: 20.5 })).toBe(
         false
       );
       expect(isTangentAimingSupportDataValid({ ...valid, tangentSpanLength: 5001 })).toBe(false);
@@ -139,7 +139,7 @@ describe('tangent-aiming-support helpers', () => {
     it('should ignore the hidden field', () => {
       expect(isTangentAimingSupportDataValid({ ...valid, cableParameter: 1 })).toBe(true);
       expect(isTangentAimingSupportDataValid({ ...valid, cableTangentAngle: 999 })).toBe(false);
-      expect(isTangentAimingSupportDataValid({ ...valid, calculationType: 'parametre', cableTangentAngle: 999 })).toBe(
+      expect(isTangentAimingSupportDataValid({ ...valid, calculationType: 'tangente', cableTangentAngle: 999 })).toBe(
         true
       );
     });
@@ -159,7 +159,7 @@ describe('tangent-aiming-support helpers', () => {
       cableTangentAngle: 100
     });
     expect(toTangentAimingTaskInputs(inputs)).toEqual({
-      calculationType: 'tangente',
+      calculationType: 'parametre',
       angleToCableTangent: 100,
       angleToLeftSupport: 0,
       angleToRightSupport: 98.4,
@@ -169,15 +169,15 @@ describe('tangent-aiming-support helpers', () => {
     });
   });
 
-  it('should send the parameter instead of the tangent angle on the parametre type', () => {
+  it('should send the parameter instead of the tangent angle on the tangente type', () => {
     const inputs = toTangentAimingSupportInputs({
       ...createTestMeasureData(),
-      calculationType: 'parametre',
+      calculationType: 'tangente',
       cableParameter: 1800,
       cableTangentAngle: null
     });
     const taskInputs = toTangentAimingTaskInputs(inputs);
-    expect(taskInputs).toMatchObject({ calculationType: 'parametre', parameter: 1800 });
+    expect(taskInputs).toMatchObject({ calculationType: 'tangente', parameter: 1800 });
     expect(taskInputs).not.toHaveProperty('angleToCableTangent');
   });
 });

@@ -6,8 +6,8 @@
  */
 import { FieldMeasure, FieldMeasureOutputs } from '@shared/domain/models/field-measure.model';
 
-/** Default calculation type of a tangent aiming form. */
-export const TANGENT_AIMING_CALCULATION_TYPE: FieldMeasure['calculationType'] = 'tangente';
+/** Default calculation type of a tangent aiming form: the parameter is the result, computed from the tangent angle. */
+export const TANGENT_AIMING_CALCULATION_TYPE: FieldMeasure['calculationType'] = 'parametre';
 
 /** Min/max bounds and default for the measured solar beam input (in W/m²). Decimals are not allowed. */
 export const MEASURED_SOLAR_FLUX_BOUNDS = { min: 0, max: 2000, default: 0 };

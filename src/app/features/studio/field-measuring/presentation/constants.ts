@@ -133,5 +133,11 @@ export const UPDATE_MODE_15C_EXPORT_KEYS: Record<FieldMeasure['updateMode15C'], 
   manual: 'field-measuring.export-labels.update-mode-15c.manual'
 };
 
+/** Stable English code exported for each tangent aiming calculation type, named after its result (persisted values stay `parametre` / `tangente`). */
+export const TANGENT_AIMING_CALCULATION_TYPE_EXPORT_CODES = {
+  parametre: 'parameterResult',
+  tangente: 'tangentResult'
+} as const;
+
 /** Unit of the angles exported from the PAPOTO and tangent aiming forms, which are entered in grades. */
 export const GRADE_EXPORT_UNIT = 'gr';

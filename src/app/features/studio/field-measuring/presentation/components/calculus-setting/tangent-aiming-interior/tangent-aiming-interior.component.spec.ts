@@ -117,8 +117,8 @@ describe('TangentAimingInterior component', () => {
     expect(getByTestId('parameter-input')).toBeNull();
   });
 
-  it('should show the parameter and hide the tangent angle when the type is parametre', () => {
-    component.updateCalculationType('parametre');
+  it('should show the parameter and hide the tangent angle when the type is tangente', () => {
+    component.updateCalculationType('tangente');
     fixture.detectChanges();
     expect(getByTestId('parameter-input')).toBeTruthy();
     expect(getByTestId('tangent-angle-input')).toBeNull();
@@ -212,18 +212,18 @@ describe('TangentAimingInterior component', () => {
     expect(component.measureData().interiorHAccDistance).toBe(12);
   });
 
-  it('should calculate on the parametre type with the parameter replacing the tangent angle', async () => {
+  it('should calculate on the tangente type with the parameter replacing the tangent angle', async () => {
     componentRef.setInput('measureData', validMeasure());
     fixture.detectChanges();
     expect(component.canCalculate()).toBe(true);
-    component.updateCalculationType('parametre');
+    component.updateCalculationType('tangente');
     fixture.detectChanges();
     setInput('parameter-input', '1800');
     fixture.detectChanges();
     expect(component.canCalculate()).toBe(true);
     await component.calculate();
     const inputs = workerPythonService.runTask.mock.calls[0][1];
-    expect(inputs).toMatchObject({ calculationType: 'parametre', parameter: 1800 });
+    expect(inputs).toMatchObject({ calculationType: 'tangente', parameter: 1800 });
     expect(inputs).not.toHaveProperty('angleToCableTangent');
     expect(component.measureData().outputs.tangentAimingInterior).toEqual(TASK_RESULT);
   });
@@ -232,8 +232,8 @@ describe('TangentAimingInterior component', () => {
     componentRef.setInput('measureData', validMeasure());
     fixture.detectChanges();
     await component.calculate();
-    component.updateCalculationType('parametre');
-    expect(component.measureData().interiorCalculationType).toBe('parametre');
+    component.updateCalculationType('tangente');
+    expect(component.measureData().interiorCalculationType).toBe('tangente');
     expect(component.measureData().outputs.tangentAimingInterior).toBeNull();
   });
 
@@ -253,7 +253,7 @@ describe('TangentAimingInterior component', () => {
     fixture.detectChanges();
     expect(workerPythonService.runTask).toHaveBeenCalledWith(Task.calculateTangentAiming, {
       spanLength: 400,
-      calculationType: 'tangente',
+      calculationType: 'parametre',
       angleToCableTangent: 101.4,
       angleToLeftSupport: 93.66,
       angleToRightSupport: 99.29,
@@ -314,7 +314,7 @@ describe('TangentAimingInterior component', () => {
     it('should clear it in auto mode when the calculation type changes', () => {
       componentRef.setInput('measureData', withParameter15C('auto'));
       fixture.detectChanges();
-      component.updateCalculationType('parametre');
+      component.updateCalculationType('tangente');
       expect(component.measureData().outputs.parameter15C).toBeNull();
     });
 
@@ -322,7 +322,7 @@ describe('TangentAimingInterior component', () => {
       componentRef.setInput('measureData', withParameter15C('manual'));
       fixture.detectChanges();
       setInput('h-acc-distance-input', '12');
-      component.updateCalculationType('parametre');
+      component.updateCalculationType('tangente');
       expect(component.measureData().outputs.parameter15C).toEqual(parameter15C);
     });
   });

@@ -29,15 +29,18 @@ export function createNumberControl({ min, max, decimals }: TangentAimingFieldRu
   ]);
 }
 
-/** Calculation type and entered value of the `calculateTangentAiming` task: the parameter replaces the tangent angle. */
+/**
+ * Calculation type and entered value of the `calculateTangentAiming` task. The type names the result: `parametre`
+ * computes the parameter from the entered tangent angle, `tangente` computes the tangent angle from the entered parameter.
+ */
 export function toCalculationTypeTaskInputs(
   calculationType: TangentAimingCalculationType,
   tangentAngle: number | null,
   parameter: number | null
 ): { calculationType: TangentAimingCalculationType; angleToCableTangent?: number; parameter?: number } {
   return calculationType === 'parametre'
-    ? { calculationType, parameter: parameter ?? 0 }
-    : { calculationType, angleToCableTangent: tangentAngle ?? 0 };
+    ? { calculationType, angleToCableTangent: tangentAngle ?? 0 }
+    : { calculationType, parameter: parameter ?? 0 };
 }
 
 /** Enables the displayed controls and disables the hidden ones so they do not block validity. */

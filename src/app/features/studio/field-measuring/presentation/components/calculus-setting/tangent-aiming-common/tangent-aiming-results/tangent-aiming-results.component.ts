@@ -6,8 +6,10 @@ import { IconComponent } from '@shared/components/atoms/icon/icon.component';
 import { TangentAimingSupportResult } from '@features/studio/field-measuring/domain/types';
 
 /**
- * Calculation error and results (parameter, uncertainty, criterion) of a tangent aiming form.
- * Parameter and uncertainty are shown in whole meters, with the separators of the active language.
+ * Calculation error and results (parameter, uncertainty, criterion) of a tangent aiming form, plus the computed
+ * cable tangent angle when the parameter was the entered value (`tangente` calculation type).
+ * Parameter and uncertainty are shown in whole meters, the tangent angle in grads with 3 decimals, with the
+ * separators of the active language.
  */
 @Component({
   selector: 'app-tangent-aiming-results',

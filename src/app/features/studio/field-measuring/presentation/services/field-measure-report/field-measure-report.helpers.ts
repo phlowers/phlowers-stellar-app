@@ -256,21 +256,23 @@ const buildTangentAimingRows = (
   transloco: TranslocoService
 ): FieldMeasureReportRow[] => {
   const t = (key: string): string => transloco.translate(key);
-  const result = buildResultItems(measureData.outputs[config.output], transloco);
+  const output = measureData.outputs[config.output];
+  const result = buildResultItems(output, transloco);
+  const calculatedTangentAngle = output?.tangentAngle;
   const calculationType = (measureData[config.calculationType] ??
     TANGENT_AIMING_CALCULATION_TYPE) as FieldMeasure['calculationType'];
   const angle = (key: string, value: number | null): PdfBulletItem =>
     numberItem(t(key), value, PDF_UNITS.grad, DECIMALS.tangentAngle);
-  // The parameter or the tangent angle is entered depending on the calculation type
+  // The calculation type names the result: the tangent angle is entered for `parametre`, the parameter for `tangente`
   const typeInput =
     calculationType === 'parametre'
-      ? numberItem(
+      ? angle(LABEL_KEYS.tangentAngle, readNumber(measureData, config.tangentAngle))
+      : numberItem(
           t(LABEL_KEYS.parameter),
           readNumber(measureData, config.parameter),
           PDF_UNITS.meters,
           DECIMALS.parameter
-        )
-      : angle(LABEL_KEYS.tangentAngle, readNumber(measureData, config.tangentAngle));
+        );
   const distance = numberItem(
     t(config.distanceLabelKey),
     readNumber(measureData, config.distance),
@@ -307,7 +309,13 @@ const buildTangentAimingRows = (
     ...distanceAndAngles,
     [typeItem, typeInput],
     [result.parameter, result.uncertainty],
-    [result.criterion, null]
+    [
+      result.criterion,
+      // Only the `tangente` calculation type returns the computed tangent angle
+      calculatedTangentAngle === undefined
+        ? null
+        : numberItem(t(LABEL_KEYS.tangentAngle), calculatedTangentAngle, PDF_UNITS.grad, DECIMALS.gradAngle)
+    ]
   ];
 };
 

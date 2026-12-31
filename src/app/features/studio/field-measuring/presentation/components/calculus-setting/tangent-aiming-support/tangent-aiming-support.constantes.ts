@@ -84,8 +84,8 @@ export const TANGENT_AIMING_SUPPORT_COMMON_FIELDS: TangentAimingSupportInputFiel
 
 /** Input shown only for the given calculation type. */
 export const TANGENT_AIMING_SUPPORT_TYPE_FIELD = {
-  parametre: 'cableParameter',
-  tangente: 'cableTangentAngle'
+  parametre: 'cableTangentAngle',
+  tangente: 'cableParameter'
 } as const;
 
 /** `FieldMeasure` key bound to each input (identity: the form fields are named after the measure keys). */

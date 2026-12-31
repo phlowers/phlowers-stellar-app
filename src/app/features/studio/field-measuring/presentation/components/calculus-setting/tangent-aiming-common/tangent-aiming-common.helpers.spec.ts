@@ -147,20 +147,20 @@ describe('tangent-aiming-common helpers', () => {
     });
 
     it('should send the value of the selected calculation type only, defaulting a missing value to 0', () => {
-      expect(toCalculationTypeTaskInputs('tangente', 101.4, 1800)).toEqual({
-        calculationType: 'tangente',
-        angleToCableTangent: 101.4
-      });
       expect(toCalculationTypeTaskInputs('parametre', 101.4, 1800)).toEqual({
         calculationType: 'parametre',
-        parameter: 1800
+        angleToCableTangent: 101.4
       });
-      expect(toCalculationTypeTaskInputs('tangente', null, null)).toEqual({
+      expect(toCalculationTypeTaskInputs('tangente', 101.4, 1800)).toEqual({
         calculationType: 'tangente',
-        angleToCableTangent: 0
+        parameter: 1800
       });
       expect(toCalculationTypeTaskInputs('parametre', null, null)).toEqual({
         calculationType: 'parametre',
+        angleToCableTangent: 0
+      });
+      expect(toCalculationTypeTaskInputs('tangente', null, null)).toEqual({
+        calculationType: 'tangente',
         parameter: 0
       });
     });

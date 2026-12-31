@@ -255,7 +255,7 @@ describe('field-measure-report helpers', () => {
       const rows = buildParameterCalculationRows(
         measure({
           calculationMethod: 'tangente-aiming',
-          calculationType: 'tangente',
+          calculationType: 'parametre',
           tangentLeftSupport: '1',
           tangentSpanLength: 250,
           cableHAccDistance: 3,
@@ -276,10 +276,30 @@ describe('field-measure-report helpers', () => {
       expect(findItem(rows, LABEL_KEYS.verticalDistanceLeft)?.value).toBe('3.00 m');
       expect(findItem(rows, LABEL_KEYS.verticalAngleLeft)).toBeUndefined();
       expect(findItem(rows, LABEL_KEYS.verticalAngleRight)?.value).toBe('10 gr');
-      expect(findItem(rows, LABEL_KEYS.calculationType)?.value).toBe('common.calculation-type-tangent');
+      expect(findItem(rows, LABEL_KEYS.calculationType)?.value).toBe('common.parameter-label');
       expect(findItem(rows, LABEL_KEYS.tangentAngle)?.value).toBe('5 gr');
       expect(findItem(rows, LABEL_KEYS.parameter)?.value).toBe('901 m');
       expect(findItem(rows, LABEL_KEYS.criterion)).toMatchObject({ value: 'common.no', status: false });
+    });
+
+    it('should report the computed tangent angle in grads with 3 decimals, even 0, only when the result has one', () => {
+      const report = (tangentAngle?: number) =>
+        buildParameterCalculationRows(
+          measure({
+            calculationMethod: 'tangente-aiming',
+            calculationType: 'tangente',
+            outputs: { ...measure().outputs, tangentAimingSupport: { ...tangentResult, tangentAngle } }
+          }),
+          section,
+          litData,
+          translocoService
+        );
+      const resultAngle = (rows: ReturnType<typeof report>) =>
+        rows.find((row) => row[0]?.label === LABEL_KEYS.criterion)?.[1];
+
+      expect(resultAngle(report(100.0034))).toMatchObject({ label: LABEL_KEYS.tangentAngle, value: '100.003 gr' });
+      expect(resultAngle(report(0))?.value).toBe('0.000 gr');
+      expect(resultAngle(report(undefined))).toBeNull();
     });
 
     it('should report a measure without calculation type as the default tangent type, like the form', () => {
@@ -290,7 +310,7 @@ describe('field-measure-report helpers', () => {
         translocoService
       );
 
-      expect(findItem(rows, LABEL_KEYS.calculationType)?.value).toBe('common.calculation-type-tangent');
+      expect(findItem(rows, LABEL_KEYS.calculationType)?.value).toBe('common.parameter-label');
       expect(findItem(rows, LABEL_KEYS.tangentAngle)).toBeDefined();
     });
 
@@ -298,7 +318,7 @@ describe('field-measure-report helpers', () => {
       const rows = buildParameterCalculationRows(
         measure({
           calculationMethod: 'tangente-aiming',
-          calculationType: 'parametre',
+          calculationType: 'tangente',
           cableParameter: 800,
           cableTangentAngle: 5
         }),
@@ -309,7 +329,7 @@ describe('field-measure-report helpers', () => {
 
       expect(findItem(rows, LABEL_KEYS.tangentAngle)).toBeUndefined();
       const typeRow = rows.find((row) => row[0]?.label === LABEL_KEYS.calculationType);
-      expect(typeRow?.[0]?.value).toBe('common.parameter-label');
+      expect(typeRow?.[0]?.value).toBe('common.calculation-type-tangent');
       expect(typeRow?.[1]).toMatchObject({ label: LABEL_KEYS.parameter, value: '800 m' });
     });
 

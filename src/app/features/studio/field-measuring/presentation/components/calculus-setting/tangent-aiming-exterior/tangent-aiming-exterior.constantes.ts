@@ -96,8 +96,8 @@ export const TANGENT_AIMING_EXTERIOR_TYPE_FIELD: Record<
   TangentAimingExteriorCalculationType,
   TangentAimingExteriorNumericField
 > = {
-  parametre: 'parameter',
-  tangente: 'tangentAngle'
+  parametre: 'tangentAngle',
+  tangente: 'parameter'
 };
 
 /** `FieldMeasure` field persisting each input of the form. */

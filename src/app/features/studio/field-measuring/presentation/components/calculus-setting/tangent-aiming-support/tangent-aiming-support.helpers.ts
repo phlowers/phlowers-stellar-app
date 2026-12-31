@@ -91,8 +91,8 @@ export function invalidateTangentAimingSupportResult(data: FieldMeasure): FieldM
 /** Resets the numeric input hidden by the calculation type switch. */
 export function resetNonDisplayedParameterFields(data: FieldMeasure): FieldMeasure {
   return data.calculationType === 'parametre'
-    ? { ...data, cableTangentAngle: null }
-    : { ...data, cableParameter: null };
+    ? { ...data, cableParameter: null }
+    : { ...data, cableTangentAngle: null };
 }
 
 /** Builds the calculation inputs from the measure. */

@@ -94,8 +94,8 @@ export function invalidateTangentAimingInteriorResult(data: FieldMeasure): Field
 /** Resets the numeric input hidden by the calculation type switch. */
 export function resetNonDisplayedInteriorFields(data: FieldMeasure): FieldMeasure {
   return data.interiorCalculationType === 'parametre'
-    ? { ...data, interiorTangentAngle: null }
-    : { ...data, interiorParameter: null };
+    ? { ...data, interiorParameter: null }
+    : { ...data, interiorTangentAngle: null };
 }
 
 /** Builds the calculation inputs from the measure (inputs missing from a persisted measure are `null`). */
